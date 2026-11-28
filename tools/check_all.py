@@ -65,7 +65,7 @@ STUDIO_JS = r"""async () => {
       out.rules.push([`${m} tune ${seed}: no Indian instruments in a Western mood ${bad.join(',')}`, !bad.length]); }
     const tab = s.tracks.find(t => t.bols); if(tab && tab.hits.length){ const v = tab.hits.reduce((a, h) => a + h.v, 0) / tab.hits.length;
       if(m === 'meditation') out.rules.push([`meditation tune ${seed}: tabla soft (${v.toFixed(2)})`, v < 0.62]);
-      if(m === 'devotional') out.rules.push([`devotional tune ${seed}: tabla full (${v.toFixed(2)}, ${tab.hits.length} strokes)`, v > 0.65 && tab.hits.length > 100]); } }
+      if(m === 'devotional') out.rules.push([`devotional tune ${seed}: tabla full (${v.toFixed(2)}, ${tab.hits.length} strokes)`, v > 0.65 && tab.hits.length > 85]); } }
   // each tune number uses different instruments; long songs keep changing
   for(const m of ['spiritual', 'devotional', 'motivational', 'kids', 'sad', 'romantic']){
     const ins = [1, 2, 3, 4].map(seed => S.compose({mood:m, seconds:60, seed}).tracks.filter(t => t.type === 'inst').map(t => t.inst).sort().join());
@@ -77,6 +77,13 @@ STUDIO_JS = r"""async () => {
   // To change a mood on purpose (with the owner's OK), run: python3 tools/check_all.py --update-mood-lock
   out.moodLock = {}; for(const [m, M] of Object.entries(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:60, seed:1});
     out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), verb:M.verb ?? null, indian:!!M.indian}; }
+  // arrangement: tunes open differently, and instruments come and go during the song
+  for(const m of ['devotional', 'happy', 'spiritual', 'motivational']){ const opens = new Set(), moves = [];
+    for(let seed = 1; seed <= 6; seed++){ const s = S.compose({mood:m, seconds:60, seed}), M_ = s.meter, secs = s.sections;
+      const who = (b0, n) => s.tracks.filter(t => (t.notes && t.notes.some(x => x.t >= b0 * M_ && x.t < (b0 + n) * M_)) || (t.type === 'drum' && !(t.off || []).includes(b0 + n - 1))).map(t => t.name.split(' · ')[0]).sort().join('+');
+      opens.add(who(secs[0].b0, secs[0].n)); const mainSets = secs.filter(x => /^[AB]$/.test(x.type)).map(x => who(x.b0, x.n)); moves.push(new Set(mainSets).size); }
+    out.rules.push([`${m}: tunes open in different ways (${opens.size} kinds in 6 tunes)`, opens.size >= 3]);
+    out.rules.push([`${m}: instruments come and go inside a song (avg ${(moves.reduce((a, b) => a + b, 0) / moves.length).toFixed(1)} different groups)`, moves.reduce((a, b) => a + b, 0) / moves.length >= 2]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);

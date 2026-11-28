@@ -1131,7 +1131,7 @@ function compose_(o){
   const bpmF = Math.max(0, Math.min(1, R() + (TASTE ? 0.12 * Math.max(-2, Math.min(2, tScore('speed:fast', o.mood) - tScore('speed:slow', o.mood))) : 0))), bpm0 = M.bpm[0] + bpmF * (M.bpm[1] - M.bpm[0]), secs = Math.max(8, o.seconds || 60);
   // variety: song shape, melody style and how the song opens change with the tune number
   const shape = M.form ? FORMS[M.form] : tPick(R, SHAPES, x => 'shape:' + x.join(''), o.mood), style = tPick(R, ['balanced', 'flow', 'lively', 'motif'], x => 'style:' + x, o.mood);
-  const introMode = M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? tPick(R, ['alap', 'alap', 'drone', 'melody'], x => 'intro:' + x, o.mood) : tPick(R, ['band', 'melody', 'band'], x => 'intro:' + x, o.mood);
+  let introMode = M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? tPick(R, ['alap', 'alap', 'drone', 'melody'], x => 'intro:' + x, o.mood) : tPick(R, ['band', 'melody', 'band'], x => 'intro:' + x, o.mood);
   // pick bars so the middle is whole 4-bar phrases, then set the tempo so the song lasts exactly `secs`
   let bars = Math.max(4, Math.round(secs / (meter * 60 / bpm0))), best = null;
   for(let n = Math.max(4, bars - 6); n <= bars + 6; n++){ const sc = sections(n, shape); if((sc.some(x => x.n < 4 && /^[ABC]$/.test(x.type)) || sc[sc.length - 1].n > 3) && n >= 6) continue;
@@ -1150,6 +1150,29 @@ function compose_(o){
   const breakdown = sec => longSong && sec.type === 'A' && sec.round % 4 === 2;   // drums rest, lighter band
   const has = (sec, role) => ({intro:['pad', 'arp', 'drone', 'bowls', 'hum'], A:['melody', 'pad', 'bass', 'drone', 'bowls', 'hum', 'sparkle'], B:['melody', 'counter', 'pad', 'bass', 'arp', 'drone', 'bowls', 'hum', 'sparkle'],
     C:['counter', 'pad', 'arp', 'drone', 'bass', 'bowls', 'hum', 'sparkle'], outro:['melody', 'pad', 'drone', 'arp', 'bowls', 'hum']}[sec.type].includes(role));
+  // arrangement: instruments come and go. Each tune opens with a different group, parts join one by one,
+  // and verses rest one part now and then, so the song breathes (the chorus stays full). Own dice, so the tune itself is unchanged.
+  const fixedForm = ['solo', 'custom', 'bowls', 'vedic'].includes(o.mood) || M.form === 'meditation', R3 = rng(seedA + 7717);
+  const mains = secs_.filter(x => /^[ABC]$/.test(x.type)), arr = {intro:null, enter:{}, rest:new Map(), lateDrums:false};
+  if(!fixedForm){
+    arr.intro = new Set([...R3.pick(M.indian ? [['pad'], ['arp'], ['counter'], ['pad', 'arp'], ['arp', 'pad'], ['sparkle', 'pad']] : [['pad'], ['arp'], ['pad', 'arp'], ['arp', 'pad'], ['counter', 'pad'], ['arp', 'bass']]), 'drone', 'bowls', 'hum']);
+    arr.introOrder = [...arr.intro];
+    for(const role of ['bass', 'arp', 'counter', 'pad', 'sparkle']){ const r = R3(); arr.enter[role] = Math.min(Math.max(0, mains.length - 1), r < 0.5 ? 0 : r < 0.8 ? 1 : 2); }
+    mains.forEach((sec, k) => { if(k > 0 && sec.type === 'A' && R3() < 0.65){ const cand = ['arp', 'pad', 'counter', 'sparkle'].filter(r => (arr.enter[r] ?? 0) < k); if(cand.length) arr.rest.set(sec, R3.pick(cand)); } });
+    arr.lateDrums = R3() < 0.4;   // drums join halfway through the first verse
+    if(!M.form){   // how the song opens changes from tune to tune: slow alap, drone, the tune itself, another instrument, or the rhythm alone
+      introMode = tPick(R3, M.indian ? ['alap', 'drone', 'melody', 'counter', 'rhythm'] : ['band', 'melody', 'counter', 'rhythm'], x => 'intro:' + x, o.mood);
+      if(introMode === 'counter'){ arr.intro = new Set(['counter', 'drone', 'bowls', 'hum']); arr.introOrder = ['counter']; }
+      if(introMode === 'rhythm'){ arr.intro = new Set(['drone', 'bowls', 'hum']); arr.rhythmIntro = true; }
+      if(introMode === 'melody') arr.intro.delete('arp');
+    }
+  }
+  const plays = (sec, role) => {
+    if(fixedForm) return has(sec, role);
+    if(sec.type === 'intro'){ const live = [...arr.intro].filter(r => parts[r] && INSTRUMENTS[parts[r]]); return live.some(r => !['drone', 'bowls', 'hum'].includes(r)) ? arr.intro.has(role) && role !== 'melody' : has(sec, role); }
+    if(!has(sec, role)) return false; const k = mains.indexOf(sec);
+    if(k >= 0 && (arr.enter[role] ?? 0) > k && !(sec.type === 'B' && role === 'pad')) return false;
+    return arr.rest.get(sec) !== role; };
   const parts = {...M.parts};
   // every tune number uses different instruments (from ones that suit the mood); a second lead takes over in later rounds
   const calmMood = (M.bpm || [80])[0] < 84, alt = {};
@@ -1175,7 +1198,7 @@ function compose_(o){
     const tr2 = altInst ? {id:tid(), type:'inst', inst:alt[role], name:`${ROLE_NAME[role]} 2 · ${INSTRUMENTS[alt[role]].label}`, notes:[], vol:ROLE_VOL[role], pan:-ROLE_PAN[role] || 0.12, verb:M.verb} : null;
     const bpb = meter;
     for(const sec of secs_){
-      if(!has(sec, role)) continue;
+      if(!plays(sec, role)) continue;
       if(breakdown(sec) && (role === 'arp' || role === 'bass')) continue;
       // when a mood has no pad/arp, let the melody instrument play the intro softly
       let kind = role === 'pad' ? 'chords' : role === 'melody' ? (M.melodyKind || (M.indian ? 'raga' : 'melody')) : role === 'arp' && M.arpKind ? M.arpKind : role;
@@ -1199,6 +1222,7 @@ function compose_(o){
         for(let j = 1; j < JUDGE.tries; j++){ const c = mk(j), sc = score(c); tries++; if(sc > best){ best = sc; notes = c; } }
         used.set(sig(notes), (used.get(sig(notes)) || 0) + 1); song.judged = (song.judged || 0) + tries; }
       if(sec.type === 'intro' && role === 'arp') notes = notes.map(x => ({...x, v:x.v * 0.8}));
+      if(sec.type === 'intro' && arr.introOrder && sec.n >= 4 && arr.introOrder.indexOf(role) === 1) notes = notes.filter(x => x.t >= 2 * bpb);   // the second part joins later
       if(sec.type === 'C' && role === 'counter') notes = notes.map(x => ({...x, v:0.65}));
       const dyn = {intro:0.85, A:0.94, B:1.08, C:0.9, outro:0.9}[sec.type] || 1; notes = notes.map(x => ({...x, v:Math.min(1, x.v * dyn)}));
       const dest = tr2 && sec.round % 2 === 1 && /^[ABC]$/.test(sec.type) ? tr2 : tr;   // second lead in alternate rounds
@@ -1210,11 +1234,12 @@ function compose_(o){
   // intro for moods without pad/arp: drone carries it; melody gets a soft opening phrase
   const melTr = song.tracks.find(t => t.name.startsWith('Melody')), introSec = secs_[0];
   if(melTr && M.indian && introSec.n >= 2 && introMode === 'alap') melTr.notes.push(...auto(song, melTr, 'alap', seedA + 5, introSec.n).map(x => ({...x, t:x.t + introSec.b0 * meter})));
-  else if(melTr && introMode !== 'drone' && (introMode === 'melody' || (!M.parts.pad && !M.parts.arp))){ melTr.notes.push(...auto(song, melTr, 'melody', seedA + 3, introSec.n).map(x => ({...x, v:x.v * 0.6, t:x.t + introSec.b0 * meter}))); }
-  const drumOff = rh => { const off = []; for(const sec of secs_) if(sec.type === 'intro' || sec.type === 'outro' || (sec.type === 'C' && rh === 'main') || breakdown(sec)) for(let b = sec.b0; b < sec.b0 + sec.n; b++) off.push(b); return off; };
+  else if(melTr && introMode !== 'drone' && !((introMode === 'counter' && parts.counter) || (introMode === 'rhythm' && rhy1)) && (introMode === 'melody' || (!M.parts.pad && !M.parts.arp))){ melTr.notes.push(...auto(song, melTr, 'melody', seedA + 3, introSec.n).map(x => ({...x, v:x.v * 0.6, t:x.t + introSec.b0 * meter}))); }
+  const drumOff = rh => { const off = []; for(const sec of secs_) if((sec.type === 'intro' && !(arr.rhythmIntro && rh === 'main')) || sec.type === 'outro' || (sec.type === 'C' && rh === 'main') || breakdown(sec)) for(let b = sec.b0; b < sec.b0 + sec.n; b++) off.push(b); return off; };
   const addDrum = (rhythm, name, vol, chorusOnly) => { const R2 = RHYTHMS[rhythm]; if(!R2) return; const tr = {id:tid(), type:'drum', kit:R2.kit, rhythm, name, steps:R2.steps, stepBeats:R2.stepBeats, grid:{}, vol, pan:0, verb:Math.min(0.3, M.verb), from:1, to:0};
     for(const [row, p] of Object.entries(R2.pat)) tr.grid[row] = [...p].map(velOf);
-    tr.off = drumOff('main'); if(chorusOnly) for(const sec of secs_) if(sec.type !== 'B') for(let b = sec.b0; b < sec.b0 + sec.n; b++) tr.off.push(b);
+    tr.off = drumOff('main'); if(arr.lateDrums && !arr.rhythmIntro && mains[0] && mains[0].n >= 4) for(let b = mains[0].b0; b < mains[0].b0 + 2; b++) tr.off.push(b);
+    if(chorusOnly) for(const sec of secs_) if(sec.type !== 'B') for(let b = sec.b0; b < sec.b0 + sec.n; b++) tr.off.push(b);
     tr.off = [...new Set(tr.off)].sort((a, b) => a - b);
     if(R2.kit === 'tabla' && THEKA[rhythm]){ tr.bols = true; tr.grid = {}; tr.hits = tablaHits(rhythm, tr.off, totalBeats(song), meter, M.tabla || TABLA_STYLE[o.mood] || 'full', R); }   // real bols
     song.tracks.push(tr); };
