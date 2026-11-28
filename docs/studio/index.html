@@ -95,7 +95,7 @@
   <label>Key (Sa)</label><select id="key"></select>
   <label>Scale / raga</label><select id="scale" style="max-width:150px"></select>
   <label>Bars</label><input id="bars" type="number" min="1" max="200" value="8" style="width:56px">
-  <label>Sound</label><select id="polish" title="Polished = mastering (EQ, warmth, compression, limiter)"><option value="1">Polished</option><option value="0">Natural</option></select>
+  <label>Sound</label><select id="polish" title="Polished = mastering (EQ, warmth, compression, limiter)"><option value="1">Polished · Auto (mood)</option><option value="gentle">Polished · Gentle</option><option value="warm">Polished · Warm</option><option value="punchy">Polished · Punchy</option><option value="grand">Polished · Grand</option><option value="0">Natural</option></select>
   <label>Room</label><select id="room" title="Where the music is played: echo of a real space. Auto = the right room for the mood"><option value="">Auto (mood)</option><option value="studio">Studio room</option><option value="hall">Concert hall</option><option value="temple">Stone temple</option><option value="bighall">Big hall</option></select>
   <label>Play</label><select id="pmode" title="Smooth = the song is mixed first, then plays without breaking (best on phones). Live = starts instantly, mixer changes heard at once."><option value="1">Smooth</option><option value="0">Live</option></select>
   <label>Gamaka</label><select id="gam" title="Slides and shakes on veena, sitar, flute, violin, shehnai, voice"><option value="0">Off</option><option value="0.5">Light</option><option value="1">Rich</option></select>
@@ -150,7 +150,7 @@ function fillTop(){
 }
 function scaleOptions(sel){ const groups = {}; for(const [k, v] of Object.entries(S.SCALES)) (groups[v.g || 'Other'] = groups[v.g || 'Other'] || []).push([k, v]);
   return Object.entries(groups).map(([g, list]) => `<optgroup label="${g}">${list.map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v.name}</option>`).join('')}</optgroup>`).join(''); }
-function syncTop(){ $('songName').textContent = song.name; $('bpm').value = song.bpm; $('key').value = song.key; $('scale').value = song.scale; $('bars').value = song.bars; $('meter').value = song.meter; $('feel').value = String(song.feel ?? 0.6); $('polish').value = song.polish === false ? '0' : '1'; $('room').value = song.room || ''; $('gam').value = String((song.gamaka ?? 0) >= 0.85 ? 1 : (song.gamaka ?? 0) > 0 ? 0.5 : 0);
+function syncTop(){ $('songName').textContent = song.name; $('bpm').value = song.bpm; $('key').value = song.key; $('scale').value = song.scale; $('bars').value = song.bars; $('meter').value = song.meter; $('feel').value = String(song.feel ?? 0.6); $('polish').value = song.polish === false ? '0' : song.mastering || '1'; $('room').value = song.room || ''; $('gam').value = String((song.gamaka ?? 0) >= 0.85 ? 1 : (song.gamaka ?? 0) > 0 ? 0.5 : 0);
   $('loopBtn').classList.toggle('on', player.loop); $('metroBtn').classList.toggle('on', player.metro); }
 $('bpm').onchange = () => { pushUndo(); song.bpm = Math.max(30, Math.min(240, +$('bpm').value || 90)); changed({keepUI:true}); };
 $('key').onchange = () => { pushUndo(); const d = S.KEYS[$('key').value] - S.KEYS[song.key];
@@ -177,7 +177,7 @@ player.onstale = () => { clearTimeout(staleT); staleT = setTimeout(async () => {
   try{ if(player.loop){ await ensureMix(true); if(player.playing && player.smooth) player.start(song, player.position()); } else if(player.playing && player.smooth) await player.startChunks(song, player.position(), true); } finally { mixing = false; }
   if(player.playing && (player.loop ? player.bufKey : player.chunkKey) !== JSON.stringify(song)) player.onstale(); }, 700); };
 $('room').onchange = () => { pushUndo(); song.room = $('room').value || undefined; player.G = null; changed({keepUI:true}); toast('🏛️ Room: ' + S.ROOMS[S.roomOf(song)].label); };
-$('polish').onchange = () => { pushUndo(); song.polish = $('polish').value === '1'; player.G = null; changed({keepUI:true}); toast(song.polish ? 'Polished sound (mastering on)' : 'Natural sound (no mastering)'); };
+$('polish').onchange = () => { pushUndo(); const v = $('polish').value; song.polish = v !== '0'; song.mastering = /^(gentle|warm|punchy|grand)$/.test(v) ? v : undefined; player.G = null; changed({keepUI:true}); toast(song.polish ? '🎚️ ' + S.MASTER[S.masterOf(song)].label + ' sound' : 'Natural sound (no mastering)'); };
 $('gam').onchange = () => { pushUndo(); song.gamaka = +$('gam').value; changed({keepUI:true}); toast(song.gamaka ? 'Gamakas on: slides and shakes on Indian-style instruments' : 'Gamakas off'); };
 $('feel').onchange = () => { pushUndo(); song.feel = +$('feel').value; changed({keepUI:true}); toast(song.feel ? 'Human feel on' : 'Exact machine timing'); };
 $('meter').onchange = () => { pushUndo(); song.meter = +$('meter').value; changed(); };

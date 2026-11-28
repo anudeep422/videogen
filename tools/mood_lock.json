@@ -12,6 +12,7 @@
    "D",
    "C"
   ],
+  "master": "warm",
   "mstyle": null,
   "parts": {
    "counter": "s:bansuri",
@@ -48,6 +49,7 @@
    "A",
    "F"
   ],
+  "master": "punchy",
   "mstyle": "bright",
   "parts": {
    "arp": "r:mbira",
@@ -78,6 +80,7 @@
    "A",
    "G"
   ],
+  "master": "warm",
   "mstyle": null,
   "parts": {
    "arp": "r:steel",
@@ -108,6 +111,7 @@
    "C",
    "F"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "bowls": "s:bowl_tibetan",
@@ -138,6 +142,7 @@
    "F",
    "C"
   ],
+  "master": "gentle",
   "mstyle": "calm",
   "parts": {
    "arp": "r:harp",
@@ -168,6 +173,7 @@
    "E",
    "C"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "counter": "r:violin",
@@ -200,6 +206,7 @@
    "G",
    "D"
   ],
+  "master": "gentle",
   "mstyle": "calm",
   "parts": {
    "bass": "r:basses",
@@ -228,6 +235,7 @@
    "C",
    "E"
   ],
+  "master": "grand",
   "mstyle": "epic",
   "parts": {
    "arp": "r:pizz",
@@ -265,6 +273,7 @@
    "D",
    "A"
   ],
+  "master": "warm",
   "mstyle": "bright",
   "parts": {
    "arp": "r:steel",
@@ -303,6 +312,7 @@
    "E",
    "C#"
   ],
+  "master": "warm",
   "mstyle": "romantic",
   "parts": {
    "bass": "r:pizz",
@@ -333,6 +343,7 @@
    "D",
    "C"
   ],
+  "master": "warm",
   "mstyle": null,
   "parts": {
    "counter": "s:bansuri",
@@ -363,6 +374,7 @@
    "E",
    "F"
   ],
+  "master": "punchy",
   "mstyle": null,
   "parts": {
    "arp": "s:santoor",
@@ -391,6 +403,7 @@
    "D",
    "E"
   ],
+  "master": "warm",
   "mstyle": null,
   "parts": {
    "arp": "s:santoor",
@@ -420,6 +433,7 @@
    "G",
    "C"
   ],
+  "master": "punchy",
   "mstyle": "bright",
   "parts": {
    "arp": "r:xylophone",
@@ -448,6 +462,7 @@
    "C#",
    "D"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "counter": "s:bansuri",
@@ -478,6 +493,7 @@
    "C",
    "D"
   ],
+  "master": "warm",
   "mstyle": "romantic",
   "parts": {
    "bass": "r:basses",
@@ -507,6 +523,7 @@
    "F",
    "G"
   ],
+  "master": "punchy",
   "mstyle": "kids",
   "parts": {
    "arp": "r:xylophone",
@@ -535,6 +552,7 @@
    "D",
    "C"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "drone": "s:tanpura",
@@ -566,6 +584,7 @@
    "G",
    "F"
   ],
+  "master": "punchy",
   "mstyle": "bright",
   "parts": {
    "arp": "r:steel",
@@ -607,6 +626,7 @@
    "G",
    "C"
   ],
+  "master": "grand",
   "mstyle": "romantic",
   "parts": {
    "arp": "r:harp",
@@ -636,6 +656,7 @@
    "C",
    "D"
   ],
+  "master": "warm",
   "mstyle": "romantic",
   "parts": {
    "arp": "s:guitar",
@@ -666,6 +687,7 @@
    "D",
    "E"
   ],
+  "master": "warm",
   "mstyle": "sad",
   "parts": {
    "counter": "r:violin",
@@ -695,6 +717,7 @@
    "C",
    "E"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "melody": "s:bansuri"
@@ -735,6 +758,7 @@
    "E",
    "A"
   ],
+  "master": "warm",
   "mstyle": "romantic",
   "parts": {
    "arp": "r:steel",
@@ -764,6 +788,7 @@
    "D",
    "C"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "arp": "r:harp",
@@ -796,6 +821,7 @@
    "C",
    "D"
   ],
+  "master": "gentle",
   "mstyle": null,
   "parts": {
    "counter": "s:bansuri",
@@ -826,6 +852,7 @@
    "E",
    "C"
   ],
+  "master": "punchy",
   "mstyle": null,
   "parts": {
    "counter": "r:oboe",
@@ -863,6 +890,7 @@
    "D",
    "E"
   ],
+  "master": "warm",
   "mstyle": "romantic",
   "parts": {
    "arp": "r:nylon",
@@ -901,6 +929,7 @@
    "E",
    "A"
   ],
+  "master": "gentle",
   "mstyle": "calm",
   "parts": {
    "arp": "r:koto",

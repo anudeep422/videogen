@@ -410,6 +410,17 @@ function impulse(ctx, room = 'classic'){
   }
   return irCache[key] = b;
 }
+// mastering per mood: calm moods are kept soft and open, devotional warm, happy moods punchy, film moods wide and big
+const MASTER = {
+  gentle:{label:'Gentle (calm, open)',  mud:-1.5, low:1.0, air:1.5, drive:1.1, glueT:-24, glueR:1.6, width:1.12, post:1.08},
+  warm:  {label:'Warm (devotional, songs)', mud:-2.0, low:1.6, air:2.0, drive:1.3, glueT:-21, glueR:2.0, width:1.2, post:1.14},
+  punchy:{label:'Punchy (happy, upbeat)', mud:-2.5, low:2.4, air:3.0, drive:1.6, glueT:-18, glueR:2.8, width:1.28, post:1.22},
+  grand: {label:'Grand (film, orchestra)', mud:-2.0, low:2.2, air:2.6, drive:1.4, glueT:-19, glueR:2.4, width:1.4, post:1.18},
+};
+const MASTER_MOOD = {spiritual:'gentle', meditation:'gentle', calm:'gentle', bowls:'gentle', solo:'gentle', vedic:'gentle', zen:'gentle', carnatic:'gentle', hindustani:'gentle', church:'gentle',
+  devotional:'warm', aarti:'warm', romantic:'warm', sad:'warm', folk:'warm', desert:'warm', spanish:'warm', cowboy:'warm', western:'warm', blues:'warm', jazz:'warm', custom:'gentle',
+  happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand'};
+const masterOf = song => MASTER[song.mastering] ? song.mastering : MASTER_MOOD[song.mood] || song.autoMaster || 'warm';
 function graph(ctx, song){
   const master = ctx.createGain(); master.gain.value = song.master ?? 0.9;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
@@ -418,16 +429,21 @@ function graph(ctx, song){
   const meter = ctx.createAnalyser(); meter.fftSize = 512;
   if(song.polish === false){ master.connect(comp); comp.connect(ctx.destination); comp.connect(meter); }
   else {   // mastering: clean lows, less mud, a little air, gentle warmth, glue compression, then a limiter
+    const P = MASTER[masterOf(song)];
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 32; hp.Q.value = 0.7;
-    const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 0.9; mud.gain.value = -2.5;
-    const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 110; low.gain.value = 1.5;
-    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 2.5;
-    const sat = ctx.createWaveShaper(); const n = 2048, cv = new Float32Array(n); for(let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(1.4 * x) / Math.tanh(1.4); } sat.curve = cv; sat.oversample = ctx instanceof OfflineAudioContext ? '2x' : 'none';   // lighter while playing live
+    const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 320; mud.Q.value = 0.9; mud.gain.value = P.mud;
+    const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 110; low.gain.value = P.low;
+    const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = P.air;
+    const sat = ctx.createWaveShaper(); const n = 2048, cv = new Float32Array(n); for(let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(P.drive * x) / Math.tanh(P.drive); } sat.curve = cv; sat.oversample = ctx instanceof OfflineAudioContext ? '2x' : 'none';   // lighter while playing live
     const pre = ctx.createGain(); pre.gain.value = 0.8;
-    const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -20; glue.ratio.value = 2.2; glue.knee.value = 8; glue.attack.value = 0.025; glue.release.value = 0.3;
+    const glue = ctx.createDynamicsCompressor(); glue.threshold.value = P.glueT; glue.ratio.value = P.glueR; glue.knee.value = 8; glue.attack.value = 0.025; glue.release.value = 0.3;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.knee.value = 0; lim.attack.value = 0.002; lim.release.value = 0.08;
-    const post = ctx.createGain(); post.gain.value = 1.15;
-    master.connect(hp); hp.connect(mud); mud.connect(low); low.connect(air); air.connect(pre); pre.connect(sat); sat.connect(glue); glue.connect(post); post.connect(lim); lim.connect(ctx.destination); lim.connect(meter);
+    const post = ctx.createGain(); post.gain.value = P.post;
+    // stereo width: the sides are made a little wider (mid/side), the low end stays centred
+    const sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(2), wS = (P.width - 1) / 2, g = v => { const x = ctx.createGain(); x.gain.value = v; return x; };
+    const lL = g(1 + wS), rL = g(-wS), lR = g(-wS), rR = g(1 + wS); air.connect(sp); sp.connect(lL, 0); sp.connect(rL, 1); sp.connect(lR, 0); sp.connect(rR, 1);
+    lL.connect(mg, 0, 0); rL.connect(mg, 0, 0); lR.connect(mg, 0, 1); rR.connect(mg, 0, 1);
+    master.connect(hp); hp.connect(mud); mud.connect(low); low.connect(air); mg.connect(pre); pre.connect(sat); sat.connect(glue); glue.connect(post); post.connect(lim); lim.connect(ctx.destination); lim.connect(meter);
   }
   const G = {ctx, master, comp, verb, meter, tracks:{}};
   for(const tr of song.tracks) trackNode(G, song, tr);
@@ -1095,11 +1111,11 @@ function roleOf(id){
   return 'lead';
 }
 const FEELS = {
-  calm:      {mstyle:'calm', hf:'gentle', room:'temple', verb:0.5, tabla:'soft'},
-  happy:     {mstyle:'bright', hf:'bright', room:'studio', verb:0.25, tabla:'full', bright:true},
-  devotional:{mstyle:'calm', hf:'bhakti', room:'temple', verb:0.4, tabla:'full'},
-  sad:       {mstyle:'sad', hf:'tender', room:'hall', verb:0.45, tabla:'gentle'},
-  grand:     {mstyle:'epic', hf:'grand', room:'bighall', verb:0.45, tabla:'full'},
+  calm:      {mstyle:'calm', hf:'gentle', room:'temple', verb:0.5, tabla:'soft', master:'gentle'},
+  happy:     {mstyle:'bright', hf:'bright', room:'studio', verb:0.25, tabla:'full', bright:true, master:'punchy'},
+  devotional:{mstyle:'calm', hf:'bhakti', room:'temple', verb:0.4, tabla:'full', master:'warm'},
+  sad:       {mstyle:'sad', hf:'tender', room:'hall', verb:0.45, tabla:'gentle', master:'warm'},
+  grand:     {mstyle:'epic', hf:'grand', room:'bighall', verb:0.45, tabla:'full', master:'grand'},
 };
 const FORMS = {   // song forms: the order of parts (A = verse, B = chorus, C = instrumental break)
   bhajan:['A', 'B', 'B', 'A', 'B', 'B'], film:['A', 'B', 'A', 'B', 'C', 'B'], classical:['A', 'A', 'B', 'A', 'B', 'C'], instrumental:['A', 'C', 'B', 'A', 'C', 'B'], meditation:['A', 'A', 'A', 'A'],
@@ -1113,7 +1129,7 @@ function buildMood(b = {}){
   const indian = /^Indian/.test(SCALES[raga].g || '') || ins.some(id => /^s:(bansuri|veena|sitar|santoor|harmonium|tanpura)$/.test(id));
   const slow = b.speed === 'slow' || form === 'meditation';
   return {name:'🎼 My music', scales:[raga], keys:['C#', 'D', 'C'], indian, parts, rhythm:form === 'meditation' && b.rhythm !== 'tabla_soft' ? null : (RHYTHMS[b.rhythm] ? b.rhythm : null),
-    bpm:slow ? [58, 68] : b.speed === 'fast' ? [106, 124] : [80, 96], verb:F.verb, mstyle:F.mstyle, hf:F.hf, room:F.room, tabla:form === 'classical' ? 'classical' : F.tabla, form, bright:F.bright,
+    bpm:slow ? [58, 68] : b.speed === 'fast' ? [106, 124] : [80, 96], verb:F.verb, mstyle:F.mstyle, hf:F.hf, room:F.room, master:F.master, tabla:form === 'classical' ? 'classical' : F.tabla, form, bright:F.bright,
     melodyKind:indian && b.feel !== 'happy' ? 'raga' : 'melody', callAnswer:true, leads:leads.length ? leads : [parts.melody]};
 }
 // "My own choice": only the instruments the person picked
@@ -1331,7 +1347,7 @@ function compose_(o){
         T.notes.push(...mv.map(n => ({...n, m:fit(who, n.m)}))); }
       for(const t of Object.values(own)) t.notes.sort((x, y) => x.t - y.t); }
   }
-  song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room;
+  song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
   delete song._used;
   { const r0 = (bpm0 - M.bpm[0]) / Math.max(1, M.bpm[1] - M.bpm[0]), mel = song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second melody|Answer)/.test(t.name)).flatMap(t => t.notes);
     song.feat = {raga:scale, insts:[...new Set(song.tracks.filter(t => t.type === 'inst').map(t => t.inst))], style, shape:shape.join(''), intro:introMode, speed:r0 < 0.34 ? 'slow' : r0 > 0.66 ? 'fast' : 'mid', mel:melMetrics(mel)}; }
@@ -1359,5 +1375,5 @@ function editBars(song, a, b, mode, times = 1){
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
 window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
-  tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
+  MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();

@@ -76,7 +76,7 @@ STUDIO_JS = r"""async () => {
   // mood lock: each mood's own settings (ragas, keys, speed, instruments, rhythm, playing style, room, tabla) must not change by accident.
   // To change a mood on purpose (with the owner's OK), run: python3 tools/check_all.py --update-mood-lock
   out.moodLock = {}; for(const [m, M] of Object.entries(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:60, seed:1});
-    out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), verb:M.verb ?? null, indian:!!M.indian}; }
+    out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), master:S.masterOf(s), verb:M.verb ?? null, indian:!!M.indian}; }
   // arrangement: tunes open differently, and instruments come and go during the song
   for(const m of ['devotional', 'happy', 'spiritual', 'motivational']){ const opens = new Set(), moves = [];
     for(let seed = 1; seed <= 6; seed++){ const s = S.compose({mood:m, seconds:60, seed}), M_ = s.meter, secs = s.sections;
@@ -84,6 +84,12 @@ STUDIO_JS = r"""async () => {
       opens.add(who(secs[0].b0, secs[0].n)); const mainSets = secs.filter(x => /^[AB]$/.test(x.type)).map(x => who(x.b0, x.n)); moves.push(new Set(mainSets).size); }
     out.rules.push([`${m}: tunes open in different ways (${opens.size} kinds in 6 tunes)`, opens.size >= 3]);
     out.rules.push([`${m}: instruments come and go inside a song (avg ${(moves.reduce((a, b) => a + b, 0) / moves.length).toFixed(1)} different groups)`, moves.reduce((a, b) => a + b, 0) / moves.length >= 2]); }
+  // mastering matches the mood: calm moods gentle, devotional warm, upbeat punchy, film grand; stereo gets wider when polished
+  { const WANT = {meditation:'gentle', spiritual:'gentle', calm:'gentle', bowls:'gentle', devotional:'warm', romantic:'warm', sad:'warm', happy:'punchy', kids:'punchy', motivational:'punchy', festival:'punchy', cinematic:'grand', orchestra:'grand'};
+    for(const [m, w] of Object.entries(WANT)){ const s = S.compose({mood:m, seconds:20, seed:1}); out.rules.push([`${m}: mastering is ${w} (${S.masterOf(s)})`, S.masterOf(s) === w]); }
+    const side = b => { const L = b.getChannelData(0), R = b.getChannelData(1); let sd = 0, md = 0; for(let i = 0; i < L.length; i += 7){ sd += (L[i] - R[i]) ** 2; md += (L[i] + R[i]) ** 2; } return sd / (md || 1); };
+    const s1 = S.compose({mood:'cinematic', seconds:12, seed:1}), s0 = {...s1, polish:false};
+    const w1 = side(await S.render(s1)), w0 = side(await S.render(s0)); out.rules.push([`grand mastering makes the stereo wider (${w0.toFixed(3)} → ${w1.toFixed(3)})`, w1 > w0 * 1.15]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
