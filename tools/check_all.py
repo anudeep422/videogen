@@ -95,6 +95,12 @@ STUDIO_JS = r"""async () => {
     const rows = new Set(s.tracks.filter(t => t.type === 'drum' && (t.off || []).length < s.bars).flatMap(t => t.hits && t.hits.length ? t.hits.map(h => h.row) : Object.keys(t.grid || {}).filter(r => (t.grid[r] || []).some(v => v))));
     const used = [...rows].map(r => String(r).slice(2)).filter(r => S.SWARA_DRUM[r]);
     out.rules.push([`${m}: percussion uses the Swara Sound kit (${used.length} kinds of stroke)`, used.length > 0 && S.swaraReady(used)]); }
+  // your choices always come: rhythm in a meditation build, and a chosen part plays in every verse and chorus
+  { const s = S.compose({mood:'build', build:{raga:'mohanam', insts:['s:bansuri', 's:tanpura'], rhythm:'keherwa', speed:'slow', feel:'calm', form:'meditation'}, seconds:40, seed:1});
+    out.rules.push(['Build my music: chosen rhythm plays even in meditation form', s.tracks.some(t => t.type === 'drum')]);
+    for(const seed of [1, 2, 3]){ const d = S.compose({mood:'devotional', seconds:60, seed, parts:{pad:'r:newage'}, rhythm:'teentaal'}), pad = d.tracks.find(t => t.inst === 'r:newage'), M_ = d.meter;
+      const miss = d.sections.filter(x => /^[AB]$/.test(x.type)).filter(x => !(pad && pad.notes.some(n => n.t >= x.b0 * M_ && n.t < (x.b0 + x.n) * M_))).length;
+      out.rules.push([`Make a song tune ${seed}: chosen pad plays in every verse/chorus (${miss} missing) and chosen rhythm is used`, miss === 0 && d.tracks.some(t => t.rhythm === 'teentaal')]); } }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);

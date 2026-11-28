@@ -1142,8 +1142,8 @@ function buildMood(b = {}){
     for(const k of Object.keys(parts)) if(k !== 'melody' && parts[k] === p){ const rest = (rot[k] || []).filter(x => x !== p); delete parts[k]; delete rot[k]; if(rest.length){ parts[k] = rest[0]; if(rest.length > 1) rot[k] = rest; } } }
   const indian = /^Indian/.test(SCALES[raga].g || '') || ins.some(id => /^s:(bansuri|veena|sitar|santoor|harmonium|tanpura)$/.test(id));
   const slow = b.speed === 'slow' || form === 'meditation';
-  return {name:'🎼 My music', scales:[raga], keys:['C#', 'D', 'C'], indian, parts, rhythm:form === 'meditation' && b.rhythm !== 'tabla_soft' ? null : (RHYTHMS[b.rhythm] ? b.rhythm : null),
-    bpm:slow ? [58, 68] : b.speed === 'fast' ? [106, 124] : [80, 96], verb:F.verb, mstyle:F.mstyle, hf:F.hf, room:F.room, master:F.master, tabla:form === 'classical' ? 'classical' : F.tabla, form, bright:F.bright,
+  return {name:'🎼 My music', scales:[raga], keys:['C#', 'D', 'C'], indian, parts, rhythm:RHYTHMS[b.rhythm] ? b.rhythm : null,
+    bpm:slow ? [58, 68] : b.speed === 'fast' ? [106, 124] : [80, 96], verb:F.verb, mstyle:F.mstyle, hf:F.hf, room:F.room, master:F.master, tabla:form === 'classical' ? 'classical' : form === 'meditation' ? 'soft' : F.tabla, form, bright:F.bright,
     melodyKind:indian && b.feel !== 'happy' ? 'raga' : 'melody', callAnswer:true, leads:leads.length ? leads : [parts.melody], rot};
 }
 // "My own choice": only the instruments the person picked
@@ -1202,6 +1202,7 @@ function compose_(o){
     if(fixedForm) return has(sec, role);
     if(sec.type === 'intro'){ const live = [...arr.intro].filter(r => parts[r] && INSTRUMENTS[parts[r]]); return live.some(r => !['drone', 'bowls', 'hum'].includes(r)) ? arr.intro.has(role) && role !== 'melody' : has(sec, role); }
     if(!has(sec, role)) return false; const k = mains.indexOf(sec);
+    if(o.parts && o.parts[role]) return true;   // a part you chose yourself always plays where it belongs
     if(k >= 0 && (arr.enter[role] ?? 0) > k && !(sec.type === 'B' && role === 'pad')) return false;
     return arr.rest.get(sec) !== role; };
   const parts = {...M.parts};
@@ -1269,7 +1270,7 @@ function compose_(o){
   const drumOff = rh => { const off = []; for(const sec of secs_) if((sec.type === 'intro' && !(arr.rhythmIntro && rh === 'main')) || sec.type === 'outro' || (sec.type === 'C' && rh === 'main') || breakdown(sec)) for(let b = sec.b0; b < sec.b0 + sec.n; b++) off.push(b); return off; };
   const addDrum = (rhythm, name, vol, chorusOnly) => { const R2 = RHYTHMS[rhythm]; if(!R2) return; const tr = {id:tid(), type:'drum', kit:R2.kit, rhythm, name, steps:R2.steps, stepBeats:R2.stepBeats, grid:{}, vol, pan:0, verb:Math.min(0.3, M.verb), from:1, to:0};
     for(const [row, p] of Object.entries(R2.pat)) tr.grid[row] = [...p].map(velOf);
-    tr.off = drumOff('main'); if(arr.lateDrums && !arr.rhythmIntro && mains[0] && mains[0].n >= 4) for(let b = mains[0].b0; b < mains[0].b0 + 2; b++) tr.off.push(b);
+    tr.off = drumOff('main'); if(arr.lateDrums && !arr.rhythmIntro && !o.rhythm && mains[0] && mains[0].n >= 4) for(let b = mains[0].b0; b < mains[0].b0 + 2; b++) tr.off.push(b);
     if(chorusOnly) for(const sec of secs_) if(sec.type !== 'B') for(let b = sec.b0; b < sec.b0 + sec.n; b++) tr.off.push(b);
     tr.off = [...new Set(tr.off)].sort((a, b) => a - b);
     if(R2.kit === 'tabla' && THEKA[rhythm]){ tr.bols = true; tr.grid = {}; tr.hits = tablaHits(rhythm, tr.off, totalBeats(song), meter, M.tabla || TABLA_STYLE[o.mood] || 'full', R); }   // real bols
