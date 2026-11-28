@@ -202,6 +202,7 @@ async def main():
             await pg.evaluate("localStorage.removeItem('vg_taste'); closeSheet()")
             await pg.evaluate("BT={raga:'mohanam',insts:['s:sitar','s:santoor','s:tanpura'],rhythm:'teentaal',speed:'slow',feel:'calm',form:'classical',seconds:30}; buildSheet()"); await pg.wait_for_timeout(300)
             check(await pg.is_visible('#btMake'), 'Build my music screen opens')
+            await pg.click('#btAll'); await pg.wait_for_timeout(200); n = await pg.evaluate("document.querySelectorAll('[data-bi]').length"); check(n >= 60, f'Build my music shows all instruments ({n} buttons)')
             await pg.click('#btMake'); await pg.wait_for_function('song && song.mood==="build" && song.tracks.length', timeout=60000); await pg.wait_for_timeout(500)
             st = await pg.evaluate("[song.scale, song.tracks.filter(t=>t.type==='inst').map(t=>t.inst).join(',')]")
             check(st[0] == 'mohanam' and set(st[1].split(',')) <= {'s:sitar','s:santoor','s:tanpura'}, f'Make my music uses my choices ({st})')

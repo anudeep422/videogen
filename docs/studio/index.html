@@ -547,6 +547,8 @@ const BUILD_INSTS = [['Indian', ['s:bansuri', 's:veena', 's:sitar', 's:santoor',
   ['Western', ['r:grand', 'r:flute', 'r:violin', 'r:violins', 'r:cellos', 'r:steel', 'r:harp', 'r:choir', 'r:warmpad', 'r:pizz']],
   ['Bells & calm', ['s:bowl_tibetan', 's:chimes', 'r:tubebells', 'r:celesta', 'r:glock', 'r:kalimba_ke']]];
 const BUILD_RHY = [['', 'No drums'], ['tabla_soft', 'Soft tabla'], ['keherwa', 'Tabla keherwa'], ['teentaal', 'Tabla teentaal'], ['bhajan', 'Bhajan dholak'], ['adi', 'Mridangam (adi)'], ['dholak', 'Folk dholak'], ['pop', 'Pop drums'], ['frame', 'Frame drum']];
+let BT_ALL = false;
+const allInsts = () => Object.entries(S.INSTRUMENTS).filter(([id, I]) => !/^s:(swell|boom)$/.test(id) && !id.startsWith('u:'));
 let BT = (() => { try{ return JSON.parse(localStorage.getItem('vg_build')) || null; }catch(e){ return null; } })() || {raga:'mohanam', insts:['s:bansuri', 's:veena', 's:tanpura'], rhythm:'keherwa', speed:'medium', feel:'devotional', form:'bhajan', seconds:60};
 function buildSheet(){
   const chip = (id) => { const I = S.INSTRUMENTS[id]; if(!I) return ''; const on = BT.insts.includes(id); return `<button data-bi="${id}" class="${on ? 'on' : ''}">${on ? '✓ ' : ''}${esc(I.label.replace(/ \(.*\)/, ''))}</button>`; };
@@ -556,6 +558,8 @@ function buildSheet(){
     <h4>1 · Raga</h4><select id="btRaga" style="max-width:260px">${scaleOptions(BT.raga)}</select>
     <h4>2 · Instruments <span class="hint">(tap 1–6; the first one leads)</span></h4>
     ${BUILD_INSTS.map(([g, l]) => `<div class="hint" style="margin:4px 0 2px">${g}</div><div class="opts">${l.map(chip).join('')}</div>`).join('')}
+    <button id="btAll" style="width:100%;margin:8px 0 2px">${BT_ALL ? '▲ Hide' : '🎻 Show all'} instruments (${allInsts().length})</button>
+    ${BT_ALL ? Object.entries(allInsts().reduce((g, [id, I]) => ((g[I.group] = g[I.group] || []).push(id), g), {})).map(([g, l]) => `<div class="hint" style="margin:6px 0 2px">${esc(g)}</div><div class="opts">${l.map(chip).join('')}</div>`).join('') : ''}
     ${(() => { const mine = Object.keys(S.INSTRUMENTS).filter(k => k.startsWith('u:')); return `<div class="hint" style="margin:4px 0 2px">🎙️ My instruments</div><div class="opts">${mine.map(chip).join('')}<button id="btRec">🎙️ Record my instrument…</button></div>`; })()}
     ${extra.filter(id => !id.startsWith('u:')).length ? `<div class="opts" style="margin-top:4px">${extra.filter(id => !id.startsWith('u:')).map(chip).join('')}</div>` : ''}
     <div class="opts" style="margin-top:6px;align-items:center"><label class="hint">More:</label><select id="btMore" style="max-width:210px"><option value="">Add another instrument…</option>${instOptions('')}</select></div>
@@ -568,6 +572,7 @@ function buildSheet(){
     const save = () => { try{ localStorage.setItem('vg_build', JSON.stringify(BT)); }catch(e){} };
     $('btRaga').onchange = () => { BT.raga = $('btRaga').value; save(); };
     $('btRec').onclick = () => myInstSheet(true);
+    $('btAll').onclick = () => { BT_ALL = !BT_ALL; buildSheet(); };
     box.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const id = b.dataset.bi, i = BT.insts.indexOf(id);
       if(i >= 0) BT.insts.splice(i, 1); else { if(BT.insts.length >= 6) return toast('Up to 6 instruments — remove one first', true); BT.insts.push(id); } save(); buildSheet(); });
     $('btMore').onchange = () => { const id = $('btMore').value; if(id && !BT.insts.includes(id)){ if(BT.insts.length >= 6) return toast('Up to 6 instruments — remove one first', true); BT.insts.push(id); save(); buildSheet(); } };
