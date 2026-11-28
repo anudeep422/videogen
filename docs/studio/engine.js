@@ -256,8 +256,21 @@ function synNote(id, m, dur, v){
   let b = synCache.get(key); if(b) return b;
   b = toBuf(window.VG_SYNTH.note(id, hz(m), d, {vel:vv, seed:1 + m % 3})); synCache.set(key, b); return b;
 }
+// Indian percussion one-shots from the Swara Sound Indian Percussion Kit (royalty-free, OK in apps; see samples/SWARA_SOUND_LICENSE.txt).
+// Tabla strokes are tuned to C#: the app retunes the right drum to the song's Sa. Anything without a sample is still made by code.
+const SWARA_DRUM = {'tabla:na':['sw_na', 1], 'tabla:tin':['sw_tin', 1], 'tabla:tun':['sw_tun', 1], 'tabla:te':['sw_te', 1], 'tabla:dha':['sw_dha', 1], 'tabla:dhin':['sw_dhin', 1],
+  'tabla:ge':['sw_ge', 0], 'tabla:ke':['sw_ke', 0], 'dholak:dhe':['sw_dholak_bass', 0], 'dholak:ta':['sw_dholak_ta', 0], 'dhol:dhum':['sw_dhol_dagga', 0], 'dhol:tak':['sw_dhol_tilli', 0],
+  'manjira':['sw_manjira_open', 0], 'manjira:closed':['sw_manjira_closed', 0], 'gajjalu':['sw_ghungroo', 0], 'shaker':['sw_shaker', 0], 'bell:temple':['sw_temple_bell', 0]};
+const SWARA_SA = 277.18;   // the kit's tabla is tuned to C#4
+const swaraReady = names => (names ? names.map(n => SWARA_DRUM[n]).filter(Boolean) : Object.values(SWARA_DRUM)).every(([k]) => bufs['drums/' + k]);
 function synStroke(name, f, v){
-  const key = 's|' + name + '|' + Math.round(f) + '|' + v; let b = synCache.get(key); if(b) return b;
+  const sw = SWARA_DRUM[name], real = sw && bufs['drums/' + sw[0]];
+  const key = 's|' + name + '|' + Math.round(f) + '|' + v + (real ? '|real' : ''); let b = synCache.get(key); if(b) return b;
+  if(real){ const src = real.getChannelData(0); let ratio = real.sampleRate / SR;
+    if(sw[1] && f > 0){ let st = 12 * Math.log2(f / SWARA_SA); st = ((st % 12) + 18) % 12 - 6; ratio *= Math.pow(2, st / 12); }   // retune to Sa (within half an octave)
+    const n = Math.floor(src.length / ratio), x = new Float32Array(n);
+    for(let i = 0; i < n; i++){ const p = i * ratio, q = p | 0; x[i] = 0.85 * ((src[q] || 0) + ((src[q + 1] || 0) - (src[q] || 0)) * (p - q)); }
+    b = toBuf(x); synCache.set(key, b); return b; }
   b = toBuf(window.VG_SYNTH.stroke(name, {f, seed:1, vel:1})); synCache.set(key, b); return b;
 }
 
@@ -349,7 +362,7 @@ function needs(song){
   for(const e of events(song)){
     if(e.type === 'amb' || e.type === 'clip') continue;
     if(e.type === 'note'){ const I = INSTRUMENTS[e.tr.inst]; if(!I) continue; if(I.kind === 'real') keys.add(sampleFor(e.tr.inst, e.m, e.v, e.short).key); else syn.push(e); }
-    else if(e.row.startsWith('r:')) keys.add('drums/' + e.row.slice(2)); else syn.push(e);
+    else if(e.row.startsWith('r:')) keys.add('drums/' + e.row.slice(2)); else { const sw = SWARA_DRUM[e.row.slice(2)]; if(sw) keys.add('drums/' + sw[0]); syn.push(e); }
   }
   return {keys:[...keys], syn};
 }
@@ -1380,5 +1393,5 @@ function editBars(song, a, b, mode, times = 1){
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
 window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
-  MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
+  swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();

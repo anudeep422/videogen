@@ -90,6 +90,11 @@ STUDIO_JS = r"""async () => {
     const side = b => { const L = b.getChannelData(0), R = b.getChannelData(1); let sd = 0, md = 0; for(let i = 0; i < L.length; i += 7){ sd += (L[i] - R[i]) ** 2; md += (L[i] + R[i]) ** 2; } return sd / (md || 1); };
     const s1 = S.compose({mood:'cinematic', seconds:12, seed:1}), s0 = {...s1, polish:false};
     const w1 = side(await S.render(s1)), w0 = side(await S.render(s0)); out.rules.push([`grand mastering makes the stereo wider (${w0.toFixed(3)} → ${w1.toFixed(3)})`, w1 > w0 * 1.15]); }
+  // Indian percussion uses the Swara Sound kit samples (tabla retuned to Sa, dholak, dhol, manjira)
+  for(const m of ['devotional', 'festival', 'folk']){ const s = S.compose({mood:m, seconds:20, seed:1}); await S.prepare(s);
+    const rows = new Set(s.tracks.filter(t => t.type === 'drum' && (t.off || []).length < s.bars).flatMap(t => t.hits && t.hits.length ? t.hits.map(h => h.row) : Object.keys(t.grid || {}).filter(r => (t.grid[r] || []).some(v => v))));
+    const used = [...rows].map(r => String(r).slice(2)).filter(r => S.SWARA_DRUM[r]);
+    out.rules.push([`${m}: percussion uses the Swara Sound kit (${used.length} kinds of stroke)`, used.length > 0 && S.swaraReady(used)]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
