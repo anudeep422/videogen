@@ -73,6 +73,10 @@ STUDIO_JS = r"""async () => {
   { const s = S.compose({mood:'devotional', seconds:300, seed:2}), bpb = s.meter || 4, blocks = {};
     for(const t of s.tracks.filter(t => /^Melody/.test(t.name))) for(const n of t.notes){ const b = Math.floor(n.t / bpb / 4); (blocks[b] = blocks[b] || []).push(t.inst + ':' + (n.t % (bpb * 4)).toFixed(2) + ':' + n.m); }
     const sig = Object.values(blocks).map(x => x.sort().join(';')); out.rules.push(['5-minute song keeps changing (' + new Set(sig).size + ' different parts of ' + sig.length + ')', new Set(sig).size >= sig.length * 0.35]); }
+  // mood lock: each mood's own settings (ragas, keys, speed, instruments, rhythm, playing style, room, tabla) must not change by accident.
+  // To change a mood on purpose (with the owner's OK), run: python3 tools/check_all.py --update-mood-lock
+  out.moodLock = {}; for(const [m, M] of Object.entries(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:60, seed:1});
+    out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), verb:M.verb ?? null, indian:!!M.indian}; }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
@@ -130,6 +134,16 @@ async def main():
             r = await pg.evaluate(STUDIO_JS)
             for m, d, pk in r['moods']: check(isinstance(d, (int, float)) and abs(d - 40) < 0.6 and 0.5 < pk < 1.0, f'mood {m}: {d}s, peak {pk}')
             for what, ok in r['rules']: check(ok, what)
+            lockf = os.path.join(os.path.dirname(__file__), 'mood_lock.json')
+            if '--update-mood-lock' in sys.argv or not os.path.exists(lockf):
+                json.dump(r['moodLock'], open(lockf, 'w'), ensure_ascii=False, indent=1, sort_keys=True); print('  mood lock saved')
+            lock = json.load(open(lockf))
+            for m in sorted(set(lock) | set(r['moodLock'])):
+                a0, a1 = lock.get(m), r['moodLock'].get(m)
+                if a0 != a1:
+                    ch = [k for k in sorted(set(a0 or {}) | set(a1 or {})) if (a0 or {}).get(k) != (a1 or {}).get(k)]
+                    check(False, f'mood "{m}" settings changed: {", ".join(ch)} (needs the owner\'s OK, then --update-mood-lock)')
+                else: check(True, f'mood "{m}" settings unchanged')
             for m, n in r['variety']: check(n == 4, f'{m}: tunes 1-4 are all different ({n}/4)')
             pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
             await pg.evaluate("closeSheet(); localStorage.setItem('vg_smooth','1'); player.smooth=true; OT.mood='devotional'; OT.seconds=60; OT.scale='mohanam'; OT.parts={melody:'r:grand'}; OT.rhythm='darbuka'; setTimeout(makeOneTap)")

@@ -1,0 +1,920 @@
+{
+ "aarti": {
+  "alts": {},
+  "bpm": [
+   84,
+   96
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "s:bansuri",
+   "drone": "s:tanpura",
+   "melody": "s:harmonium"
+  },
+  "rhythm": "aarti",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "mohanam",
+   "major",
+   "abheri"
+  ],
+  "verb": 0.35
+ },
+ "africa": {
+  "alts": {
+   "melody": [
+    "r:kalimba_ke",
+    "r:balafon",
+    "r:mbira",
+    "r:ocarina"
+   ]
+  },
+  "bpm": [
+   96,
+   112
+  ],
+  "hf": "bright",
+  "indian": false,
+  "keys": [
+   "G",
+   "A",
+   "F"
+  ],
+  "mstyle": "bright",
+  "parts": {
+   "arp": "r:mbira",
+   "bass": "r:balafon",
+   "counter": "r:ocarina",
+   "melody": "r:kalimba_ke"
+  },
+  "rhythm": "slit",
+  "rhythm2": "frame",
+  "room": "studio",
+  "scales": [
+   "mohanam",
+   "major",
+   "durga"
+  ],
+  "verb": 0.3
+ },
+ "blues": {
+  "alts": {},
+  "bpm": [
+   76,
+   92
+  ],
+  "hf": "groove",
+  "indian": false,
+  "keys": [
+   "E",
+   "A",
+   "G"
+  ],
+  "mstyle": null,
+  "parts": {
+   "arp": "r:steel",
+   "bass": "r:basses",
+   "counter": "r:harmonica",
+   "melody": "r:tsax",
+   "pad": "r:epiano"
+  },
+  "rhythm": "pop",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "blues"
+  ],
+  "verb": 0.3
+ },
+ "bowls": {
+  "alts": {},
+  "bpm": [
+   54,
+   62
+  ],
+  "hf": "gentle",
+  "indian": false,
+  "keys": [
+   "C#",
+   "D",
+   "C",
+   "F"
+  ],
+  "mstyle": null,
+  "parts": {
+   "bowls": "s:bowl_tibetan",
+   "hum": "s:bowl_rubbed",
+   "sparkle": "s:chimes"
+  },
+  "rhythm": "bells",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "mohanam",
+   "major",
+   "durga",
+   "madhyamavati"
+  ],
+  "verb": 0.55
+ },
+ "calm": {
+  "alts": {},
+  "bpm": [
+   60,
+   70
+  ],
+  "hf": "gentle",
+  "indian": false,
+  "keys": [
+   "D",
+   "F",
+   "C"
+  ],
+  "mstyle": "calm",
+  "parts": {
+   "arp": "r:harp",
+   "drone": "s:tanpura",
+   "melody": "r:flute",
+   "pad": "r:violins"
+  },
+  "rhythm": null,
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "mohanam",
+   "madhyamavati",
+   "major"
+  ],
+  "verb": 0.55
+ },
+ "carnatic": {
+  "alts": {},
+  "bpm": [
+   80,
+   92
+  ],
+  "hf": "classical",
+  "indian": true,
+  "keys": [
+   "D",
+   "E",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "r:violin",
+   "drone": "s:tanpura",
+   "melody": "s:veena"
+  },
+  "rhythm": "adi",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "hamsadhwani",
+   "kalyani",
+   "mayamalavagowla",
+   "mohanam",
+   "kharaharapriya"
+  ],
+  "verb": 0.3
+ },
+ "church": {
+  "alts": {},
+  "bpm": [
+   66,
+   76
+  ],
+  "hf": "gentle",
+  "indian": false,
+  "keys": [
+   "C",
+   "F",
+   "G",
+   "D"
+  ],
+  "mstyle": "calm",
+  "parts": {
+   "bass": "r:basses",
+   "melody": "r:pipeorgan",
+   "pad": "r:choir",
+   "sparkle": "r:tubebells"
+  },
+  "rhythm": null,
+  "rhythm2": null,
+  "room": "bighall",
+  "scales": [
+   "major"
+  ],
+  "verb": 0.6
+ },
+ "cinematic": {
+  "alts": {},
+  "bpm": [
+   84,
+   96
+  ],
+  "hf": "grand",
+  "indian": false,
+  "keys": [
+   "D",
+   "C",
+   "E"
+  ],
+  "mstyle": "epic",
+  "parts": {
+   "arp": "r:pizz",
+   "bass": "r:cellos",
+   "counter": "r:trumpet",
+   "melody": "r:horn",
+   "pad": "r:violins"
+  },
+  "rhythm": "epic",
+  "rhythm2": null,
+  "room": "bighall",
+  "scales": [
+   "minor",
+   "kharaharapriya"
+  ],
+  "verb": 0.45
+ },
+ "cowboy": {
+  "alts": {
+   "melody": [
+    "r:violin",
+    "r:harmonica",
+    "r:accordion",
+    "r:flute"
+   ]
+  },
+  "bpm": [
+   100,
+   118
+  ],
+  "hf": "bright",
+  "indian": false,
+  "keys": [
+   "G",
+   "D",
+   "A"
+  ],
+  "mstyle": "bright",
+  "parts": {
+   "arp": "r:steel",
+   "bass": "r:basses",
+   "counter": "r:harmonica",
+   "melody": "r:violin"
+  },
+  "rhythm": "country",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "major",
+   "mohanam",
+   "harikambhoji"
+  ],
+  "verb": 0.22
+ },
+ "desert": {
+  "alts": {
+   "melody": [
+    "r:oboe",
+    "r:violin",
+    "r:flute",
+    "r:clarinet",
+    "r:shehnai"
+   ]
+  },
+  "bpm": [
+   90,
+   104
+  ],
+  "hf": "tender",
+  "indian": false,
+  "keys": [
+   "D",
+   "E",
+   "C#"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "bass": "r:pizz",
+   "counter": "r:violin",
+   "drone": "s:tanpura",
+   "melody": "r:oboe"
+  },
+  "rhythm": "darbuka",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "vakulabharanam",
+   "mayamalavagowla",
+   "persian"
+  ],
+  "verb": 0.35
+ },
+ "devotional": {
+  "alts": {},
+  "bpm": [
+   88,
+   100
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "s:bansuri",
+   "drone": "s:tanpura",
+   "melody": "s:harmonium"
+  },
+  "rhythm": "keherwa",
+  "rhythm2": "bhajan",
+  "room": "temple",
+  "scales": [
+   "mohanam",
+   "abheri",
+   "kharaharapriya",
+   "shivaranjani"
+  ],
+  "verb": 0.3
+ },
+ "festival": {
+  "alts": {},
+  "bpm": [
+   112,
+   124
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "D",
+   "E",
+   "F"
+  ],
+  "mstyle": null,
+  "parts": {
+   "arp": "s:santoor",
+   "bass": "s:guitar",
+   "melody": "s:bansuri"
+  },
+  "rhythm": "dhol",
+  "rhythm2": "dholak",
+  "room": "studio",
+  "scales": [
+   "major",
+   "mohanam",
+   "kharaharapriya"
+  ],
+  "verb": 0.25
+ },
+ "folk": {
+  "alts": {},
+  "bpm": [
+   100,
+   112
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "D",
+   "E"
+  ],
+  "mstyle": null,
+  "parts": {
+   "arp": "s:santoor",
+   "bass": "s:guitar",
+   "melody": "s:bansuri"
+  },
+  "rhythm": "dholak",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "kharaharapriya",
+   "mohanam",
+   "major"
+  ],
+  "verb": 0.25
+ },
+ "happy": {
+  "alts": {},
+  "bpm": [
+   110,
+   124
+  ],
+  "hf": "bright",
+  "indian": false,
+  "keys": [
+   "F",
+   "G",
+   "C"
+  ],
+  "mstyle": "bright",
+  "parts": {
+   "arp": "r:xylophone",
+   "bass": "r:pizz",
+   "counter": "r:glock",
+   "melody": "r:marimba"
+  },
+  "rhythm": "latin",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "major",
+   "mohanam"
+  ],
+  "verb": 0.2
+ },
+ "hindustani": {
+  "alts": {},
+  "bpm": [
+   72,
+   84
+  ],
+  "hf": "classical",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "s:bansuri",
+   "drone": "s:tanpura",
+   "melody": "s:sitar"
+  },
+  "rhythm": "teentaal",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "kalyani",
+   "bhairavi",
+   "hindolam",
+   "kharaharapriya"
+  ],
+  "verb": 0.35
+ },
+ "jazz": {
+  "alts": {},
+  "bpm": [
+   84,
+   98
+  ],
+  "hf": "groove",
+  "indian": false,
+  "keys": [
+   "F",
+   "C",
+   "D"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "bass": "r:basses",
+   "melody": "r:tsax",
+   "pad": "r:grand"
+  },
+  "rhythm": "pop",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "kharaharapriya",
+   "blues",
+   "minor"
+  ],
+  "verb": 0.3
+ },
+ "kids": {
+  "alts": {},
+  "bpm": [
+   120,
+   132
+  ],
+  "hf": "bouncy",
+  "indian": false,
+  "keys": [
+   "C",
+   "F",
+   "G"
+  ],
+  "mstyle": "kids",
+  "parts": {
+   "arp": "r:xylophone",
+   "bass": "r:pizz",
+   "melody": "r:glock",
+   "pad": "r:piano"
+  },
+  "rhythm": "jingle",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "major"
+  ],
+  "verb": 0.2
+ },
+ "meditation": {
+  "alts": {},
+  "bpm": [
+   60,
+   68
+  ],
+  "hf": "gentle",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "drone": "s:tanpura",
+   "melody": "s:bansuri"
+  },
+  "rhythm": "tabla_soft",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "mohanam",
+   "kalyani",
+   "shivaranjani",
+   "hindolam",
+   "madhyamavati"
+  ],
+  "verb": 0.5
+ },
+ "motivational": {
+  "alts": {},
+  "bpm": [
+   104,
+   118
+  ],
+  "hf": "bright",
+  "indian": false,
+  "keys": [
+   "C",
+   "D",
+   "G",
+   "F"
+  ],
+  "mstyle": "bright",
+  "parts": {
+   "arp": "r:steel",
+   "bass": "r:pizz",
+   "melody": "r:grand",
+   "pad": "r:epiano"
+  },
+  "rhythm": "pop",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "major"
+  ],
+  "verb": 0.28
+ },
+ "orchestra": {
+  "alts": {
+   "arp": [
+    "r:harp",
+    "r:celesta",
+    "r:glock"
+   ],
+   "melody": [
+    "r:flute",
+    "r:oboe",
+    "r:clarinet",
+    "r:violin",
+    "r:horn"
+   ]
+  },
+  "bpm": [
+   84,
+   96
+  ],
+  "hf": "grand",
+  "indian": false,
+  "keys": [
+   "D",
+   "G",
+   "C"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "arp": "r:harp",
+   "bass": "r:basses",
+   "counter": "r:oboe",
+   "melody": "r:flute",
+   "pad": "r:violins"
+  },
+  "rhythm": "march",
+  "rhythm2": null,
+  "room": "bighall",
+  "scales": [
+   "major",
+   "minor"
+  ],
+  "verb": 0.45
+ },
+ "romantic": {
+  "alts": {},
+  "bpm": [
+   76,
+   86
+  ],
+  "hf": "tender",
+  "indian": true,
+  "keys": [
+   "C",
+   "D"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "arp": "s:guitar",
+   "counter": "r:flute",
+   "melody": "s:sitar",
+   "pad": "r:violins"
+  },
+  "rhythm": "keherwa",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "kalyani",
+   "major",
+   "shivaranjani"
+  ],
+  "verb": 0.4
+ },
+ "sad": {
+  "alts": {},
+  "bpm": [
+   64,
+   72
+  ],
+  "hf": "tender",
+  "indian": false,
+  "keys": [
+   "A",
+   "D",
+   "E"
+  ],
+  "mstyle": "sad",
+  "parts": {
+   "counter": "r:violin",
+   "melody": "r:grand",
+   "pad": "r:cellos"
+  },
+  "rhythm": null,
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "minor",
+   "bhairavi"
+  ],
+  "verb": 0.45
+ },
+ "solo": {
+  "alts": {},
+  "bpm": [
+   62,
+   78
+  ],
+  "hf": "classical",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C",
+   "E"
+  ],
+  "mstyle": null,
+  "parts": {
+   "melody": "s:bansuri"
+  },
+  "rhythm": null,
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "mohanam",
+   "kalyani",
+   "hindolam",
+   "shivaranjani",
+   "hamsadhwani",
+   "abheri",
+   "mayamalavagowla",
+   "kharaharapriya",
+   "madhyamavati",
+   "charukesi"
+  ],
+  "verb": 0.45
+ },
+ "spanish": {
+  "alts": {
+   "melody": [
+    "r:nylon",
+    "r:violin",
+    "r:flute",
+    "r:accordion"
+   ]
+  },
+  "bpm": [
+   96,
+   112
+  ],
+  "hf": "tender",
+  "indian": false,
+  "keys": [
+   "E",
+   "A"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "arp": "r:steel",
+   "bass": "r:cellos",
+   "counter": "r:violin",
+   "melody": "r:nylon"
+  },
+  "rhythm": "latin",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "vakulabharanam",
+   "minor"
+  ],
+  "verb": 0.3
+ },
+ "spiritual": {
+  "alts": {},
+  "bpm": [
+   58,
+   66
+  ],
+  "hf": "gentle",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "arp": "r:harp",
+   "counter": "r:choir",
+   "drone": "s:tanpura",
+   "melody": "s:bansuri",
+   "pad": "r:warmpad"
+  },
+  "rhythm": null,
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "revati",
+   "mayamalavagowla",
+   "kalyani",
+   "mohanam"
+  ],
+  "verb": 0.5
+ },
+ "vedic": {
+  "alts": {},
+  "bpm": [
+   66,
+   76
+  ],
+  "hf": "gentle",
+  "indian": true,
+  "keys": [
+   "C#",
+   "C",
+   "D"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "s:bansuri",
+   "drone": "s:tanpura",
+   "melody": "r:voice",
+   "pad": "r:cellos"
+  },
+  "rhythm": "bowl",
+  "rhythm2": null,
+  "room": "temple",
+  "scales": [
+   "major",
+   "kharaharapriya",
+   "mohanam"
+  ],
+  "verb": 0.45
+ },
+ "wedding": {
+  "alts": {},
+  "bpm": [
+   100,
+   112
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "D",
+   "E",
+   "C"
+  ],
+  "mstyle": null,
+  "parts": {
+   "counter": "r:oboe",
+   "drone": "s:tanpura",
+   "melody": "r:shehnai"
+  },
+  "rhythm": "thavil",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "kalyani",
+   "major",
+   "mohanam"
+  ],
+  "verb": 0.3
+ },
+ "western": {
+  "alts": {
+   "melody": [
+    "r:flute",
+    "r:harmonica",
+    "r:violin",
+    "r:ocarina",
+    "r:trumpet"
+   ]
+  },
+  "bpm": [
+   72,
+   86
+  ],
+  "hf": "tender",
+  "indian": false,
+  "keys": [
+   "A",
+   "D",
+   "E"
+  ],
+  "mstyle": "romantic",
+  "parts": {
+   "arp": "r:nylon",
+   "bass": "r:cellos",
+   "counter": "r:trumpet",
+   "melody": "r:flute"
+  },
+  "rhythm": "gallop",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "minor",
+   "keeravani",
+   "vakulabharanam"
+  ],
+  "verb": 0.5
+ },
+ "zen": {
+  "alts": {
+   "melody": [
+    "r:panflute",
+    "r:flute",
+    "r:koto",
+    "r:shamisen",
+    "r:ocarina"
+   ]
+  },
+  "bpm": [
+   60,
+   70
+  ],
+  "hf": "gentle",
+  "indian": false,
+  "keys": [
+   "D",
+   "E",
+   "A"
+  ],
+  "mstyle": "calm",
+  "parts": {
+   "arp": "r:koto",
+   "melody": "r:panflute",
+   "pad": "r:warmpad"
+  },
+  "rhythm": "bowl",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "hirajoshi",
+   "iwato",
+   "durga"
+  ],
+  "verb": 0.55
+ }
+}

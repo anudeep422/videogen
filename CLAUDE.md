@@ -12,6 +12,8 @@
 3. After pushing, confirm the Pages deploy succeeded; if it failed with "Fetching artifact metadata",
    re-run it later (`gh api -X POST repos/anudeep422/videogen/actions/workflows/pages.yml/dispatches -f ref=main`).
 4. The script cannot judge how music *feels*; ask the owner to listen after music changes.
+5. Mood lock: `tools/mood_lock.json` holds every mood's settings. If a check says a mood changed, do NOT update the
+   lock unless the owner agreed to change that mood; then run `python3 tools/check_all.py --update-mood-lock`.
 
 ## Music must match the mood (owner's rule)
 Every music feature (melody style, instruments, speed, rhythm/tabla, human feel, room echo) must be tuned per mood,
