@@ -203,6 +203,14 @@ async def main():
                 const sg = S.compose({mood:'build', build:{raga:'mohanam', insts:['u:chk', 's:tanpura'], rhythm:'', speed:'medium', feel:'calm', form:'bhajan'}, seconds:20, seed:1}), out = await S.render(sg);
                 let pk = 0; const L = out.getChannelData(0); for(let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]));
                 const res = [got.map(n => Math.round(n.m)).join(','), (sg.tracks.find(t => t.inst === 'u:chk') || {notes:[]}).notes.length, pk]; S.removeMyInst('chk'); return res; }""")
+            # new instruments (GeneralUser GS): every one loads and plays in a song
+            r2 = await pg.evaluate("""async () => { const S = VG_STUDIO, ids = ['mandolin','banjo','ukulele','fiddle','bagpipe','shakuhachi','whistle','steeldrum','jazzgtr','elecgtr','rockgtr','acbass','bassgtr','fretless','synbass','cello1','viola1','tremolo','slowstr','harpsi','vibes','piccolo','ehorn','recorder','altosax','sopsax','mutetpt','brass','leadsq','leadsaw','newage','choirpad','bowedpad','halopad','crystal_fx','tinkle'].map(x => 'r:' + x), bad = [];
+                for(let i = 0; i < ids.length; i += 4){ const ins = ids.slice(i, i + 4).filter(x => S.INSTRUMENTS[x]); if(ins.length < ids.slice(i, i + 4).length) bad.push('missing ' + ids.slice(i, i + 4).join()); 
+                  const sg = S.compose({mood:'build', build:{raga:'mohanam', insts:ins, rhythm:'', speed:'medium', feel:'calm', form:'instrumental'}, seconds:40, seed:1}), b = await S.render(sg);
+                  const used = new Set(sg.tracks.filter(t => t.type === 'inst' && t.notes.length).map(t => t.inst)); ins.filter(x => !used.has(x)).forEach(x => bad.push('silent ' + x));
+                  let pk = 0; const L = b.getChannelData(0); for(let k = 0; k < L.length; k++) pk = Math.max(pk, Math.abs(L[k])); if(pk < 0.2) bad.push('quiet ' + ins.join()); }
+                return [ids.length, bad]; }""")
+            check(not r2[1], f'all {r2[0]} new instruments load and play ' + str(r2[1][:4]))
             check(r[0] == '62,69,74,81', f'my instrument: recording is cut into the right notes ({r[0]})')
             check(r[1] > 10 and 0.3 < r[2] < 1.01, f'my instrument plays in a song ({r[1]} notes, peak {r[2]:.2f})')
             await pg.evaluate("myInstSheet()"); await pg.wait_for_timeout(300); check(await pg.is_visible('#miRec'), 'Record my instrument screen opens')

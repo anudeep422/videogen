@@ -1105,9 +1105,9 @@ function sections(nb, order0){
 const LEAD_LIKE = id => !/^(s:tanpura|s:bowl_|s:crystal|s:gong|s:chimes|r:tubebells|r:tubular|r:wineglass|r:basses|r:pizz|r:tuba)/.test(id);
 function roleOf(id){
   if(id === 's:tanpura') return 'drone'; if(/^s:(bowl_tibetan|crystal|gong)$/.test(id)) return 'bowls'; if(id === 's:bowl_rubbed') return 'hum';
-  if(/^(s:chimes|r:tubebells|r:tubular|r:wineglass)$/.test(id)) return 'sparkle'; if(/^r:(basses|pizz|tuba)$/.test(id)) return 'bass';
-  if(/^(r:harp|s:santoor|r:steel|r:nylon|s:guitar|r:dulcimer|s:kalimba|r:kalimba_rec|r:kalimba_ke|r:koto|r:folkharp|r:mbira)$/.test(id)) return 'arp';
-  if(/^(s:harmonium|r:warmpad|r:violins|r:violas|r:choir|r:organ|r:pipeorgan|r:reedorgan|r:accordion|r:epiano|r:cellos)$/.test(id)) return 'pad';
+  if(/^(s:chimes|r:tubebells|r:tubular|r:wineglass|r:tinkle|r:crystal_fx)$/.test(id)) return 'sparkle'; if(/^r:(basses|pizz|tuba|acbass|bassgtr|fretless|synbass)$/.test(id)) return 'bass';
+  if(/^(r:harp|s:santoor|r:steel|r:nylon|s:guitar|r:banjo|r:ukulele|r:harpsi|r:jazzgtr|r:elecgtr|r:steeldrum|r:dulcimer|s:kalimba|r:kalimba_rec|r:kalimba_ke|r:koto|r:folkharp|r:mbira)$/.test(id)) return 'arp';
+  if(/^(s:harmonium|r:warmpad|r:newage|r:choirpad|r:bowedpad|r:halopad|r:slowstr|r:tremolo|r:brass|r:violins|r:violas|r:choir|r:organ|r:pipeorgan|r:reedorgan|r:accordion|r:epiano|r:cellos)$/.test(id)) return 'pad';
   return 'lead';
 }
 const FEELS = {
@@ -1124,13 +1124,14 @@ function buildMood(b = {}){
   const raga = SCALES[b.raga] ? b.raga : 'mohanam', ins = (b.insts || []).filter(id => INSTRUMENTS[id]).slice(0, 8), F = FEELS[b.feel] || FEELS.calm, form = FORMS[b.form] ? b.form : 'bhajan';
   const parts = {}, leads = ins.filter(id => roleOf(id) === 'lead');
   if(leads[0]) parts.melody = leads[0]; if(leads[1]) parts.counter = leads[1];
-  for(const id of ins){ const r = roleOf(id); if(r !== 'lead' && !parts[r]) parts[r] = id; }
-  if(!parts.melody){ const p = ins.find(LEAD_LIKE) || 's:bansuri'; parts.melody = p; for(const k of Object.keys(parts)) if(k !== 'melody' && parts[k] === p) delete parts[k]; }
+  const rot = {}; for(const id of ins){ const r = roleOf(id); if(r === 'lead') continue; if(!parts[r]) parts[r] = id; else (rot[r] = rot[r] || [parts[r]]).push(id); }   // two guitars, two pads…: they take turns
+  if(!parts.melody){ const p = ins.find(LEAD_LIKE) || 's:bansuri'; parts.melody = p;
+    for(const k of Object.keys(parts)) if(k !== 'melody' && parts[k] === p){ const rest = (rot[k] || []).filter(x => x !== p); delete parts[k]; delete rot[k]; if(rest.length){ parts[k] = rest[0]; if(rest.length > 1) rot[k] = rest; } } }
   const indian = /^Indian/.test(SCALES[raga].g || '') || ins.some(id => /^s:(bansuri|veena|sitar|santoor|harmonium|tanpura)$/.test(id));
   const slow = b.speed === 'slow' || form === 'meditation';
   return {name:'🎼 My music', scales:[raga], keys:['C#', 'D', 'C'], indian, parts, rhythm:form === 'meditation' && b.rhythm !== 'tabla_soft' ? null : (RHYTHMS[b.rhythm] ? b.rhythm : null),
     bpm:slow ? [58, 68] : b.speed === 'fast' ? [106, 124] : [80, 96], verb:F.verb, mstyle:F.mstyle, hf:F.hf, room:F.room, master:F.master, tabla:form === 'classical' ? 'classical' : F.tabla, form, bright:F.bright,
-    melodyKind:indian && b.feel !== 'happy' ? 'raga' : 'melody', callAnswer:true, leads:leads.length ? leads : [parts.melody]};
+    melodyKind:indian && b.feel !== 'happy' ? 'raga' : 'melody', callAnswer:true, leads:leads.length ? leads : [parts.melody], rot};
 }
 // "My own choice": only the instruments the person picked
 function customMood(c = {}){
@@ -1171,10 +1172,11 @@ function compose_(o){
   const fixedForm = ['solo', 'custom', 'bowls', 'vedic'].includes(o.mood) || M.form === 'meditation', R3 = rng(seedA + 7717);
   const mains = secs_.filter(x => /^[ABC]$/.test(x.type)), arr = {intro:null, enter:{}, rest:new Map(), lateDrums:false};
   if(!fixedForm){
+    arr.build = o.mood === 'build';
     arr.intro = new Set([...R3.pick(M.indian ? [['pad'], ['arp'], ['counter'], ['pad', 'arp'], ['arp', 'pad'], ['sparkle', 'pad']] : [['pad'], ['arp'], ['pad', 'arp'], ['arp', 'pad'], ['counter', 'pad'], ['arp', 'bass']]), 'drone', 'bowls', 'hum']);
     arr.introOrder = [...arr.intro];
-    for(const role of ['bass', 'arp', 'counter', 'pad', 'sparkle']){ const r = R3(); arr.enter[role] = Math.min(Math.max(0, mains.length - 1), r < 0.5 ? 0 : r < 0.8 ? 1 : 2); }
-    mains.forEach((sec, k) => { if(k > 0 && sec.type === 'A' && R3() < 0.65){ const cand = ['arp', 'pad', 'counter', 'sparkle'].filter(r => (arr.enter[r] ?? 0) < k); if(cand.length) arr.rest.set(sec, R3.pick(cand)); } });
+    if(!arr.build) for(const role of ['bass', 'arp', 'counter', 'pad', 'sparkle']){ const r = R3(); arr.enter[role] = Math.min(Math.max(0, mains.length - 1), r < 0.5 ? 0 : r < 0.8 ? 1 : 2); }
+    mains.forEach((sec, k) => { if(!arr.build && k > 0 && sec.type === 'A' && R3() < 0.65){ const cand = ['arp', 'pad', 'counter', 'sparkle'].filter(r => (arr.enter[r] ?? 0) < k); if(cand.length) arr.rest.set(sec, R3.pick(cand)); } });
     arr.lateDrums = R3() < 0.4;   // drums join halfway through the first verse
     if(!M.form){   // how the song opens changes from tune to tune: slow alap, drone, the tune itself, another instrument, or the rhythm alone
       introMode = tPick(R3, M.indian ? ['alap', 'drone', 'melody', 'counter', 'rhythm'] : ['band', 'melody', 'counter', 'rhythm'], x => 'intro:' + x, o.mood);
@@ -1332,20 +1334,23 @@ function compose_(o){
     const drone = song.tracks.some(t => /^(Drone|Singing bowls|Rubbed)/.test(t.name));
     if(!M.indian && !drone && R() < 0.6){ const up = R.pick([1, 2, 2]); for(const t of song.tracks) if(t.type === 'inst' && !/^(Swells|Impact)/.test(t.name)) t.notes.forEach(n => { if(n.t >= lastB.b0 * meter) n.m += up; }); song.lift = up; }
   }
-  // build my music: every chosen lead instrument gets the tune in turn, part by part
-  if(o.mood === 'build' && M.leads && M.leads.length > 1){
-    const melT = song.tracks.find(t => /^Melody ·/.test(t.name)), cT = song.tracks.find(t => /^Second melody/.test(t.name)), own = {};
-    if(melT){ own[melT.inst] = melT; if(cT) own[cT.inst] = cT;
-      const trackOf = id => own[id] || (own[id] = (() => { const t = {id:tid(), type:'inst', inst:id, name:`Melody · ${INSTRUMENTS[id].label}`, notes:[], vol:melT.vol, pan:Object.keys(own).length % 2 ? -0.22 : 0.22, verb:melT.verb}; song.tracks.push(t); return t; })());
-      const fit = (id, m) => { const I = INSTRUMENTS[id]; while(m > I.range[1] - 2) m -= 12; while(m < I.range[0] + 2) m += 12; return m; };
-      const mains = secs_.filter(x => /^[ABC]$/.test(x.type)); let k = 0;
-      const mb = mains.reduce((a, x) => a + x.n, 0), step = mains.length >= M.leads.length * 2 ? 99 : mb / 4 >= M.leads.length ? 4 : 2;   // short song: take turns every 4 or 2 bars
-      for(const sec of mains) for(let c = sec.b0; c < sec.b0 + sec.n; c += step){ const who = M.leads[k++ % M.leads.length]; if(who === melT.inst) continue;
-        const a0 = c * meter, a1 = Math.min(c + step, sec.b0 + sec.n) * meter, inS = n => n.t >= a0 - 1e-6 && n.t < a1 - 1e-6, T = trackOf(who);
-        const mv = melT.notes.filter(inS); melT.notes = melT.notes.filter(n => !inS(n));
-        if(T === cT){ const back = cT.notes.filter(inS); cT.notes = cT.notes.filter(n => !inS(n)); melT.notes.push(...back.map(n => ({...n, m:fit(melT.inst, n.m)}))); }
-        T.notes.push(...mv.map(n => ({...n, m:fit(who, n.m)}))); }
-      for(const t of Object.values(own)) t.notes.sort((x, y) => x.t - y.t); }
+  // build my music: every instrument you chose gets its turn. Leads share the tune (and the second melody),
+  // and two instruments for the same job (two guitars, two pads, two basses) take turns too. Short songs switch every 2 bars.
+  if(o.mood === 'build'){
+    const fitTo = (id, m) => { const I = INSTRUMENTS[id]; while(m > I.range[1] - 2) m -= 12; while(m < I.range[0] + 2) m += 12; return m; };
+    const takeTurns = (src, ids, nameOf) => {
+      src = src.filter(Boolean); if(!src.length || ids.length < 2) return; const own = {}; for(const t of src) own[t.inst] = own[t.inst] || t;
+      const has = (t, a0, a1) => t.notes.some(n => n.t >= a0 - 1e-6 && n.t < a1 - 1e-6);
+      let chunks = secs_.filter(x => x.type !== 'outro' && src.some(t => has(t, x.b0 * meter, (x.b0 + x.n) * meter))).map(x => [x.b0, x.b0 + x.n]);
+      if(chunks.length < ids.length + 1) chunks = chunks.flatMap(([a, b]) => { const r = []; for(let c = a; c < b; c += 2) r.push([c, Math.min(b, c + 2)]); return r; });
+      let k = 0;
+      for(const [c0, c1] of chunks){ const a0 = c0 * meter, a1 = c1 * meter, inS = n => n.t >= a0 - 1e-6 && n.t < a1 - 1e-6, here = src.filter(t => has(t, a0, a1)); if(!here.length) continue;
+        const who = ids[k++ % ids.length]; if(here.some(t => t.inst === who)) continue;
+        const from = here[0], T = own[who] || (own[who] = (() => { const t = {...from, id:tid(), inst:who, name:nameOf(who), notes:[], pan:-(from.pan || 0.2)}; song.tracks.push(t); return t; })());
+        const mv = from.notes.filter(inS); from.notes = from.notes.filter(n => !inS(n)); T.notes.push(...mv.map(n => ({...n, m:fitTo(who, n.m)}))); }
+      for(const t of Object.values(own)) t.notes.sort((x, y) => x.t - y.t); };
+    takeTurns([song.tracks.find(t => /^Melody ·/.test(t.name)), song.tracks.find(t => /^Second melody/.test(t.name))], M.leads || [], id => `Melody · ${INSTRUMENTS[id].label}`);
+    for(const [role, ids] of Object.entries(M.rot || {})) takeTurns([song.tracks.find(t => t.type === 'inst' && t.inst === ids[0] && t.name.startsWith(ROLE_NAME[role]))], ids, id => `${ROLE_NAME[role]} · ${INSTRUMENTS[id].label}`);
   }
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
   delete song._used;
