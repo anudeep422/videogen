@@ -103,6 +103,7 @@
   <select id="meter"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option><option value="6">6/8</option><option value="7">7 beats</option></select>
 </div>
 <div style="padding:8px 8px 0;display:flex;gap:6px"><button id="oneTap" style="flex:1;min-width:0;padding:11px 8px;font-size:14px;font-weight:700;background:linear-gradient(90deg,#f0a830,#e5534b);border:0;color:#1a0d00">✨ Make a song</button><button id="nextTune" title="Same mood, next tune number" style="padding:11px 9px;font-weight:700;white-space:nowrap">🎲 Next</button><button id="padBtn" title="Play by ear: Sa Re Ga Ma pads, or hum a tune" style="padding:11px 9px">🎹</button><button id="mixBtn" title="Mixer: volume, left/right, echo, bass, treble for every track" style="padding:11px 9px">🎚️</button></div>
+<div id="rateBar" style="display:none;padding:6px 8px 0;gap:6px;align-items:center"><span class="hint" style="flex:1">Like this tune?</span><button id="rateUp" style="padding:8px 14px;font-size:17px">👍</button><button id="rateDn" style="padding:8px 14px;font-size:17px">👎</button><button id="tasteBtn" style="padding:8px 10px">🧠 My taste</button></div>
 <div id="tracks"></div>
 <div id="edWrap">
   <div id="edTools"></div>
@@ -140,7 +141,7 @@ function snapshot(){ return JSON.stringify(song); }
 function pushUndo(){ undoStack.push(snapshot()); if(undoStack.length > 60) undoStack.shift(); redoStack = []; }
 function changed(opts = {}){ save(); if(!opts.noRefresh) player.refresh(song); if(player.G) S.mixAll(player.G, song); if(!opts.keepUI) renderAll(); else { drawMinis(); drawRoll(); } }
 let saveT = 0; function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try{ localStorage.setItem('vg_studio_song', snapshot()); }catch(e){} }, 300); }
-function loadSong(s){ player.stop(); song = s; setTimeout(async () => { for(const t of song.tracks) if(t.type === 'audio' && t.blob) await S.clipLoad(t.blob); drawMinis(); renderTracks(); }, 50); song.tracks.forEach(t => t.id = t.id || uid()); selId = song.tracks[0]?.id; player.G = null; player.pos = 0; renderAll(); save(); }
+function loadSong(s){ player.stop(); song = s; setTimeout(syncRate, 0); setTimeout(async () => { for(const t of song.tracks) if(t.type === 'audio' && t.blob) await S.clipLoad(t.blob); drawMinis(); renderTracks(); }, 50); song.tracks.forEach(t => t.id = t.id || uid()); selId = song.tracks[0]?.id; player.G = null; player.pos = 0; renderAll(); save(); }
 
 // ------------------------------------------------------------ top bars
 function fillTop(){
@@ -510,6 +511,37 @@ function autoSheet(t){
 }
 
 // ------------------------------------------------------------ sheets, toast, busy
+// ---------- self-learning: 👍 / 👎 (and what you do) teach the app your taste; kept on this phone only ----------
+const loadTaste = () => { try{ return JSON.parse(localStorage.getItem('vg_taste')) || null; }catch(e){ return null; } };
+const tasteOn = () => localStorage.getItem('vg_taste_off') !== '1';
+function learnFrom(delta, quiet){
+  if(!song || !song.feat) return; if(delta < 0 && song.rated === 'up') return; if(Math.abs(delta) >= 1 && song.rated && song.rated !== 'auto') return toast('Already rated — thank you');
+  const t = S.tasteLearn(loadTaste(), song, delta); try{ localStorage.setItem('vg_taste', JSON.stringify(t)); }catch(e){}
+  if(Math.abs(delta) >= 1) song.rated = delta > 0 ? 'up' : 'down'; else if(!song.rated) song.rated = 'auto';
+  syncRate(); if(!quiet) toast(delta > 0 ? '👍 Noted — more music like this' : '👎 Noted — less of this. Tap 🎲 Next for a new tune');
+}
+function autoLearnOnNext(){   // what you do also teaches: skipped quickly = not liked, listened to the end = liked
+  if(!song || !song.feat || song.rated) return; const pos = player.position ? player.position() : 0, dur = S.songSeconds(song);
+  if(pos > 0.5 && pos < Math.min(12, dur * 0.3)) learnFrom(-0.3, true); else if(pos >= dur * 0.8) learnFrom(0.3, true);
+}
+function syncRate(){ const on = !!(song && song.feat), t = loadTaste(); $('rateBar').style.display = on ? 'flex' : 'none'; if(!on) return;
+  $('rateUp').classList.toggle('on', song.rated === 'up'); $('rateDn').classList.toggle('on', song.rated === 'down');
+  $('tasteBtn').textContent = '🧠 My taste' + (t && t.n ? ` (${t.likes + t.dislikes})` : ''); }
+$('rateUp').onclick = () => learnFrom(1); $('rateDn').onclick = () => learnFrom(-1);
+$('tasteBtn').onclick = tasteSheet;
+function tasteSheet(){
+  const t = loadTaste(), sm = S.tasteSummary(t), n = t ? t.likes + t.dislikes : 0;
+  sheet('🧠 What the app learned', `<p class="hint" style="margin-top:0">Every 👍 / 👎 teaches the app. It also notices when you skip a tune quickly, listen to the end, or save it. It only changes choices that suit the mood, so moods still sound like their names. Everything stays on this phone.</p>
+    <p><b>${n}</b> ratings so far${n < 10 ? ' — after about 20 the music will feel more like yours' : ''}.</p>
+    <h4>👍 You like</h4><div>${sm.likes.length ? sm.likes.map(x => `<div style="padding:3px 0">${esc(x)}</div>`).join('') : '<span class="hint">Not enough ratings yet</span>'}</div>
+    <h4>👎 Less of</h4><div>${sm.dislikes.length ? sm.dislikes.map(x => `<div style="padding:3px 0">${esc(x)}</div>`).join('') : '<span class="hint">Nothing yet</span>'}</div>
+    ${t && t.mel && t.mel.like && t.mel.like.n >= 2 ? `<p class="hint">🎵 The music judge also prefers tunes shaped like the ones you liked (${t.mel.like.v.step < 2.2 ? 'smooth, small steps' : 'livelier steps'}, ${t.mel.like.v.busy < 1 ? 'calm' : 'busy'}).</p>` : ''}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="tasteUse" ${tasteOn() ? 'checked' : ''}> Use my taste when making songs</label>
+    <button id="tasteReset" style="margin-top:10px">🗑️ Forget everything and start again</button>`, () => {
+    $('tasteUse').onchange = () => localStorage.setItem('vg_taste_off', $('tasteUse').checked ? '0' : '1');
+    $('tasteReset').onclick = () => { if(!confirm('Forget all your ratings?')) return; localStorage.removeItem('vg_taste'); toast('Forgotten. The app starts fresh'); tasteSheet(); syncRate(); };
+  });
+}
 // ---------- build my music: the person chooses raga, instruments, rhythm, speed, feel and song form ----------
 const BUILD_INSTS = [['Indian', ['s:bansuri', 's:veena', 's:sitar', 's:santoor', 's:harmonium', 'r:shehnai', 's:tanpura']],
   ['Western', ['r:grand', 'r:flute', 'r:violin', 'r:violins', 'r:cellos', 'r:steel', 'r:harp', 'r:choir', 'r:warmpad', 'r:pizz']],
@@ -796,7 +828,7 @@ async function menu(m){
         : long ? await busy('Mixing your music in pieces…', p => S.renderPieces(song, p, player.chunkKey === key ? player.chunks : null))
         : await busy('Mixing your music…', p => S.render(song, p));
       if(m === 'wav') readySheet(S.wavBlob(buf), fileName('wav'));
-      else if(m === 'm4a') readySheet(await busy('Making M4A…', () => S.m4aBlob(buf)), fileName('m4a'));
+      else if(m === 'm4a') (learnFrom(0.5, true), readySheet(await busy('Making M4A…', () => S.m4aBlob(buf)), fileName('m4a')));
       else { const id = 'studio_' + Date.now(); await idbPut(id, S.wavBlob(buf));
         localStorage.setItem('videogen_pending_studio', JSON.stringify({id, name:song.name, len:Math.round(buf.duration * 100) / 100})); location.href = '../animate/'; }
     }catch(e){ console.error(e); toast(e.message || 'Could not make the music', true); }
@@ -929,14 +961,14 @@ async function makeOneTap(){
   OT.key = $('otKey') && $('sheet').classList.contains('show') ? $('otKey').value : OT.key; OT.seed = $('otSeed') && $('sheet').classList.contains('show') ? +$('otSeed').value || 1 : OT.seed; if($('otSec') && $('sheet').classList.contains('show')) OT.seconds = Math.max(8, Math.min(900, +$('otSec').value || 60));
   try{ localStorage.setItem('vg_studio_onetap', JSON.stringify(OT)); }catch(e){}
   closeSheet(); pushUndo();
-  const opts = {build:OT.mood === 'build' ? OT.build : null, mood:OT.mood, seconds:OT.seconds, key:OT.key || null, scale:OT.scale || null, seed:OT.seed, nature:OT.nature || null, lead:OT.mood === 'solo' ? (OT.solo || 's:bansuri') : OT.lead || null, support:OT.mood === 'solo' ? null : OT.support || null, custom:OT.custom, rich:OT.rich !== false, parts:OT.parts || null, rhythm:OT.rhythm || null};
-  const s = S.compose(opts); s.made = opts;
+  const opts = {taste:tasteOn() ? loadTaste() : null, build:OT.mood === 'build' ? OT.build : null, mood:OT.mood, seconds:OT.seconds, key:OT.key || null, scale:OT.scale || null, seed:OT.seed, nature:OT.nature || null, lead:OT.mood === 'solo' ? (OT.solo || 's:bansuri') : OT.lead || null, support:OT.mood === 'solo' ? null : OT.support || null, custom:OT.custom, rich:OT.rich !== false, parts:OT.parts || null, rhythm:OT.rhythm || null};
+  const s = S.compose(opts); s.made = {...opts, taste:undefined};
   loadSong(s); PR.sx = 0; PR.sy = -1; renderEditor();
   await togglePlay();
   toast(`${(S.MOODS[OT.mood] || {name:"🎼 My music"}).name} · ${OT.seconds}s · tune ${OT.seed}`);
 }
 $('oneTap').onclick = oneTapSheet;
-$('nextTune').onclick = () => { OT.seed = (OT.seed || 1) + 1; makeOneTap(); };
+$('nextTune').onclick = () => { autoLearnOnNext(); OT.seed = (OT.seed || 1) + 1; makeOneTap(); };
 function syncNextTune(){ $('nextTune').textContent = '🎲 Next' + (song && song.mood ? ` (${(OT.seed || 1) + 1})` : ''); }
 
 // ------------------------------------------------------------ example songs

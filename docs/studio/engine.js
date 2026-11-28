@@ -766,6 +766,51 @@ function tablaHits(rhythm, offBars, totalB, bpb, style, R){
 const RHY4 = [[1, 1, 1, 1], [1.5, 0.5, 1, 1], [0.5, 0.5, 1, 2], [2, 1, 1], [1, 0.5, 0.5, 2], [1, 1, 2], [0.5, 0.5, 0.5, 0.5, 1, 1], [3, 1], [1.5, 1.5, 1]];
 const RHY3 = [[1, 1, 1], [2, 1], [1.5, 0.5, 1], [0.5, 0.5, 1, 1], [3]];
 function fit(arr, range){ const [lo, hi] = range; return arr.map(m => { while(m < lo) m += 12; while(m > hi) m -= 12; return m; }); }
+// ---- learning your taste (no AI): every 👍 / 👎 moves small numbers up or down for what was in that song
+// (raga, instruments, speed, tune style, song shape, how it opens, and the shape of the melody itself).
+// When composing, choices that suit the mood are still the only choices — your taste only changes which of them come more often.
+let TASTE = null;
+const tScore = (k, mood) => !TASTE ? 0 : (TASTE.f[k] || 0) * 0.5 + (TASTE.f[mood + '|' + k] || 0);
+const tW = v => Math.exp(0.6 * Math.max(-3, Math.min(3, v)));
+function tPick(R, arr, key, mood){ if(!TASTE || arr.length < 2) return R.pick(arr); const w = arr.map(x => tW(tScore(key(x), mood))), sum = w.reduce((a, b) => a + b, 0);
+  let r = R() * sum; for(let i = 0; i < arr.length; i++){ r -= w[i]; if(r <= 0) return arr[i]; } return arr[arr.length - 1]; }
+// the shape of a melody as numbers: step size, big jumps, how busy, how wide, how many different notes
+function melMetrics(notes){
+  const N = notes.slice().sort((a, b) => a.t - b.t); if(N.length < 3) return null; let iv = 0, lp = 0;
+  for(let i = 1; i < N.length; i++){ const d = Math.abs(N[i].m - N[i - 1].m); iv += d; if(d > 7) lp++; }
+  const span = Math.max(1, N[N.length - 1].t + N[N.length - 1].d - N[0].t), ms = N.map(x => x.m);
+  return {step:iv / (N.length - 1), leap:lp / (N.length - 1), busy:N.length / span, wide:Math.max(...ms) - Math.min(...ms), vary:new Set(ms).size / N.length};
+}
+const MEL_SCALE = {step:1.2, leap:0.08, busy:0.5, wide:5, vary:0.15};
+function tasteMel(notes){
+  if(!TASTE || !TASTE.mel) return 0; const m = melMetrics(notes); if(!m) return 0; let s = 0;
+  const L = TASTE.mel.like, D = TASTE.mel.dis;
+  if(L && L.n >= 2) for(const k in MEL_SCALE) s -= Math.min(2, Math.abs(m[k] - L.v[k]) / MEL_SCALE[k]) * 0.6;
+  if(D && D.n >= 2) for(const k in MEL_SCALE) s += Math.min(1, Math.abs(m[k] - D.v[k]) / MEL_SCALE[k]) * 0.3;
+  return s;
+}
+// what a song is made of, as taste keys
+function songKeys(song){ const F = song.feat || {}, ks = [];
+  if(F.raga) ks.push('raga:' + F.raga); for(const i of F.insts || []) ks.push('inst:' + i);
+  for(const k of ['style', 'shape', 'intro', 'speed']) if(F[k]) ks.push(k + ':' + F[k]); return ks; }
+// learn from one rating: delta +1 = 👍, -1 = 👎 (smaller for "listened to the end", "skipped quickly", "saved")
+function tasteLearn(taste, song, delta){
+  const t = taste && taste.f ? taste : {f:{}, mel:{}, likes:0, dislikes:0, n:0}, mood = song.mood || '';
+  for(const k in t.f) t.f[k] *= 0.985;   // old opinions fade slowly, so the app keeps up with you
+  for(const k of songKeys(song)){ t.f[k] = (t.f[k] || 0) + delta; t.f[mood + '|' + k] = (t.f[mood + '|' + k] || 0) + delta; }
+  const mm = song.feat && song.feat.mel; if(mm){ const side = delta > 0 ? 'like' : 'dis', w = Math.abs(delta), cur = t.mel[side];
+    if(!cur) t.mel[side] = {n:w, v:{...mm}}; else { for(const k in MEL_SCALE) cur.v[k] = (cur.v[k] * cur.n + mm[k] * w) / (cur.n + w); cur.n += w; } }
+  if(delta >= 1) t.likes++; if(delta <= -1) t.dislikes++; t.n++;
+  for(const k in t.f) if(Math.abs(t.f[k]) < 0.02) delete t.f[k];
+  return t;
+}
+// a short summary of what was learned, for the screen
+function tasteSummary(t){ if(!t || !t.f) return {likes:[], dislikes:[]}; const all = Object.entries(t.f).filter(([k]) => !k.includes('|'));
+  const nice = k => { const [a, b] = k.split(':'); if(a === 'raga') return '🎼 ' + (SCALES[b] ? SCALES[b].name.split(' (')[0] : b); if(a === 'inst') return '🎻 ' + (INSTRUMENTS[b] ? INSTRUMENTS[b].label : b);
+    if(a === 'speed') return '⏱️ ' + ({slow:'Slow', mid:'Medium speed', fast:'Fast'}[b] || b); if(a === 'style') return '🎵 ' + ({balanced:'Balanced tunes', flow:'Flowing tunes', lively:'Lively tunes', motif:'Tunes that repeat a small idea'}[b] || b);
+    if(a === 'intro') return '🚪 ' + ({alap:'Slow alap opening', drone:'Drone opening', melody:'Tune from the start', band:'Full band opening'}[b] || b); return null; };
+  const s = all.map(([k, v]) => [nice(k), v]).filter(x => x[0]).sort((a, b) => b[1] - a[1]);
+  return {likes:s.filter(x => x[1] > 0.4).slice(0, 6).map(x => x[0]), dislikes:s.filter(x => x[1] < -0.4).slice(-6).reverse().map(x => x[0])}; }
 // the music judge: scores a phrase the way a teacher would — smooth steps, few wild jumps, notes that sit on the chord,
 // enough different notes (not one note again and again), a sensible number of notes, and an ending that comes home
 const JUDGE = {tries:10};
@@ -785,7 +830,7 @@ function judge(song, notes, sec, bpb){
   s += last === 0 ? 2.5 : last === 7 ? 1.2 : last === 4 || last === 3 ? 0.4 : -1;   // ending comes home
   let shape = 0; for(let i = 2; i < N.length; i++){ const a = N[i - 1].m - N[i - 2].m, b = N[i].m - N[i - 1].m; if(Math.abs(a) > 4 && Math.sign(a) !== Math.sign(b) && b) shape++; }
   s += (shape / k) * 2;                               // a jump is followed by a step back (good melody shape)
-  return s;
+  return s + tasteMel(N);                             // plus: closer to the tunes you liked
 }
 function auto(song, tr, kind, seed = 1, bars, opts = {}){
   const I = INSTRUMENTS[tr.inst] || {range:[48, 84]}, R = rng(seed * 7919 + kind.length), bpb = beatsPerBar(song), nb = bars || song.bars, out = [];
@@ -1079,13 +1124,14 @@ function customMood(c = {}){
   return {name:'🎛️ My own choice', scales:c.scale ? [c.scale] : ['mohanam', 'kalyani', 'shivaranjani', 'hindolam'], bpm:c.speed === 'slow' ? [56, 64] : c.speed === 'fast' ? [100, 112] : [72, 84],
     keys:['C#', 'D', 'C'], indian:true, parts, rhythm:c.rhythm || null, verb:0.45};
 }
-function compose(o){
+function compose(o){ TASTE = o.taste && o.taste.f ? o.taste : null; try{ return compose_(o); } finally{ TASTE = null; } }
+function compose_(o){
   const M = o.mood === 'custom' ? customMood(o.custom) : o.mood === 'build' ? buildMood(o.build) : MOODS[o.mood] || MOODS.spiritual, R = rng((o.seed || 1) * 104729 + strHash(o.mood + '|' + JSON.stringify(o.custom || o.build || '') + '|' + (o.lead || '') + (o.support || ''))), meter = 4;
-  const scale0 = R.pick(M.scales), key0 = R.pick(M.keys), scale = SCALES[o.scale] ? o.scale : scale0, key = o.key || key0;   // dice rolled either way, so the rest of the tune stays the same
-  const bpm0 = M.bpm[0] + R() * (M.bpm[1] - M.bpm[0]), secs = Math.max(8, o.seconds || 60);
+  const scale0 = tPick(R, M.scales, x => 'raga:' + x, o.mood), key0 = R.pick(M.keys), scale = SCALES[o.scale] ? o.scale : scale0, key = o.key || key0;   // dice rolled either way, so the rest of the tune stays the same
+  const bpmF = Math.max(0, Math.min(1, R() + (TASTE ? 0.12 * Math.max(-2, Math.min(2, tScore('speed:fast', o.mood) - tScore('speed:slow', o.mood))) : 0))), bpm0 = M.bpm[0] + bpmF * (M.bpm[1] - M.bpm[0]), secs = Math.max(8, o.seconds || 60);
   // variety: song shape, melody style and how the song opens change with the tune number
-  const shape = M.form ? FORMS[M.form] : R.pick(SHAPES), style = R.pick(['balanced', 'flow', 'lively', 'motif']);
-  const introMode = M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? R.pick(['alap', 'alap', 'drone', 'melody']) : R.pick(['band', 'melody', 'band']);
+  const shape = M.form ? FORMS[M.form] : tPick(R, SHAPES, x => 'shape:' + x.join(''), o.mood), style = tPick(R, ['balanced', 'flow', 'lively', 'motif'], x => 'style:' + x, o.mood);
+  const introMode = M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? tPick(R, ['alap', 'alap', 'drone', 'melody'], x => 'intro:' + x, o.mood) : tPick(R, ['band', 'melody', 'band'], x => 'intro:' + x, o.mood);
   // pick bars so the middle is whole 4-bar phrases, then set the tempo so the song lasts exactly `secs`
   let bars = Math.max(4, Math.round(secs / (meter * 60 / bpm0))), best = null;
   for(let n = Math.max(4, bars - 6); n <= bars + 6; n++){ const sc = sections(n, shape); if((sc.some(x => x.n < 4 && /^[ABC]$/.test(x.type)) || sc[sc.length - 1].n > 3) && n >= 6) continue;
@@ -1111,7 +1157,11 @@ function compose(o){
     const indianInst = x => /^(s:(bansuri|veena|sitar|harmonium|santoor)|r:(sitar_rec|shehnai))$/.test(x), keep = x => M.indian || /^s:/.test(cur) || !indianInst(x);
     // Western moods never get Indian instruments; pick the list that gives the most fitting choices
     const fam = M.alts && M.alts[role] ? M.alts[role] : (calmMood && FAMILY_CALM[role] || FAMILY[role] || []).filter(f => f.includes(cur)).map(f => f.filter(keep)).sort((a, b) => b.length - a.length)[0]; if(!fam) continue;
-    const pool = [cur, ...fam.filter(x => x !== cur && INSTRUMENTS[x] && !Object.entries(parts).some(([r2, v]) => r2 !== role && v === x))], k = (((o.seed || 1) - 1) * ROLE_OFF[role]) % pool.length;   // tune 1 = the mood's own choice
+    let pool = [cur, ...fam.filter(x => x !== cur && INSTRUMENTS[x] && !Object.entries(parts).some(([r2, v]) => r2 !== role && v === x))];
+    if(TASTE && !(o.parts && o.parts[role])){   // your taste: liked instruments come sooner, strongly disliked ones are left out
+      const sc = x => tScore('inst:' + x, o.mood), rest = pool.slice(1).sort((a, b) => sc(b) - sc(a));
+      pool = sc(cur) < -1.5 && rest.length ? [...rest, cur] : [cur, ...rest]; const ok = pool.filter(x => sc(x) > -2.5); if(ok.length) pool = ok; }
+    const k = (((o.seed || 1) - 1) * ROLE_OFF[role]) % pool.length;   // tune 1 = the mood's own choice
     parts[role] = pool[k]; alt[role] = pool[(k + 1 + ((o.seed || 1) % Math.max(1, pool.length - 1))) % pool.length]; if(alt[role] === parts[role]) delete alt[role]; }
   if(o.lead) parts.melody = o.lead; if(o.support){ if(parts.counter) parts.counter = o.support; else if(parts.pad) parts.pad = o.support; else parts.counter = o.support; }
   // "choose every instrument": '' = mood's choice, '-' = part off, otherwise that instrument
@@ -1258,6 +1308,8 @@ function compose(o){
   }
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room;
   delete song._used;
+  { const r0 = (bpm0 - M.bpm[0]) / Math.max(1, M.bpm[1] - M.bpm[0]), mel = song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second melody|Answer)/.test(t.name)).flatMap(t => t.notes);
+    song.feat = {raga:scale, insts:[...new Set(song.tracks.filter(t => t.type === 'inst').map(t => t.inst))], style, shape:shape.join(''), intro:introMode, speed:r0 < 0.34 ? 'slow' : r0 > 0.66 ? 'fast' : 'mid', mel:melMetrics(mel)}; }
   song.sections = secs_.map(s => ({type:s.type, b0:s.b0, n:s.n}));
   return song;
 }
@@ -1282,5 +1334,5 @@ function editBars(song, a, b, mode, times = 1){
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
 window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
-  addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
+  tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();

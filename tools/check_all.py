@@ -80,6 +80,20 @@ STUDIO_JS = r"""async () => {
       return tot / n; };
     const one = avg(1), ten = avg(10); S.JUDGE.tries = 10;
     out.rules.push([`music judge picks better tunes (score ${one.toFixed(2)} → ${ten.toFixed(2)})`, ten > one + 0.5]); }
+  // self-learning: liked things come more often, strongly disliked instruments stop, melody shape moves towards liked tunes, moods keep their rules
+  { const dev1 = S.compose({mood:'devotional', seconds:40, seed:1}), lead = dev1.feat.insts.find(i => /^(s:bansuri|s:veena|r:flute|s:sitar)$/.test(i)) || dev1.feat.insts[0];
+    let t = null; for(let i = 0; i < 4; i++) t = S.tasteLearn(t, dev1, -1);
+    const seen = [1, 2, 3, 4, 5, 6].filter(seed => S.compose({mood:'devotional', seconds:40, seed, taste:t}).feat.insts.includes(lead)).length;
+    out.rules.push([`taste: a disliked instrument (${lead}) stops coming in that mood (${seen} of 6 tunes)`, seen === 0]);
+    const like = {f:{'raga:kalyani':3, 'spiritual|raga:kalyani':3}, mel:{}, likes:6, dislikes:0, n:6};
+    const cnt = tt => Array.from({length:24}, (_, i) => S.compose({mood:'spiritual', seconds:30, seed:i + 1, taste:tt}).scale).filter(x => x === 'kalyani').length;
+    const a0 = cnt(null), a1 = cnt(like); out.rules.push([`taste: a liked raga comes more often (${a0} → ${a1} of 24)`, a1 > a0 + 3]);
+    const smoothT = {f:{}, mel:{like:{n:6, v:{step:1.4, leap:0, busy:1.0, wide:7, vary:0.3}}}, likes:6, dislikes:0, n:6};
+    const st = tt => { let a = 0, n = 0; for(const m of ['happy', 'devotional', 'kids', 'romantic']) for(const seed of [1, 2, 3]){ const f = S.compose({mood:m, seconds:40, seed, taste:tt}).feat.mel; if(f){ a += f.step; n++; } } return a / n; };
+    const s0 = st(null), s1 = st(smoothT); out.rules.push([`taste: melodies move towards liked shape (step ${s0.toFixed(2)} → ${s1.toFixed(2)})`, s1 < s0 - 0.1]);
+    let bad = 0; const mix = {f:{'raga:mohanam':2, 'inst:r:violin':2, 'speed:fast':2, 'style:motif':2}, mel:{like:{n:3, v:{step:3, leap:.1, busy:2, wide:12, vary:.4}}}, likes:3, dislikes:0, n:3};
+    for(const m of Object.keys(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:30, seed:2, taste:mix}); if(!S.MOODS[m].scales.includes(s.scale)) bad++; }
+    out.rules.push([`taste never takes a mood outside its own ragas (${bad} moods broke)`, bad === 0]); }
   // 5-minute songs must keep changing the tune itself (not only the instrument): compare 4-bar blocks by notes only
   const tuneParts = s => { const bpb = s.meter || 4, blocks = {}; for(const t of s.tracks.filter(t => t.type === 'inst' && /^(Melody|Second|Answer)/.test(t.name))) for(const n of t.notes){ const b = Math.floor(n.t / bpb / 4); (blocks[b] = blocks[b] || []).push((n.t % (bpb * 4)).toFixed(1) + ':' + ((n.m % 12 + 12) % 12)); }
     const sig = Object.values(blocks).map(x => x.sort().join(';')); return [new Set(sig).size, sig.length]; };
@@ -165,6 +179,13 @@ async def main():
             check(r[0] == '62,69,74,81', f'my instrument: recording is cut into the right notes ({r[0]})')
             check(r[1] > 10 and 0.3 < r[2] < 1.01, f'my instrument plays in a song ({r[1]} notes, peak {r[2]:.2f})')
             await pg.evaluate("myInstSheet()"); await pg.wait_for_timeout(300); check(await pg.is_visible('#miRec'), 'Record my instrument screen opens')
+            # rating: the 👍 bar shows after a tune and a 👍 is saved
+            await pg.evaluate("localStorage.removeItem('vg_taste'); closeSheet(); OT.mood='happy'; OT.seconds=20; OT.scale=''; OT.parts={}; OT.rhythm=''; OT.seed=1; makeOneTap()"); await pg.wait_for_timeout(2500)
+            await pg.evaluate("player.playing && togglePlay()"); await pg.click('#rateUp'); await pg.wait_for_timeout(200)
+            t = await pg.evaluate("[JSON.parse(localStorage.getItem('vg_taste')||'{}').likes, document.getElementById('rateBar').style.display]")
+            check(t[0] == 1 and t[1] == 'flex', f'👍 is shown and saved ({t})')
+            await pg.evaluate("tasteSheet()"); await pg.wait_for_timeout(200); check(await pg.is_visible('#tasteReset'), 'My taste screen opens')
+            await pg.evaluate("localStorage.removeItem('vg_taste'); closeSheet()")
             await pg.evaluate("BT={raga:'mohanam',insts:['s:sitar','s:santoor','s:tanpura'],rhythm:'teentaal',speed:'slow',feel:'calm',form:'classical',seconds:30}; buildSheet()"); await pg.wait_for_timeout(300)
             check(await pg.is_visible('#btMake'), 'Build my music screen opens')
             await pg.click('#btMake'); await pg.wait_for_function('song && song.mood==="build" && song.tracks.length', timeout=60000); await pg.wait_for_timeout(500)
