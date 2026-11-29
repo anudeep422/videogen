@@ -221,7 +221,7 @@ function sampleFor(inst, m, v, short, alt){
   const ok = list.filter(s => !failed.has(I.id + '/' + s + '_' + layer)), L2 = ok.length ? ok : list;   // skip recordings that failed to load
   let best = L2[0];
   for(const s of L2) if(Math.abs(s - m) < Math.abs(best - m) || (Math.abs(s - m) === Math.abs(best - m) && s < m)) best = s;
-  if(alt){ let b2 = null; for(const s of L2) if(s !== best && Math.abs(s - m) <= 2.5 && (b2 === null || Math.abs(s - m) < Math.abs(b2 - m))) b2 = s; if(b2 !== null) best = b2; }   // another recording nearby: the same note sounds a little different
+  if(alt){ let b2 = null; for(const s of L2){ const d = Math.abs(s - m), bd = Math.abs(best - m); if(s !== best && d <= 2.5 && d <= bd + 0.5 && (b2 === null || d < Math.abs(b2 - m))) b2 = s; } if(b2 !== null) best = b2; }   // variation may use a nearby take, but never adds more than 0.5 semitone of extra transposition
   return {key:I.id + '/' + best + '_' + layer, base:best, layered:layer === 's' || I.nlay > 1};
 }
 // synth notes and strokes rendered once and cached as AudioBuffers
