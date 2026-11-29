@@ -511,6 +511,27 @@ function autoSheet(t){
 }
 
 // ------------------------------------------------------------ sheets, toast, busy
+// ---------- self-healing: problems are caught, logged on this phone, and the last good song comes back ----------
+let lastGood = null;
+const PROB_KEY = 'vg_problems';
+const problems = () => { try{ return JSON.parse(localStorage.getItem(PROB_KEY)) || []; }catch(e){ return []; } };
+function logProblem(msg){ try{ const p = problems(); p.push({t:new Date().toISOString().slice(0, 16).replace('T', ' '), msg:String(msg).slice(0, 300)}); localStorage.setItem(PROB_KEY, JSON.stringify(p.slice(-30))); }catch(e){} }
+function restoreGood(){ if(lastGood){ try{ loadSong(JSON.parse(lastGood)); renderEditor(); toast('⚠️ Something went wrong — your last good song is back. (🩺 Health check has details)', true); return; }catch(e){} }
+  toast('⚠️ Something went wrong. Please try 🎲 Next. (🩺 Health check has details)', true); }
+window.addEventListener('error', e => logProblem((e.message || 'error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')));
+window.addEventListener('unhandledrejection', e => logProblem('async: ' + ((e.reason && e.reason.message) || e.reason)));
+function healthSheet(){
+  const fixes = (song && song.healed) || [], eng = (S.HEAL_LOG || []).slice(-10).reverse(), prob = problems().slice(-15).reverse();
+  const report = `VideoGen health report\nSong: ${song ? (song.name || '') + ' · ' + (song.mood || '') + ' · ' + (song.scale || '') : '-'}\nFixed in this song: ${fixes.join('; ') || 'nothing'}\nEngine: ${eng.map(x => x.msg).join('; ') || 'nothing'}\nProblems:\n${prob.map(p => p.t + ' ' + p.msg).join('\n') || 'none'}\nApp: ${navigator.userAgent}`;
+  sheet('🩺 Health check', `<p class="hint" style="margin-top:0">The app checks every song before it plays: broken or missing instruments are swapped, notes outside the raga are fixed, a part far too loud or too soft is balanced, a tune that repeats too much is written again, and if something breaks, your last good song comes back.</p>
+    <h4>This song</h4>${fixes.length ? fixes.map(f => `<div style="padding:2px 0">✅ ${esc(f)}</div>`).join('') : '<div class="hint">✅ Healthy — nothing needed fixing</div>'}
+    <h4>Recent fixes</h4>${eng.length ? eng.map(x => `<div style="padding:2px 0" class="hint">${esc(x.msg)}</div>`).join('') : '<div class="hint">None</div>'}
+    <h4>Problems caught</h4>${prob.length ? prob.map(p => `<div style="padding:2px 0" class="hint">${esc(p.t)} — ${esc(p.msg)}</div>`).join('') : '<div class="hint">None 🎉</div>'}
+    <div class="opts" style="margin-top:10px"><button id="hCopy">📋 Copy report (send to developer)</button><button id="hClear">🗑️ Clear</button></div>`, () => {
+    $('hCopy').onclick = async () => { try{ await navigator.clipboard.writeText(report); toast('Report copied — paste it in your chat'); }catch(e){ toast('Could not copy on this phone', true); } };
+    $('hClear').onclick = () => { localStorage.removeItem(PROB_KEY); toast('Cleared'); healthSheet(); };
+  });
+}
 // ---------- self-learning: 👍 / 👎 (and what you do) teach the app your taste; kept on this phone only ----------
 const loadTaste = () => { try{ return JSON.parse(localStorage.getItem('vg_taste')) || null; }catch(e){ return null; } };
 const tasteOn = () => localStorage.getItem('vg_taste_off') !== '1';
@@ -791,6 +812,7 @@ $('menuBtn').onclick = () => {
     <button data-m="rename">✏️ Rename song</button>
     <button data-m="voice">🎙️ Record my voice over the music</button>
     <button data-m="build">🎼 Build my music (choose raga + instruments)</button>
+    <button data-m="health">🩺 Health check (problems fixed by the app)</button>
     <button data-m="myinst">🎙️ Record my instrument (real sound from your instrument)</button>
     <button data-m="pads">🎹 Play by ear (Sa Re Ga Ma pads, hum a tune)</button>
     <button data-m="mixer">🎚️ Mixer (balance all tracks)</button>
@@ -821,6 +843,7 @@ async function menu(m){
   if(m === 'pads') padsSheet();
   if(m === 'build') buildSheet();
   if(m === 'myinst') myInstSheet();
+  if(m === 'health') healthSheet();
   if(m === 'voice'){ closeSheet(); pushUndo(); const t = {id:uid(), type:'audio', name:'My voice', blob:null, start:0, vol:1, pan:0, verb:0.12}; song.tracks.push(t); selId = t.id; changed(); recordVoice(t); }
   if(m === 'onetap') oneTapSheet();
   if(m === 'wav' || m === 'm4a' || m === 'anim'){
@@ -967,10 +990,12 @@ async function makeOneTap(){
   try{ localStorage.setItem('vg_studio_onetap', JSON.stringify(OT)); }catch(e){}
   closeSheet(); pushUndo();
   const opts = {taste:tasteOn() ? loadTaste() : null, build:OT.mood === 'build' ? OT.build : null, mood:OT.mood, seconds:OT.seconds, key:OT.key || null, scale:OT.scale || null, seed:OT.seed, nature:OT.nature || null, lead:OT.mood === 'solo' ? (OT.solo || 's:bansuri') : OT.lead || null, support:OT.mood === 'solo' ? null : OT.support || null, custom:OT.custom, rich:OT.rich !== false, parts:OT.parts || null, rhythm:OT.rhythm || null};
-  const s = S.compose(opts); s.made = {...opts, taste:undefined};
-  loadSong(s); PR.sx = 0; PR.sy = -1; renderEditor();
-  await togglePlay();
-  toast(`${(S.MOODS[OT.mood] || {name:"🎼 My music"}).name} · ${OT.seconds}s · tune ${OT.seed}`);
+  let s;
+  try{ s = S.compose(opts); s.made = {...opts, taste:undefined}; loadSong(s); PR.sx = 0; PR.sy = -1; renderEditor(); }
+  catch(e){ logProblem('making a song (' + OT.mood + ', tune ' + OT.seed + '): ' + e.message); return restoreGood(); }
+  lastGood = JSON.stringify(song);
+  try{ await togglePlay(); }catch(e){ logProblem('playing: ' + e.message); }
+  toast(`${(S.MOODS[OT.mood] || {name:"🎼 My music"}).name} · ${OT.seconds}s · tune ${OT.seed}` + (s.healed && s.healed.length ? ` · 🩺 auto-fixed ${s.healed.length}` : ''));
 }
 $('oneTap').onclick = oneTapSheet;
 $('nextTune').onclick = () => { autoLearnOnNext(); OT.seed = (OT.seed || 1) + 1; makeOneTap(); };

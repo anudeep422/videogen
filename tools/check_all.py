@@ -111,6 +111,20 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`romantic: notes glide into each other like a real player (${ro.glide} glides)`, ro.glide > 0]);
     out.rules.push([`kids: no sliding (bouncy) (${ki.glide} glides)`, ki.glide === 0]);
     out.rules.push([`notes vary: other nearby recordings used (${ro.alt} of ${ro.n})`, ro.alt > ro.n * 0.1]); }
+  // self-healing: broken instruments swapped, raga notes fixed, empty parts removed, far-too-loud parts balanced; normal songs left alone
+  { const s = S.compose({mood:'devotional', seconds:40, seed:1}), mel = s.tracks.find(t => /^Melody ·/.test(t.name)), r0 = S.KEYS[s.key] % 12, sc = S.SCALES[s.scale].s;
+    const off = [0,1,2,3,4,5,6,7,8,9,10,11].find(pc => !sc.includes(pc)); mel.notes[0].m = mel.notes[0].m - ((mel.notes[0].m - r0) % 12 + 12) % 12 + off;
+    s.tracks.push({id:'x1', type:'inst', inst:'r:does_not_exist', name:'Melody 2 · ghost', notes:[{t:0, d:1, m:60, v:0.8}], vol:0.7});
+    s.tracks.push({id:'x2', type:'inst', inst:'r:violin', name:'Chords · empty', notes:[], vol:0.7});
+    const pad = s.tracks.find(t => t.type === 'inst' && /^(Chords|Arpeggio|Bass|Drone|Pad)/.test(t.name) && t.notes.length > 3); const v0 = pad ? pad.vol : 0; if(pad) pad.vol = 9;
+    const fx = S.healSong(s, true), inRaga = mel.notes.every(n => sc.includes(((n.m - r0) % 12 + 12) % 12));
+    out.rules.push([`self-healing fixes a broken song (${fx.length} fixes: ${fx.join(' / ').slice(0, 160)})`, inRaga && S.INSTRUMENTS[s.tracks.find(t => t.id === 'x1').inst] && !s.tracks.some(t => t.id === 'x2') && (!pad || pad.vol < 9)]);
+    // an instrument whose sounds failed to load is swapped for one that works
+    const s2 = S.compose({mood:'romantic', seconds:30, seed:1}), t2 = s2.tracks.find(t => t.type === 'inst' && S.INSTRUMENTS[t.inst].kind === 'real'), I = S.INSTRUMENTS[t2.inst], lay = Object.keys(I.layers)[0];
+    for(const m of I.layers[lay]) S.failed.add(I.id + '/' + m + '_' + lay); const was = t2.inst, fx2 = S.healSong(s2, false); for(const m of I.layers[lay]) S.failed.delete(I.id + '/' + m + '_' + lay);
+    out.rules.push([`an instrument that fails to load is swapped (${was} → ${t2.inst})`, t2.inst !== was && S.INSTRUMENTS[t2.inst].kind === 'synth' && fx2.length > 0]);
+    let touched = 0, all = 0; for(const m of Object.keys(S.MOODS)) for(const seed of [1, 2]){ all++; if(S.compose({mood:m, seconds:60, seed}).healed.length) touched++; }
+    out.rules.push([`healthy songs are left alone (${touched} of ${all} needed a fix)`, touched <= all * 0.1]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
@@ -242,6 +256,15 @@ async def main():
             check(t[0] == 1 and t[1] == 'flex', f'👍 is shown and saved ({t})')
             await pg.evaluate("tasteSheet()"); await pg.wait_for_timeout(200); check(await pg.is_visible('#tasteReset'), 'My taste screen opens')
             await pg.evaluate("localStorage.removeItem('vg_taste'); closeSheet()")
+            # self-healing on screen: a crash while making a song brings back the last good song and is logged; Health check opens
+            await pg.evaluate("localStorage.removeItem('vg_problems'); closeSheet(); OT.mood='happy'; OT.seconds=20; OT.parts={}; OT.rhythm=''; OT.seed=1; makeOneTap()"); await pg.wait_for_timeout(2500)
+            await pg.evaluate("player.playing && togglePlay()"); good = await pg.evaluate("song.name + song.tracks.length")
+            await pg.evaluate("window._c = VG_STUDIO.compose; VG_STUDIO.compose = () => { throw new Error('test crash'); }; OT.seed = 2; makeOneTap()"); await pg.wait_for_timeout(800)
+            st = await pg.evaluate("[song.name + song.tracks.length, JSON.parse(localStorage.getItem('vg_problems') || '[]').length]")
+            await pg.evaluate("VG_STUDIO.compose = window._c; player.playing && togglePlay()")
+            check(st[0] == good and st[1] >= 1, f'a crash brings back the last good song and is logged ({st})')
+            await pg.evaluate("healthSheet()"); await pg.wait_for_timeout(200); check(await pg.is_visible('#hCopy'), 'Health check screen opens')
+            await pg.evaluate("localStorage.removeItem('vg_problems'); closeSheet()")
             await pg.evaluate("BT={raga:'mohanam',insts:['s:sitar','s:santoor','s:tanpura'],rhythm:'teentaal',speed:'slow',feel:'calm',form:'classical',seconds:30}; buildSheet()"); await pg.wait_for_timeout(300)
             check(await pg.is_visible('#btMake'), 'Build my music screen opens')
             await pg.click('#btAll'); await pg.wait_for_timeout(200); n = await pg.evaluate("document.querySelectorAll('[data-bi]').length"); check(n >= 60, f'Build my music shows all instruments ({n} buttons)')

@@ -169,11 +169,17 @@ async function load(base = './samples/'){
   for(const [id, v] of Object.entries(SYN)) INSTRUMENTS['s:' + id] = {label:v.label, group:v.g || 'Indian & synth', kind:'synth', id, range:v.range, sustain:!!v.sustain, gain:SYNGAIN[id] ?? 0.6};
   return manifest;
 }
+// self-healing loading: try a sound up to 3 times (the network may blink); if it still fails, remember it so the song can swap instruments
+const failed = new Set(), HEAL_LOG = [];
+const healLog = msg => { HEAL_LOG.push({t:Date.now(), msg}); if(HEAL_LOG.length > 50) HEAL_LOG.shift(); };
 function fetchBuf(key){
   if(bufs[key]) return Promise.resolve(bufs[key]);
   if(loading[key]) return loading[key];
-  return loading[key] = fetch(manifest.base + key + '.mp3').then(r => { if(!r.ok) throw new Error('missing ' + key); return r.arrayBuffer(); })
-    .then(ab => new Promise((res, rej) => dctx().decodeAudioData(ab, res, rej))).then(b => (bufs[key] = b)).catch(e => { console.warn(e); delete loading[key]; return null; });
+  const once = () => fetch(manifest.base + key + '.mp3').then(r => { if(!r.ok) throw new Error('missing ' + key); return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => dctx().decodeAudioData(ab, res, rej)));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  return loading[key] = once().catch(() => wait(400).then(once)).catch(() => wait(1200).then(once))
+    .then(b => { failed.delete(key); return (bufs[key] = b); })
+    .catch(e => { console.warn(e); failed.add(key); healLog('could not load sound ' + key); delete loading[key]; return null; });
 }
 // "my instruments": notes the person recorded on a real instrument become a playable instrument (like the real-sample ones)
 function addMyInst(slug, label, sustain, notes){
@@ -212,9 +218,10 @@ function sampleFor(inst, m, v, short, alt){
   else { const keys = Object.keys(I.layers).sort(), n = keys.length;
     const idx = n === 1 ? 0 : n === 2 ? (v < 0.62 ? 0 : 1) : (v < 0.5 ? 0 : v < 0.78 ? 1 : 2);
     layer = keys[Math.min(idx, n - 1)]; list = I.layers[layer]; }
-  let best = list[0];
-  for(const s of list) if(Math.abs(s - m) < Math.abs(best - m) || (Math.abs(s - m) === Math.abs(best - m) && s < m)) best = s;
-  if(alt){ let b2 = null; for(const s of list) if(s !== best && Math.abs(s - m) <= 2.5 && (b2 === null || Math.abs(s - m) < Math.abs(b2 - m))) b2 = s; if(b2 !== null) best = b2; }   // another recording nearby: the same note sounds a little different
+  const ok = list.filter(s => !failed.has(I.id + '/' + s + '_' + layer)), L2 = ok.length ? ok : list;   // skip recordings that failed to load
+  let best = L2[0];
+  for(const s of L2) if(Math.abs(s - m) < Math.abs(best - m) || (Math.abs(s - m) === Math.abs(best - m) && s < m)) best = s;
+  if(alt){ let b2 = null; for(const s of L2) if(s !== best && Math.abs(s - m) <= 2.5 && (b2 === null || Math.abs(s - m) < Math.abs(b2 - m))) b2 = s; if(b2 !== null) best = b2; }   // another recording nearby: the same note sounds a little different
   return {key:I.id + '/' + best + '_' + layer, base:best, layered:layer === 's' || I.nlay > 1};
 }
 // synth notes and strokes rendered once and cached as AudioBuffers
@@ -397,10 +404,11 @@ function needs(song){
   return {keys:[...keys], syn};
 }
 async function prepare(song, onProgress){
-  await load();
+  await load(); const fixesBefore = healSong(song, false); if(fixesBefore.length) song.healed = [...(song.healed || []), ...fixesBefore];
   const {keys, syn} = needs(song); let done = 0; const total = keys.length + syn.length || 1;
   for(const tr of song.tracks) if(tr.type === 'amb') await ambLoad(tr.amb, songSeconds(song)); else if(tr.type === 'audio') await clipLoad(tr.blob);
   await Promise.all(keys.map(k => fetchBuf(k).then(() => onProgress && onProgress(++done / total))));
+  { const late = healSong(song, false); if(late.length){ song.healed = [...(song.healed || []), ...late]; const n2 = needs(song); await Promise.all(n2.keys.map(fetchBuf)); } }   // sounds that failed: swap and load the replacement
   const t0 = performance.now();
   for(const e of syn){ bufferFor(song, e); done++; if(performance.now() - t0 > 30){ onProgress && onProgress(done / total); await new Promise(r => setTimeout(r, 0)); } }
   onProgress && onProgress(1);
@@ -660,7 +668,7 @@ async function renderPieces(song, onProgress, cache){
   for(const [src, c] of [[L, 0], [Rr, 1]]){ const d = src.subarray(0, len); for(let i = 0; i < len; i++) d[i] *= g * (i > len - fo ? (len - i) / fo : 1); res.copyToChannel(d, c); }
   onProgress && onProgress(1); return res;
 }
-async function render(song, onProgress){
+async function render(song, onProgress, again){
   await prepare(song, p => onProgress && onProgress(p * 0.5));
   const len = songSeconds(song) + 2.5, ctx = new OfflineAudioContext(2, Math.ceil(len * SR), SR), G = graph(ctx, song);
   for(const e of events(song)) fire(G, song, e, e.s + 0.02);
@@ -669,6 +677,8 @@ async function render(song, onProgress){
   if(onProgress && ctx.suspend) for(let k = 1; k < 20; k++){ const at = Math.floor(len * k / 20 * SR / 128) * 128 / SR; ctx.suspend(at).then(() => { onProgress(0.55 + 0.43 * k / 20); ctx.resume(); }).catch(() => {}); }
   const out = await ctx.startRendering();
   let pk = 0; for(let c = 0; c < 2; c++){ const d = out.getChannelData(c); for(let i = 0; i < d.length; i++){ const a = Math.abs(d[i]); if(a > pk) pk = a; } }
+  if(pk < 1e-4 && !again && song.tracks.some(t => (t.notes && t.notes.length) || (t.hits && t.hits.length) || t.type === 'drum')){   // came out silent: load the sounds again and mix once more
+    healLog('a song came out silent, mixed again'); for(const k of failed) failed.delete(k); return render(song, onProgress, true); }
   // trim silent tail, gentle normalise
   let last = out.length - 1; const L = out.getChannelData(0), R = out.getChannelData(1), thr = pk * 0.001;
   while(last > songSeconds(song) * SR && Math.abs(L[last]) < thr && Math.abs(R[last]) < thr) last--;
@@ -1195,7 +1205,45 @@ function customMood(c = {}){
   return {name:'🎛️ My own choice', scales:c.scale ? [c.scale] : ['mohanam', 'kalyani', 'shivaranjani', 'hindolam'], bpm:c.speed === 'slow' ? [56, 64] : c.speed === 'fast' ? [100, 112] : [72, 84],
     keys:['C#', 'D', 'C'], indian:true, parts, rhythm:c.rhythm || null, verb:0.45};
 }
-function compose(o){ TASTE = o.taste && o.taste.f ? o.taste : null; try{ return compose_(o); } finally{ TASTE = null; } }
+// ---------------------------------------------------------------- self-healing
+// Every song is checked before it plays: unknown or broken instruments are swapped for the closest working one,
+// notes outside the raga are moved to the nearest raga note (made songs only), empty parts are removed,
+// a part far too loud or too soft is balanced, and a tune that keeps repeating is written again. Fixes are listed in song.healed.
+const FALLBACK = {lead:['s:bansuri', 's:organ'], arp:['s:guitar', 's:kalimba'], pad:['s:harmonium', 's:organ'], bass:['s:guitar'], drone:['s:tanpura'], sparkle:['s:chimes', 's:vibraphone'], bowls:['s:bowl_tibetan'], hum:['s:bowl_rubbed']};
+function fallbackFor(id, indian){ const r = roleOf(id), L = FALLBACK[r] || FALLBACK.lead; return (r === 'pad' && !indian ? 's:organ' : L[0]); }
+const instBroken = id => { const I = INSTRUMENTS[id]; if(!I) return true; if(I.kind !== 'real') return false; const lay = Object.keys(I.layers || {})[0]; return !!lay && I.layers[lay].every(m => failed.has(I.id + '/' + m + '_' + lay)); };   // every recording failed
+function healSong(song, auto){
+  const fixes = [], indian = !!(MOODS[song.mood] && MOODS[song.mood].indian) || song.mood === 'build';
+  for(const t of song.tracks) if(t.type === 'inst' && (!INSTRUMENTS[t.inst] || instBroken(t.inst))){ const was = t.inst, nu = fallbackFor(was, indian);
+    t.inst = nu; t.name = (t.name || '').split(' · ')[0] + ' · ' + INSTRUMENTS[nu].label; fixes.push(`${was.replace(/^[rsu]:/, '')} could not play, so ${INSTRUMENTS[nu].label} plays instead`); }
+  if(auto){
+    const sc = SCALES[song.scale], r0 = rootOf(song) % 12;
+    if(sc && indian){ let moved = 0;   // raga moods are strict; western moods may use passing notes on purpose
+      for(const t of song.tracks) if(t.type === 'inst' && t.notes && /^(Melody|Second melody|Answer)/.test(t.name || '')) for(const n of t.notes){ const pc = ((n.m - r0) % 12 + 12) % 12; if(!sc.s.includes(pc)){ let best = 99; for(const q of sc.s){ const d = ((q - pc + 18) % 12) - 6; if(Math.abs(d) < Math.abs(best)) best = d; } n.m += best; moved++; } }
+      if(moved) fixes.push(`${moved} note${moved > 1 ? 's' : ''} moved into the raga`); }
+    const before = song.tracks.length; song.tracks = song.tracks.filter(t => !(t.type === 'inst' && (!t.notes || !t.notes.length)));
+    if(song.tracks.length < before) fixes.push(`${before - song.tracks.length} empty part${before - song.tracks.length > 1 ? 's' : ''} removed`);
+    // balance: a rough loudness for each part (volume × instrument level × how busy it is)
+    const span = Math.max(1, totalBeats(song)), loud = t => { const I = INSTRUMENTS[t.inst] || {}, v = t.notes.reduce((a, n) => a + (n.v ?? 0.8), 0) / Math.max(1, t.notes.length);
+      return (t.vol ?? 0.7) * (I.gain ?? 0.6) * v * Math.sqrt(Math.min(4, t.notes.length / span) + 0.05); };
+    const insts = song.tracks.filter(t => t.type === 'inst' && t.notes.length), Ls = insts.map(loud).sort((a, b) => a - b), med = Ls[Ls.length >> 1] || 0;
+    if(insts.length >= 3 && med > 0) for(const t of insts){ const L = loud(t), nm = t.name || '';
+      if(/double/i.test(nm)) continue;   // doubled lines are soft on purpose
+      if(!/^(Melody|Second melody|Answer)/.test(nm) && L > med * 3.5){ t.vol = +((t.vol ?? 0.7) * med * 3.5 / L).toFixed(3); fixes.push(`${nm} was far too loud, balanced`); }
+      else if(/^Melody ·/.test(nm) && L < med * 0.3){ t.vol = +Math.min(1, (t.vol ?? 0.7) * med * 0.3 / L).toFixed(3); fixes.push(`${nm} was too soft to hear, raised`); } }
+  }
+  return fixes;
+}
+// how much of a song's tune is new (4-bar blocks that differ)
+function tuneVariety(song){ const bpb = song.meter || 4, blocks = {};
+  for(const t of song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second|Answer)/.test(t.name || ''))) for(const n of t.notes){ const b = Math.floor(n.t / bpb / 4); (blocks[b] = blocks[b] || []).push((n.t % (bpb * 4)).toFixed(1) + ':' + ((n.m % 12 + 12) % 12)); }
+  const sig = Object.values(blocks).map(x => x.sort().join(';')); return sig.length ? new Set(sig).size / sig.length : 1; }
+function compose(o){ TASTE = o.taste && o.taste.f ? o.taste : null;
+  try{ let song = compose_(o), fixes = healSong(song, true);
+    if(!o._retry && totalBeats(song) / beatsPerBar(song) >= 32 && tuneVariety(song) < 0.35 && !['solo', 'bowls', 'vedic', 'custom'].includes(o.mood)){
+      const again = compose_({...o, _retry:1, seed:(o.seed || 1) + 100003}); if(tuneVariety(again) > tuneVariety(song)){ song = again; fixes = healSong(song, true); fixes.push('the tune repeated too much, so it was written again'); } }
+    song.healed = fixes; if(fixes.length) healLog('song: ' + fixes.join('; ')); return song; }
+  finally{ TASTE = null; } }
 function compose_(o){
   const M = o.mood === 'custom' ? customMood(o.custom) : o.mood === 'build' ? buildMood(o.build) : MOODS[o.mood] || MOODS.spiritual, R = rng((o.seed || 1) * 104729 + strHash(o.mood + '|' + JSON.stringify(o.custom || o.build || '') + '|' + (o.lead || '') + (o.support || ''))), meter = 4;
   const scale0 = tPick(R, M.scales, x => 'raga:' + x, o.mood), key0 = R.pick(M.keys), scale = SCALES[o.scale] ? o.scale : scale0, key = o.key || key0;   // dice rolled either way, so the rest of the tune stays the same
@@ -1435,5 +1483,5 @@ function editBars(song, a, b, mode, times = 1){
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
 window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
-  swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
+  healSong, tuneVariety, HEAL_LOG, failed, swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();
