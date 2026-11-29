@@ -206,7 +206,7 @@ function notesFromRecording(buf, sustain, pitchTrack){
   return Object.values(best).sort((a, b) => a.m - b.m);
 }
 // choose the recording: short notes use staccato recordings; otherwise soft / medium / loud by velocity
-function sampleFor(inst, m, v, short){
+function sampleFor(inst, m, v, short, alt){
   const I = INSTRUMENTS[inst]; let layer, list;
   if(short && I.short && I.short.length){ layer = 's'; list = I.short; }
   else { const keys = Object.keys(I.layers).sort(), n = keys.length;
@@ -214,6 +214,7 @@ function sampleFor(inst, m, v, short){
     layer = keys[Math.min(idx, n - 1)]; list = I.layers[layer]; }
   let best = list[0];
   for(const s of list) if(Math.abs(s - m) < Math.abs(best - m) || (Math.abs(s - m) === Math.abs(best - m) && s < m)) best = s;
+  if(alt){ let b2 = null; for(const s of list) if(s !== best && Math.abs(s - m) <= 2.5 && (b2 === null || Math.abs(s - m) < Math.abs(b2 - m))) b2 = s; if(b2 !== null) best = b2; }   // another recording nearby: the same note sounds a little different
   return {key:I.id + '/' + best + '_' + layer, base:best, layered:layer === 's' || I.nlay > 1};
 }
 // synth notes and strokes rendered once and cached as AudioBuffers
@@ -314,14 +315,14 @@ function strHash(str){ let h = 7; for(let i = 0; i < str.length; i++) h = Math.i
 //  swell = louder in the middle of a phrase; rit = linger at the end of 8 bars; vib = vibrato depth on long notes (starts late);
 //  grace = chance of a little slide into important notes; accent = strength of the beat; swing = late off-beats (bhajan, folk, jazz)
 const HFP = {
-  gentle:   {swell:0.18, rit:0.22, vib:0.28, grace:0.18, accent:0.5, swing:0},
-  bright:   {swell:0.08, rit:0, vib:0.18, grace:0.08, accent:1.25, swing:0},
-  bouncy:   {swell:0.04, rit:0, vib:0, grace:0, accent:1.5, swing:0},
-  tender:   {swell:0.22, rit:0.32, vib:0.32, grace:0.2, accent:0.6, swing:0},
-  bhakti:   {swell:0.14, rit:0.14, vib:0.24, grace:0.22, accent:1, swing:0.1},
-  classical:{swell:0.14, rit:0.18, vib:0.24, grace:0.2, accent:0.9, swing:0},
-  grand:    {swell:0.3, rit:0.15, vib:0.26, grace:0.05, accent:1.1, swing:0},
-  groove:   {swell:0.1, rit:0.05, vib:0.22, grace:0.12, accent:1.1, swing:0.18},
+  gentle:   {swell:0.18, rit:0.22, vib:0.28, grace:0.18, accent:0.5, swing:0, port:0.35},
+  bright:   {swell:0.08, rit:0, vib:0.18, grace:0.08, accent:1.25, swing:0, port:0.15},
+  bouncy:   {swell:0.04, rit:0, vib:0, grace:0, accent:1.5, swing:0, port:0},
+  tender:   {swell:0.22, rit:0.32, vib:0.32, grace:0.2, accent:0.6, swing:0, port:0.5},
+  bhakti:   {swell:0.14, rit:0.14, vib:0.24, grace:0.22, accent:1, swing:0.1, port:0.4},
+  classical:{swell:0.14, rit:0.18, vib:0.24, grace:0.2, accent:0.9, swing:0, port:0.3},
+  grand:    {swell:0.3, rit:0.15, vib:0.26, grace:0.05, accent:1.1, swing:0, port:0.35},
+  groove:   {swell:0.1, rit:0.05, vib:0.22, grace:0.12, accent:1.1, swing:0.18, port:0.3},
 };
 const HF_MOOD = {spiritual:'gentle', calm:'gentle', meditation:'gentle', zen:'gentle', bowls:'gentle', vedic:'gentle', church:'gentle',
   happy:'bright', motivational:'bright', cowboy:'bright', africa:'bright', western:'tender', kids:'bouncy',
@@ -329,7 +330,7 @@ const HF_MOOD = {spiritual:'gentle', calm:'gentle', meditation:'gentle', zen:'ge
   devotional:'bhakti', aarti:'bhakti', folk:'bhakti', festival:'bhakti', wedding:'bhakti',
   carnatic:'classical', hindustani:'classical', solo:'classical', custom:'classical',
   cinematic:'grand', orchestra:'grand', jazz:'groove', blues:'groove'};
-const VIB_OK = new Set(['violin', 'violins', 'violas', 'cellos', 'flute', 'oboe', 'clarinet', 'horn', 'trumpet', 'trombone', 'tsax', 'voice', 'choir', 'harmonica', 'ocarina', 'panflute', 'shehnai', 'bansuri', 'accordion']);
+const VIB_OK = new Set(['fiddle', 'cello1', 'viola1', 'altosax', 'sopsax', 'ehorn', 'recorder', 'shakuhachi', 'whistle', 'piccolo', 'mutetpt', 'sw_bansuri', 'violin', 'violins', 'violas', 'cellos', 'flute', 'oboe', 'clarinet', 'horn', 'trumpet', 'trombone', 'tsax', 'voice', 'choir', 'harmonica', 'ocarina', 'panflute', 'shehnai', 'bansuri', 'accordion']);
 function events(song){
   const ev = [], k = spb(song), TB = totalBeats(song), feel = song.feel ?? 0.6, bpb = beatsPerBar(song);
   const accent = t => { const p = ((t % bpb) + bpb) % bpb; return Math.abs(p) < 1e-3 ? 0.08 : Math.abs(p - Math.round(p)) < 1e-3 ? 0.02 : -0.03; };
@@ -356,7 +357,12 @@ function events(song){
           if(dur >= 0.75 && [1, 2, 3, 4, 8, 9, 10, 11].includes(rel) && hsh(th, i * 7 + 5) < 0.4 + 0.4 * gam) (g = g || {}).kamp = 0.6 + 0.6 * gam; }
         if(H && lead && vibOk && !(g && g.kamp) && dur >= 0.55 && H.vib) (g = g || {}).vib = {d:H.vib, delay:Math.min(0.45, dur * 0.35), f:5.2 + hsh(th, i * 5 + 9) * 0.8};
         if(H && lead && (vibOk || canG) && !(g && g.from) && dur >= 0.4 && H.grace && hsh(th, i * 11 + 4) < H.grace * ((n.v ?? 0.8) >= 0.84 ? 2 : 1)) (g = g || {}).from = hsh(th, i * 13) < 0.5 ? -1 : -2, g.slide = 0.06;
-        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g}); }); }
+        // joined notes glide into each other on held instruments (flute, violin, voice, sax…), like a real player
+        if(H && H.port && lead && GI && GI.sustain && leg.has(i) && !(g && (g.from || g.kamp))){ const p = prev.get(i), iv = p ? p.m - n.m : 0;
+          if(p && iv && Math.abs(iv) <= 5 && dur >= 0.3 && hsh(th, i * 19 + 7) < H.port) (g = g || {}).from = iv, g.slide = Math.min(0.11, 0.05 + 0.012 * Math.abs(iv)); }
+        // every note a little different: another nearby recording, a few cents of tuning, a different bow / breath start
+        const alt = feel > 0 && GI && GI.kind === 'real' && hsh(th, i * 23 + 1) < 0.35, cents = feel > 0 && lead ? (hsh(th, i * 29 + 3) - 0.5) * 8 : 0, atk = GI && GI.sustain && lead ? 0.04 + hsh(th, i * 31 + 5) * 0.1 : 0;
+        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, alt, cents, atk}); }); }
     else if(tr.type === 'amb'){ ev.push({s:0, dur:TB * k, tr, type:'amb'}); }
     else if(tr.type === 'audio'){ if(!tr.blob) continue; const b = clipBufs[tr.blob]; const st = Math.max(0, tr.start || 0); if(st < TB * k) ev.push({s:st, dur:Math.min(b ? b.duration : TB * k, TB * k + 2 - st), tr, type:'clip'}); }
     else if(tr.type === 'drum'){
@@ -385,7 +391,7 @@ function needs(song){
   const keys = new Set(), syn = [];
   for(const e of events(song)){
     if(e.type === 'amb' || e.type === 'clip') continue;
-    if(e.type === 'note'){ const I = INSTRUMENTS[e.tr.inst]; if(!I) continue; if(I.kind === 'real') keys.add(sampleFor(e.tr.inst, e.m, e.v, e.short).key); else syn.push(e); }
+    if(e.type === 'note'){ const I = INSTRUMENTS[e.tr.inst]; if(!I) continue; if(I.kind === 'real') keys.add(sampleFor(e.tr.inst, e.m, e.v, e.short, e.alt).key); else syn.push(e); }
     else if(e.row.startsWith('r:')) keys.add('drums/' + e.row.slice(2)); else { const nm = e.row.slice(2), fq = /^(tabla|mri|ghatam|kanjira)/.test(nm) ? hz(rootOf(song) + 12) : 300, sw = swPick(nm, fq); if(sw) keys.add('drums/' + sw[0]); syn.push(e); }
   }
   return {keys:[...keys], syn};
@@ -410,7 +416,7 @@ function bufferFor(song, e){
   }
   const I = INSTRUMENTS[e.tr.inst]; if(!I) return null;
   if(I.kind === 'synth') return {buf:synNote(I.id, e.m, I.sustain ? e.dur + 0.1 : Math.max(e.dur, 1.2), e.v), rate:1, gain:I.gain, release:I.sustain ? 0.15 : 0.5, synth:true};
-  const sm = sampleFor(e.tr.inst, e.m, e.v, e.short), b = bufs[sm.key]; if(!b){ fetchBuf(sm.key); return null; }
+  const sm = sampleFor(e.tr.inst, e.m, e.v, e.short, e.alt), b = bufs[sm.key]; if(!b){ fetchBuf(sm.key); return null; }
   return {buf:b, rate:Math.pow(2, (e.m - sm.base) / 12), gain:I.gain, release:e.short ? 0.12 : I.release, sustain:I.sustain && !e.short, layered:sm.layered};
 }
 
@@ -513,16 +519,17 @@ function fire(G, song, e, when, offset = 0){
   const info = bufferFor(song, e); if(!info) return null;
   const ctx = G.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = info.buf; src.playbackRate.value = info.rate;
   const vel = e.type === 'amb' || e.type === 'clip' ? 1 : e.type === 'hit' ? e.v : info.layered ? 0.55 + 0.45 * e.v : 0.3 + 0.7 * e.v;
+  if(e.cents) src.playbackRate.value = info.rate * Math.pow(2, e.cents / 1200);
   g.gain.value = info.gain * vel; src.connect(g); g.connect(trackNode(G, song, e.tr).input);
   if(info.amb){ src.start(when, offset); src.stop(when + Math.max(0.1, e.dur - offset + 0.5)); return src; }
   if(e.type === 'note'){
     const len = info.buf.duration / info.rate; let skip = 0;
     if(info.sustain && e.legato && offset === 0){ skip = Math.min(0.12, len * 0.1); g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(info.gain * vel, when + 0.045); }   // joined to the note before
-    else if(info.sustain && (song.feel ?? 0.6) > 0 && offset === 0){ g.gain.setValueAtTime(info.gain * vel * 0.55, when); g.gain.linearRampToValueAtTime(info.gain * vel, when + 0.07); }
+    else if(info.sustain && (song.feel ?? 0.6) > 0 && offset === 0){ g.gain.setValueAtTime(info.gain * vel * 0.55, when); g.gain.linearRampToValueAtTime(info.gain * vel, when + (e.atk || 0.07)); }
     if(info.sustain && e.dur > len - 0.5 && info.buf.duration > 2){ src.loop = true; src.loopStart = 1.0; src.loopEnd = info.buf.duration - 0.45; }
     const end = when + e.dur - offset, rel = info.release || 0.3;
     if(!info.synth || SYN[INSTRUMENTS[e.tr.inst].id].sustain){ g.gain.setValueAtTime(info.gain * vel, Math.max(when, end - 0.001)); g.gain.setTargetAtTime(0, Math.max(when, end), rel / 3); }
-    if(e.g && offset === 0){ const r = info.rate, pr = src.playbackRate; let t0 = when;
+    if(e.g && offset === 0){ const r = info.rate * (e.cents ? Math.pow(2, e.cents / 1200) : 1), pr = src.playbackRate; let t0 = when;
       if(e.g.from){ pr.setValueAtTime(r * Math.pow(2, e.g.from / 12), when); pr.linearRampToValueAtTime(r, when + e.g.slide); t0 = when + e.g.slide + 0.01; }
       if(e.g.kamp){ const st = Math.max(t0, when + Math.min(0.3, e.dur * 0.3)), len2 = Math.max(0.1, e.dur - (st - when) - 0.05), n = Math.max(4, Math.floor(len2 * 80)), cv = new Float32Array(n), f = 5.2;
         for(let q = 0; q < n; q++){ const tt = q / 80, ramp = Math.min(1, tt / 0.15); cv[q] = r * Math.pow(2, e.g.kamp * ramp * (0.5 - 0.5 * Math.cos(2 * Math.PI * f * tt)) / 12); }

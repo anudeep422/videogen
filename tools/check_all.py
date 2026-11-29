@@ -104,6 +104,13 @@ STUDIO_JS = r"""async () => {
   // tabla expression: glides and wobbles appear in full tabla, never in soft (meditation) tabla
   { const ex = m => { const s = S.compose({mood:m, seconds:60, seed:1}); return s.tracks.filter(t => t.bols).flatMap(t => t.hits).filter(h => /glide|wobble|dhin_big/.test(h.row)).length; };
     out.rules.push([`devotional tabla has expression strokes (${ex('devotional')})`, ex('devotional') > 0]); out.rules.push([`meditation tabla stays plain (${ex('meditation')})`, ex('meditation') === 0]); }
+  // playing feel: held instruments glide between joined notes (more in tender moods, none in kids), and notes vary slightly
+  { const feel = m => { const s = S.compose({mood:m, seconds:60, seed:1}), ev = S.events(s).filter(e => e.type === 'note');
+      return {glide:ev.filter(e => e.legato && e.g && e.g.from && e.g.slide > 0.06).length, alt:ev.filter(e => e.alt).length, n:ev.length}; };
+    const ro = feel('romantic'), ki = feel('kids');
+    out.rules.push([`romantic: notes glide into each other like a real player (${ro.glide} glides)`, ro.glide > 0]);
+    out.rules.push([`kids: no sliding (bouncy) (${ki.glide} glides)`, ki.glide === 0]);
+    out.rules.push([`notes vary: other nearby recordings used (${ro.alt} of ${ro.n})`, ro.alt > ro.n * 0.1]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
