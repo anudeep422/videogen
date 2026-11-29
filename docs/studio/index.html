@@ -80,6 +80,7 @@
   <a href="../" style="text-decoration:none;font-size:18px" title="VideoGen home">🏠</a>
   <h1>🎹 <span>Instrument</span> Studio · <span id="songName" style="color:var(--text);font-weight:400"></span></h1>
   <button id="undo" title="Undo">↶</button><button id="redo" title="Redo">↷</button>
+  <button id="labBtn" title="Sound Lab (tune instruments)">🔬</button>
   <button id="menuBtn">☰</button>
 </header>
 <div class="bar">
@@ -511,38 +512,7 @@ function autoSheet(t){
 }
 
 // ------------------------------------------------------------ sheets, toast, busy
-// ---------- Sound Lab: tune the code-made instruments by ear ("this one or this one?"), kept on this phone ----------
-const LAB_KEY = 'vg_soundlab', LAB_INST = [['veena', 'Veena'], ['bansuri', 'Bansuri (code-made)'], ['harmonium', 'Harmonium'], ['sitar', 'Sitar (code-made)'], ['santoor', 'Santoor (code-made)']];
-const labSaved = () => { try{ return JSON.parse(localStorage.getItem(LAB_KEY)) || {}; }catch(e){ return {}; } };
-function labApply(){ const T = window.VG_SYNTH && VG_SYNTH.TUNE; if(!T) return; for(const k of Object.keys(T)) delete T[k]; Object.assign(T, JSON.parse(JSON.stringify(labSaved()))); S.clearSynth(); }
-let LAB = {inst:'veena', round:0, cands:null, playing:null};
-function labVariants(){ const best = labSaved()[LAB.inst] || {}, knobs = VG_SYNTH.KNOBS[LAB.inst], step = Math.max(0.08, 0.35 * Math.pow(0.82, LAB.round));
-  const v = k => +(Math.max(0.3, Math.min(2.5, (best[k] ?? 1) * Math.exp((Math.random() * 2 - 1) * step)))).toFixed(3);
-  LAB.cands = [Object.assign({}, ...knobs.map(k => ({[k]:best[k] ?? 1})))].concat([1, 2, 3].map(() => Object.assign({}, ...knobs.map(k => ({[k]:v(k)}))))); }
-async function labPlay(i){
-  const T = VG_SYNTH.TUNE, keep = JSON.stringify(T[LAB.inst] || null); T[LAB.inst] = LAB.cands[i]; S.clearSynth();
-  try{ const sg = S.compose({mood:'build', build:{raga:'mohanam', insts:['s:' + LAB.inst], rhythm:'', speed:'medium', feel:'calm', form:'meditation'}, seconds:9, seed:3}), buf = await S.render(sg);
-    const ctx = player.ensure(song).ctx; if(LAB.playing) try{ LAB.playing.stop(); }catch(e){}
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); await ctx.resume(); src.start(); LAB.playing = src; }
-  catch(e){ logProblem('sound lab: ' + e.message); toast('Could not play', true); }
-  finally{ const k = JSON.parse(keep); if(k) T[LAB.inst] = k; else delete T[LAB.inst]; S.clearSynth(); } }
-function labSheet(){
-  if(!LAB.cands) labVariants();
-  const saved = labSaved()[LAB.inst];
-  sheet('🔬 Sound Lab', `<p class="hint" style="margin-top:0">Make the app's own instruments sound more real, by ear. Listen to A, B, C and D (A is the current sound), tap 👍 under the one that sounds most real. Each round the choices get closer. 10–15 rounds is enough. Use headphones.</p>
-    <div class="opts">${LAB_INST.map(([k, l]) => `<button data-li="${k}" class="${k === LAB.inst ? 'on' : ''}">${l}${labSaved()[k] ? ' ✓' : ''}</button>`).join('')}</div>
-    <h4>Round ${LAB.round + 1}</h4>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${'ABCD'.split('').map((L, i) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center"><button data-lp="${i}" style="width:100%;padding:12px;font-size:16px">▶ ${L}${i === 0 ? ' (now)' : ''}</button><button data-lk="${i}" style="width:100%;margin-top:6px">👍 ${L} is best</button></div>`).join('')}</div>
-    <div class="opts" style="margin-top:10px"><button id="labReset">↩️ Back to original sound</button><button id="labCopy">📋 Copy settings (send to developer)</button></div>
-    <p class="hint">${saved ? 'Your tuned ' + LAB_INST.find(x => x[0] === LAB.inst)[1] + ' is used in every song on this phone.' : 'Not tuned yet.'} If you like it, send the settings and it can become the sound for everyone.</p>`, box => {
-    box.querySelectorAll('[data-li]').forEach(b => b.onclick = () => { LAB = {inst:b.dataset.li, round:0, cands:null, playing:LAB.playing}; labSheet(); });
-    box.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => labPlay(+b.dataset.lp));
-    box.querySelectorAll('[data-lk]').forEach(b => b.onclick = () => { const all = labSaved(); all[LAB.inst] = LAB.cands[+b.dataset.lk]; localStorage.setItem(LAB_KEY, JSON.stringify(all)); labApply(); player.G = null;
-      LAB.round++; labVariants(); toast(`Saved. Round ${LAB.round + 1}: listen again`); labSheet(); });
-    $('labReset').onclick = () => { const all = labSaved(); delete all[LAB.inst]; localStorage.setItem(LAB_KEY, JSON.stringify(all)); labApply(); LAB.round = 0; labVariants(); toast('Original sound back'); labSheet(); };
-    $('labCopy').onclick = async () => { try{ await navigator.clipboard.writeText('VideoGen Sound Lab: ' + JSON.stringify(labSaved())); toast('Copied — paste it in your chat'); }catch(e){ toast('Could not copy', true); } };
-  });
-}
+// Sound Lab lives in lab.js (labSheet, labApply)
 // ---------- self-healing: problems are caught, logged on this phone, and the last good song comes back ----------
 let lastGood = null;
 const PROB_KEY = 'vg_problems';
@@ -877,7 +847,7 @@ async function menu(m){
   if(m === 'build') buildSheet();
   if(m === 'myinst') myInstSheet();
   if(m === 'health') healthSheet();
-  if(m === 'lab') labSheet();
+  if(m === 'lab') window.labSheet && labSheet();
   if(m === 'voice'){ closeSheet(); pushUndo(); const t = {id:uid(), type:'audio', name:'My voice', blob:null, start:0, vol:1, pan:0, verb:0.12}; song.tracks.push(t); selId = t.id; changed(); recordVoice(t); }
   if(m === 'onetap') oneTapSheet();
   if(m === 'wav' || m === 'm4a' || m === 'anim'){
@@ -1071,7 +1041,7 @@ function renderAll(){ syncTop(); renderTracks(); renderEditor(); if(window.syncN
   fillTop();
   try{ await S.load('./samples/'); }catch(e){ toast('Could not load instruments. Check the internet.', true); }
   try{ await myInstLoadAll(); }catch(e){ console.warn(e); }
-  labApply();
+  if(window.labApply) labApply();
   let s = null; try{ s = JSON.parse(localStorage.getItem('vg_studio_song') || 'null'); }catch(e){}
   const q = new URLSearchParams(location.search).get('demo');
   if(q && DEMOS[q]) s = DEMOS[q].make();
@@ -1079,6 +1049,8 @@ function renderAll(){ syncTop(); renderTracks(); renderEditor(); if(window.syncN
   if(!s) setTimeout(oneTapSheet, 400);
 })();
 </script>
+<script src="lab.js"></script>
+<script>$('labBtn').onclick = () => labSheet();</script>
 <script>if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {}));</script>
 </body>
 </html>

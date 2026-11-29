@@ -6,7 +6,7 @@
 ## Before EVERY publish (push)
 1. Run `python3 tools/check_all.py` (needs Playwright + Chrome). It must end with **ALL CHECKS PASSED**.
    It checks every Studio mood (length, volume, music rules), the main Studio flows, every Animator
-   template, library item, character action, face and effect, one-tap video (every style and shape),
+   template, library item, character action, face and effect, one-tap video (every style and shape), Sound Lab (default sound unchanged, every number works, explore/mix, presets),
    Build my music, Record my instrument, the music judge, self-learning (taste), self-healing, and the home page.
 2. When you change music rules or moods, add a rule to `STUDIO_JS` in that script so it stays checked.
 3. After pushing, confirm the Pages deploy succeeded; if it failed with "Fetching artifact metadata",

@@ -98,6 +98,36 @@ function gamaka(o){
 
 // Sound Lab: the person can fine-tune each instrument by ear; these multipliers (1 = default) are kept on the phone
 const TUNE = {}; const tp = (inst, key) => { const v = TUNE[inst] && TUNE[inst][key]; return v == null ? 1 : v; };
+// Every number of the Lab instruments, with its default (today's sound), range and group. TUNE[inst][key] overrides a default.
+const PR = (v, min, max, g, label, step) => ({v, min, max, g, label, step:step || +((max - min) / 100).toPrecision(2)});
+const PARAMS = {
+  veena:{ring:PR(5, 1, 12, 'String', 'Ring length (s at Sa)'), ringSlope:PR(0.35, 0, 1, 'String', 'Low notes ring longer'), ringMin:PR(2.5, 0.5, 6, 'String', 'Shortest ring (s)'), ringMax:PR(9, 3, 15, 'String', 'Longest ring (s)'),
+    bright:PR(0.42, 0.05, 0.98, 'String', 'Brightness'), brightVel:PR(0.25, 0, 0.6, 'String', 'Louder = brighter'), pluck:PR(0.1, 0.02, 0.45, 'String', 'Pluck position'), pluckVar:PR(0.04, 0, 0.15, 'String', 'Pluck position varies'),
+    damp:PR(0.52, 0.4, 0.7, 'String', 'Damping (dullness)'), tail:PR(1.4, 0.2, 4, 'String', 'Tail after release (s)'),
+    buzz:PR(0.25, 0, 1.5, 'Buzz (jawari)', 'Buzz'), buzzVel:PR(0.2, 0, 1, 'Buzz (jawari)', 'Louder = more buzz'),
+    b1f:PR(110, 60, 400, 'Body', 'Body 1 freq (Hz)', 1), b1q:PR(1, 0.3, 5, 'Body', 'Body 1 width'), b1g:PR(0.35, 0, 1.5, 'Body', 'Body 1 strength'),
+    b2f:PR(180, 80, 600, 'Body', 'Body 2 freq (Hz)', 1), b2q:PR(1.2, 0.3, 5, 'Body', 'Body 2 width'), b2g:PR(0.5, 0, 1.5, 'Body', 'Body 2 strength'),
+    b3f:PR(420, 200, 1200, 'Body', 'Body 3 freq (Hz)', 1), b3q:PR(1.5, 0.3, 5, 'Body', 'Body 3 width'), b3g:PR(0.3, 0, 1.5, 'Body', 'Body 3 strength'),
+    b4f:PR(1250, 600, 3000, 'Body', 'Body 4 freq (Hz)', 1), b4q:PR(2, 0.3, 6, 'Body', 'Body 4 width'), b4g:PR(0.15, 0, 1, 'Body', 'Body 4 strength'),
+    b5f:PR(2800, 1500, 6000, 'Body', 'Body 5 freq (Hz)', 1), b5q:PR(2.5, 0.3, 6, 'Body', 'Body 5 width'), b5g:PR(0.06, 0, 0.6, 'Body', 'Body 5 strength'),
+    click:PR(0.09, 0, 0.4, 'Player', 'Pluck click'), clickF:PR(3200, 800, 8000, 'Player', 'Click colour (Hz)', 10), slide:PR(0.035, 0, 0.2, 'Player', 'Finger slide noise'), level:PR(1, 0.3, 2, 'Player', 'Volume')},
+  bansuri:{att:PR(0.05, 0.005, 0.3, 'Breath & attack', 'Attack (s)'), attSoft:PR(0.05, 0, 0.2, 'Breath & attack', 'Softer = slower attack'), rel:PR(0.22, 0.03, 0.8, 'Breath & attack', 'Release (s)'),
+    decay:PR(0.1, 0, 0.5, 'Breath & attack', 'Fades while held'), chiff:PR(0.55, 0, 2, 'Breath & attack', 'Breath puff at start'), chiffT:PR(0.07, 0.01, 0.25, 'Breath & attack', 'Puff length (s)'),
+    breath:PR(0.07, 0, 0.4, 'Breath & attack', 'Breath noise'), breathLow:PR(0.09, 0, 0.4, 'Breath & attack', 'Low notes breathier'), breathSoft:PR(0.04, 0, 0.3, 'Breath & attack', 'Soft notes breathier'),
+    wobRate:PR(1.8, 0.2, 6, 'Breath & attack', 'Breath wobble speed'), wobDepth:PR(0.035, 0, 0.2, 'Breath & attack', 'Breath wobble depth'),
+    h2:PR(0.08, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.03, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.05, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
+    h4:PR(0, 0, 0.3, 'Tone', 'Overtone 4'), formant:PR(3, -6, 12, 'Tone', 'Body boost (dB)'), formantQ:PR(1.2, 0.3, 5, 'Tone', 'Body boost width'),
+    scoop:PR(0.3, 0, 1.5, 'Expression', 'Scoop into note (semitones)'), scoopT:PR(0.07, 0.01, 0.3, 'Expression', 'Scoop time (s)'), droop:PR(0.15, 0, 1, 'Expression', 'Sag at end (semitones)'),
+    vibDelay:PR(0.35, 0, 1.5, 'Expression', 'Vibrato starts after (s)'), vibRate:PR(4.6, 2, 8, 'Expression', 'Vibrato speed (Hz)'), vibRateVar:PR(0.9, 0, 3, 'Expression', 'Vibrato speed varies'),
+    vibDepth:PR(0.004, 0, 0.03, 'Expression', 'Vibrato depth'), vibDepthVar:PR(0.003, 0, 0.02, 'Expression', 'Vibrato depth varies'), level:PR(1, 0.3, 2, 'Expression', 'Volume')},
+  harmonium:{reeds:PR(14, 4, 30, 'Reeds', 'Overtones', 1), detune:PR(0.0012, 0, 0.006, 'Reeds', 'Reed detune (wavy)', 0.0001), rolloff:PR(1.05, 0.5, 2, 'Reeds', 'Overtone fall-off'),
+    odd:PR(1.3, 0.5, 2.5, 'Reeds', 'Buzz of 3rd & 5th'), bass:PR(0.35, 0, 1, 'Reeds', 'Bass reed (octave below)'), bassDet:PR(0.0006, 0, 0.004, 'Reeds', 'Bass reed detune', 0.0001),
+    onset:PR(1.6, 1, 3, 'Attack', 'Bright start'), onsetT:PR(0.05, 0.005, 0.3, 'Attack', 'Bright start length (s)'), att:PR(0.05, 0.005, 0.3, 'Attack', 'Attack (s)'), attSoft:PR(0.04, 0, 0.2, 'Attack', 'Softer = slower attack'),
+    rel:PR(0.15, 0.02, 0.8, 'Attack', 'Release (s)'), click:PR(0.4, 0, 1.5, 'Attack', 'Key click'),
+    bellRate:PR(0.7, 0.1, 3, 'Bellows', 'Bellows speed'), bellDepth:PR(0.06, 0, 0.3, 'Bellows', 'Bellows depth'),
+    peakF:PR(1400, 400, 4000, 'Tone', 'Tone peak (Hz)', 10), peakG:PR(4, -6, 12, 'Tone', 'Tone peak (dB)'), lp:PR(5500, 1500, 12000, 'Tone', 'Top cut (Hz)', 10), level:PR(0.85, 0.3, 2, 'Tone', 'Volume')},
+};
+const pv = (inst, key) => { const t = TUNE[inst]; return t && t[key] != null ? t[key] : PARAMS[inst][key].v; };
 // ---------------------------------------------------------------- small real-life details (no recordings)
 // the tiny noises and wobbles that make an instrument sound played by a person, not a machine
 function pluckClick(x, vel, seed, f = 3200){ const n = Math.floor(0.006 * SR), b = noiseBurst(n, 0.0015, seed); biquad(b, 'hp', f); for(let i = 0; i < n && i < x.length; i++) x[i] += b[i] * 0.09 * vel; return x; }
@@ -111,10 +141,11 @@ function wobble(len, seed, rate = 1.5, depth = 0.04){   // slow random change (b
 
 // ---------------------------------------------------------------- melodic instruments
 const INST = {
-  veena(f, d, o){ const v = o.vel ?? 1, g = gamaka(o), t60 = Math.max(2.5, Math.min(9, 5 * Math.pow(220 / f, 0.35) * tp('veena', 'ring')));
-    let x = string(f, d, {t60, bright:Math.min(0.98, (0.42 + 0.25 * v) * tp('veena', 'bright')), pluck:0.1 + 0.04 * ((o.seed || 1) % 3) / 2, damp:0.52, glide:g, seed:o.seed, vel:v, ring:1.4});
-    x = jawari(x, (0.25 + 0.2 * v) * tp('veena', 'buzz')); x = body(x, [[110, 1, 0.35 * tp('veena', 'body')], [180, 1.2, 0.5], [420, 1.5, 0.3], [1250, 2, 0.15], [2800, 2.5, 0.06]]);
-    pluckClick(x, v * tp('veena', 'click'), (o.seed || 1) + 3); return fingerSlide(x, g, o.seed || 1, 0.035 * tp('veena', 'slide')); },
+  veena(f, d, o){ const P = k => pv('veena', k), v = o.vel ?? 1, g = gamaka(o), t60 = Math.max(P('ringMin'), Math.min(P('ringMax'), P('ring') * Math.pow(220 / f, P('ringSlope'))));
+    let x = string(f, d, {t60, bright:Math.min(0.98, P('bright') + P('brightVel') * v), pluck:P('pluck') + P('pluckVar') * ((o.seed || 1) % 3) / 2, damp:P('damp'), glide:g, seed:o.seed, vel:v, ring:P('tail')});
+    x = jawari(x, P('buzz') + P('buzzVel') * v); x = body(x, [1, 2, 3, 4, 5].map(n => [P('b' + n + 'f'), P('b' + n + 'q'), P('b' + n + 'g')]));
+    pluckClick(x, v * P('click') / 0.09, (o.seed || 1) + 3, P('clickF')); x = fingerSlide(x, g, o.seed || 1, P('slide'));
+    if(P('level') !== 1) for(let i = 0; i < x.length; i++) x[i] *= P('level'); return x; },
   sitar(f, d, o){ let x = string(f, d, {t60:3.6 * tp('sitar', 'ring'), bright:Math.min(0.98, 0.75 * tp('sitar', 'bright')), pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
     x = jawari(x, 0.6 * tp('sitar', 'buzz')); x = body(x, [[300, 1.5, 0.3 * tp('sitar', 'body')], [900, 2, 0.25], [2600, 3, 0.2]]);
     if(o.taraf) x = sympathetic(x, o.taraf, 0.22); pluckClick(x, (o.vel ?? 1) * tp('sitar', 'click'), (o.seed || 1) + 5, 4000); return fingerSlide(x, gamaka(o), o.seed || 1, 0.03 * tp('sitar', 'slide')); },
@@ -125,29 +156,29 @@ const INST = {
     return body(x, [[500, 1.2, 0.25], [2200, 2, 0.2]]); },
   guitar(f, d, o){ const x = string(f, d, {t60:3, bright:0.45, pluck:0.2, damp:0.5, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1}); return body(x, [[110, 1, 0.6], [220, 1.5, 0.4], [480, 2, 0.2]]); },
   harp(f, d, o){ const x = string(f, d, {t60:3.4, bright:0.38, pluck:0.45, damp:0.48, seed:o.seed, vel:o.vel, ring:1.5}); return body(x, [[300, 1, 0.3]]); },
-  bansuri(f, d, o){ const len = Math.floor((d + 0.4) * SR), x = new Float32Array(len), g = gamaka(o), r = rng(o.seed || 3), v = o.vel ?? 1;
-    const low = Math.max(0, Math.min(1, (523 - f) / 260)), W = wobble(len, o.seed || 3, 1.8, 0.035 * tp('bansuri', 'wobble')), vr = 4.6 + (r() * 0.9), vd = (0.004 + r() * 0.003) * tp('bansuri', 'vibrato');
-    let ph = 0, br = 0, bf = 0; const att = 0.05 + 0.05 * (1 - v), rel = 0.22;
+  bansuri(f, d, o){ const P = k => pv('bansuri', k), len = Math.floor((d + 0.4) * SR), x = new Float32Array(len), g = gamaka(o), r = rng(o.seed || 3), v = o.vel ?? 1;
+    const low = Math.max(0, Math.min(1, (523 - f) / 260)), W = wobble(len, o.seed || 3, P('wobRate'), P('wobDepth')), vr = P('vibRate') + r() * P('vibRateVar'), vd = P('vibDepth') + r() * P('vibDepthVar');
+    let ph = 0, br = 0, bf = 0; const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), sT = P('scoopT'), cT = P('chiffT'), vD = P('vibDelay');
+    const h2 = (P('h2') + P('h2Vel') * v * (1 - low)), h3 = (P('h3') + P('h3Vel') * v), h4 = P('h4'), brA = (P('breath') + P('breathLow') * low + P('breathSoft') * (1 - v));
     for(let i = 0; i < len; i++){ const t = i / SR, st = g ? g(t) : 0;
-      const scoop = t < 0.07 ? -0.3 * tp('bansuri', 'scoop') * (1 - t / 0.07) * (1 - t / 0.07) : 0, droop = t > d ? -0.15 * Math.min(1, (t - d) / rel) : 0;   // breath settles into the note, sags as it ends
-      const vib = t > 0.35 ? vd * Math.sin(TAU * vr * t) * Math.min(1, (t - 0.35) / 0.35) : 0;
+      const scoop = t < sT ? -P('scoop') * (1 - t / sT) * (1 - t / sT) : 0, droop = t > d ? -P('droop') * Math.min(1, (t - d) / rel) : 0;   // breath settles into the note, sags as it ends
+      const vib = t > vD ? vd * Math.sin(TAU * vr * t) * Math.min(1, (t - vD) / 0.35) : 0;
       ph += TAU * f * Math.pow(2, (st + scoop + droop) / 12) * (1 + vib) / SR;
-      const env = (t < att ? t / att : t < d ? 1 - 0.1 * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * 0.9) * W[i];
-      const h2 = (0.08 + 0.12 * v * (1 - low)) * tp('bansuri', 'bright'), h3 = (0.03 + 0.05 * v) * tp('bansuri', 'bright');   // louder and higher = brighter
-      const tone = Math.sin(ph) + h2 * Math.sin(2 * ph + 0.3) + h3 * Math.sin(3 * ph + 1.1);
+      const env = (t < att ? t / att : t < d ? 1 - P('decay') * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * (1 - P('decay'))) * W[i];
+      const tone = Math.sin(ph) + h2 * Math.sin(2 * ph + 0.3) + h3 * Math.sin(3 * ph + 1.1) + (h4 ? h4 * Math.sin(4 * ph + 0.7) : 0);
       const n = r() * 2 - 1; br += 0.25 * (n - br); bf += 0.06 * (br - bf);
-      const breath = (br - bf) * ((0.07 + 0.09 * low + 0.04 * (1 - v)) * tp('bansuri', 'breath') * W[i] + (t < 0.07 ? 0.55 * (1 - t / 0.07) : 0));   // low notes are breathier
-      x[i] = (tone * 0.9 + breath) * env * v * 0.6; }
-    return biquad(x, 'peak', f * 2, 1.2, 3); },
-  harmonium(f, d, o){ const len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = 14, v = o.vel ?? 1, seed = o.seed || 5;
-    const P = wobble(len, seed, 0.7, 0.06 * tp('harmonium', 'bellows'));   // the bellows: pressure rises and falls as the player pumps
-    for(const [det, mul, amp] of [[-0.0012 * tp('harmonium', 'chorus'), 1, 1], [0.0012 * tp('harmonium', 'chorus'), 1, 1], [0.0006, 0.5, 0.35 * tp('harmonium', 'bass')]]){ let ph = rng(seed + det * 1e4)() * TAU; const fr = f * mul * (1 + det);
-      for(let i = 0; i < len; i++){ ph += TAU * fr / SR; const t = i / SR, on = t < 0.05 ? 1.6 - 0.6 * t / 0.05 : 1; let vv = 0;   // reeds speak bright, then settle
-        for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, 1.05 / (on * tp('harmonium', 'bright'))) * (n === 3 || n === 5 ? 1.3 : 1); } x[i] += vv * 0.12 * amp; } }
-    const att = 0.05 + 0.04 * (1 - v), rel = 0.15;
-    for(let i = 0; i < len; i++){ const t = i / SR, env = (t < att ? t / att : t < d ? 1 : Math.max(0, 1 - (t - d) / rel)) * P[i]; x[i] *= env * v * 0.85; }
-    pluckClick(x, v * 0.4 * tp('harmonium', 'click'), seed + 11, 1500);   // key click
-    return biquad(biquad(x, 'peak', 1400, 1, 4), 'lp', 5500); },
+      const breath = (br - bf) * (brA * W[i] + (t < cT ? P('chiff') * (1 - t / cT) : 0));   // low and soft notes are breathier
+      x[i] = (tone * 0.9 + breath) * env * v * 0.6 * P('level'); }
+    return biquad(x, 'peak', f * 2, P('formantQ'), P('formant')); },
+  harmonium(f, d, o){ const P = k => pv('harmonium', k), len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = Math.round(P('reeds')), v = o.vel ?? 1, seed = o.seed || 5;
+    const Pw = wobble(len, seed, P('bellRate'), P('bellDepth')), oT = P('onsetT'), oN = P('onset'), ro = P('rolloff'), odd = P('odd');   // the bellows: pressure rises and falls as the player pumps
+    for(const [det, mul, amp] of [[-P('detune'), 1, 1], [P('detune'), 1, 1], [P('bassDet'), 0.5, P('bass')]]){ if(!amp) continue; let ph = rng(seed + det * 1e4)() * TAU; const fr = f * mul * (1 + det);
+      for(let i = 0; i < len; i++){ ph += TAU * fr / SR; const t = i / SR, on = t < oT ? oN - (oN - 1) * t / oT : 1; let vv = 0;   // reeds speak bright, then settle
+        for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, ro / on) * (n === 3 || n === 5 ? odd : 1); } x[i] += vv * 0.12 * amp; } }
+    const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), lev = P('level');
+    for(let i = 0; i < len; i++){ const t = i / SR, env = (t < att ? t / att : t < d ? 1 : Math.max(0, 1 - (t - d) / rel)) * Pw[i]; x[i] *= env * v * lev; }
+    pluckClick(x, v * P('click'), seed + 11, 1500);   // key click
+    return biquad(biquad(x, 'peak', P('peakF'), 1, P('peakG')), 'lp', P('lp')); },
   organ(f, d, o){ const len = Math.floor((d + 0.15) * SR), x = new Float32Array(len), bars = [[0.5, 0.5], [1, 1], [2, 0.6], [3, 0.35], [4, 0.25], [6, 0.12]];
     for(const [m, a] of bars){ let ph = 0; for(let i = 0; i < len; i++){ ph += TAU * f * m / SR; x[i] += a * Math.sin(ph) * 0.25; } }
     for(let i = 0; i < len; i++){ const t = i / SR; x[i] *= (t < 0.02 ? t / 0.02 : t < d ? 1 : Math.max(0, 1 - (t - d) / 0.12)) * (o.vel ?? 1) * (1 + 0.15 * Math.sin(TAU * 6 * t)); }
@@ -255,5 +286,5 @@ function sfx(id){
   for(const [sn, t] of sounds){ const o = Math.floor(t * SR); for(let i = 0; i < sn.length && o + i < x.length; i++) x[o + i] += sn[i]; }
   return x;
 }
-window.VG_SYNTH = {SR, TUNE, KNOBS:{veena:["bright", "ring", "buzz", "body", "click", "slide"], sitar:["bright", "ring", "buzz", "body", "click", "slide"], santoor:["bright", "ring", "click"], bansuri:["breath", "bright", "vibrato", "scoop", "wobble"], harmonium:["bright", "bellows", "chorus", "bass", "click"]}, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
+window.VG_SYNTH = {SR, TUNE, PARAMS, KNOBS:{sitar:["bright", "ring", "buzz", "body", "click", "slide"], santoor:["bright", "ring", "click"]}, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
 })();
