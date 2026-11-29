@@ -1,0 +1,56 @@
+SWARA SOUND INDIAN PERCUSSION KIT  -  Vol. 2
+Free from Swara Sound  -  https://swarasound.com
+
+104 sounds and loops, 24-bit / 44.1 kHz WAV, plus 45 MIDI files.
+Volume 2 adds the drums Vol. 1 didn't have: pakhawaj, mridangam, ghatam, kanjira, daf, damru
+and nagada, the tabla in 6 keys, and classical cycles + folk grooves - every loop at 3 tempos.
+
+  01 Tabla in 6 keys ............... 18    (Na, Tin, Dha in C, D, E, F, G, A)
+  02 Tabla extras .................. 5     (tirakita, slap, bayan slide + wobble)
+  03 Pakhawaj ...................... 7     (Ta, Din, Tu, Ga, Ka, Dha, Kita)
+  04 Mridangam ..................... 8     (Tha, Thi, Nam, Dhin, Chapu, Thom, Tham)
+  05 Ghatam ........................ 4     (Tha, Thi, Ka, gumki)
+  06 Kanjira & daf ................. 7
+  07 Damru & nagada ................ 4
+  08 Dhol & dholak extras .......... 6     (flam, tilli roll, lavani, dandiya, shankh conch)
+  09 Tabla loops ................... 15    (jhaptaal, ektaal, deepchandi, teentaal tihai, lo-fi) x 3 tempos
+  10 Pakhawaj & mridangam loops .... 15    (chautaal, dhrupad, adi talam, korvai, ghatam + kanjira) x 3 tempos
+  11 Folk & devotional loops ....... 15    (daf, damru, bhangra, lavani, dandiya) x 3 tempos
+  12 MIDI .......................... 45    (every loop)
+
+MIDI note map (load the one-shots onto these notes in your sampler):
+  36 Tabla Tin - D   37 Bayan Ghe Wobble   38 Tabla Na - D
+  39 Tabla Ka Slap   40 Bayan Ghe Slide Down   41 Tabla Dha - D
+  42 Tabla Tirakita   43 Tabla Dhin Big   44 Pakhawaj Dha
+  45 Pakhawaj Din   46 Pakhawaj Ta   47 Pakhawaj Kita
+  48 Pakhawaj Ka   49 Pakhawaj Ga   50 Pakhawaj Tu
+  51 Mridangam Tham   52 Mridangam Dhin   53 Mridangam Tha
+  54 Mridangam Thi   55 Mridangam Nam   56 Mridangam Thom
+  57 Mridangam Chapu   58 Mridangam Thom Bend   59 Ghatam Gumki
+  60 Ghatam Tha   61 Ghatam Thi   62 Ghatam Ka
+  63 Kanjira Open   64 Kanjira Slap   65 Kanjira Bend
+  66 Kanjira Jingle Shake   67 Daf Dum   68 Daf Tak
+  69 Daf Rattle   70 Nagada Boom   71 Damru Hit
+  72 Nagada Stick   73 Damru Roll   74 Dhol - Dagga Flam
+  75 Dhol - Tilli (Vol. 1)   76 Dhol - Dagga (Vol. 1)   77 Dhol - Tilli Roll
+  78 Dholki - Lavani Bass   79 Dholak - Ring   80 Ghungroo - Stamp (Vol. 1)
+  81 Dandiya Sticks   82 Manjira - Closed (Vol. 1)
+
+Every sound was synthesised from scratch by the Swara Sound engine -
+no samples from other packs, nothing to clear.
+Vol. 1 (tabla, dhol, dholak, manjira): https://ko-fi.com/s/ee5dfe5c9f
+
+License - royalty-free
+  YES  Use these sounds in your own music and projects, commercial releases included
+       (streaming, YouTube, games, film, apps, client work, beats you sell or lease).
+  YES  No credit needed (a shout-out to swarasound.com is always appreciated).
+  NO   Don't resell or give away the sounds themselves as a sample pack,
+       sound library or preset bank, as they are or changed.
+
+Make music with them, free:
+  Beat Maker ........ https://swarasound.com/tools/beat-maker
+  Make a full song .. https://swarasound.com/create
+  All free downloads  https://swarasound.com/free-downloads
+
+No sign-up, no credits, no limits - kept free by the people who support
+Swara Sound:  https://ko-fi.com/swarasound

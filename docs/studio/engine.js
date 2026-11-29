@@ -98,12 +98,18 @@ const KITS = {
   orch:{label:'Orchestra percussion (real)', rows:[['r:timpani', 'Timpani'], ['r:timpani_roll', 'Timp roll'], ['r:bdrum_concert', 'Bass drum'], ['r:big_drum', 'Big drum'],
     ['r:snare', 'Snare'], ['r:snare_soft', 'Snare soft'], ['s:bell:small', 'Bell'], ['s:chime', 'Chime']]},
   tabla:{label:'Tabla', rows:[['s:tabla:dha', 'Dha'], ['s:tabla:dhin', 'Dhin'], ['s:tabla:na', 'Na/Ta'], ['s:tabla:tin', 'Tin'], ['s:tabla:tun', 'Tun'],
-    ['s:tabla:te', 'Te/Ti'], ['s:tabla:ge', 'Ge'], ['s:tabla:ke', 'Ke']]},
+    ['s:tabla:te', 'Te/Ti'], ['s:tabla:ge', 'Ge'], ['s:tabla:ke', 'Ke'], ['s:tabla:ge_glide', 'Ge glide'], ['s:tabla:ge_wobble', 'Ge wobble'], ['s:tabla:dha_glide', 'Dha glide'],
+    ['s:tabla:dhin_big', 'Dhin big'], ['s:tabla:ka_slap', 'Ka slap'], ['s:tabla:tirakita', 'Tirakita']]},
   mridangam:{label:'Mridangam + ghatam', rows:[['s:mri:tha', 'Tha'], ['s:mri:dhi', 'Dhi'], ['s:mri:nam', 'Nam'], ['s:mri:chapu', 'Chapu'], ['s:mri:thom', 'Thom'],
-    ['s:mri:ki', 'Ki'], ['s:mri:dheem', 'Dheem'], ['s:ghatam:gum', 'Ghatam gum'], ['s:ghatam:ta', 'Ghatam ta'], ['s:kanjira', 'Kanjira']]},
+    ['s:mri:ki', 'Ki'], ['s:mri:dheem', 'Dheem'], ['s:mri:tham', 'Tham'], ['s:mri:thom_bend', 'Thom bend'], ['s:ghatam:gum', 'Ghatam gum'], ['s:ghatam:ta', 'Ghatam ta'], ['s:ghatam:ka', 'Ghatam ka'],
+    ['s:kanjira', 'Kanjira'], ['s:kanjira:slap', 'Kanjira slap'], ['s:kanjira:bend', 'Kanjira bend']]},
   folk:{label:'Folk: dholak, dhol, gajjalu', rows:[['s:dholak:dhe', 'Dholak dhe'], ['s:dholak:ta', 'Dholak ta'], ['s:dhol:dhum', 'Dhol dhum'], ['s:dhol:tak', 'Dhol tak'],
     ['s:manjira', 'Manjira'], ['s:manjira:closed', 'Manjira closed'], ['s:gajjalu', 'Gajjalu'], ['s:taalam', 'Taalam'], ['s:shaker', 'Shaker'],
-    ['s:bell:small', 'Small bell'], ['s:bell:temple', 'Temple bell'], ['s:bowl', 'Singing bowl']]},
+    ['s:bell:small', 'Small bell'], ['s:bell:temple', 'Temple bell'], ['s:bowl', 'Singing bowl'], ['s:dholak:tit', 'Dholak tit'], ['s:dholak:slap', 'Dholak slap'],
+    ['s:dhol:both', 'Dhol both'], ['s:manjira:high', 'Manjira high'], ['s:chimta', 'Chimta'], ['s:khartal', 'Khartal'], ['s:dandiya', 'Dandiya sticks'], ['s:ghungroo:stamp', 'Ghungroo stamp']]},
+  temple:{label:'Temple: pakhawaj, nagada, damru, daf, shankh', rows:[['s:pakh:dha', 'Pakhawaj dha'], ['s:pakh:din', 'Pakhawaj din'], ['s:pakh:ta', 'Pakhawaj ta'], ['s:pakh:tu', 'Pakhawaj tu'],
+    ['s:pakh:kita', 'Pakhawaj kita'], ['s:pakh:ga', 'Pakhawaj ga'], ['s:nagada:boom', 'Nagada boom'], ['s:nagada:stick', 'Nagada stick'], ['s:damru', 'Damru'], ['s:damru:roll', 'Damru roll'],
+    ['s:daf:dum', 'Daf dum'], ['s:daf:tak', 'Daf tak'], ['s:shankh', 'Shankh (conch)'], ['s:bell:temple', 'Temple bell'], ['s:manjira', 'Manjira']]},
   world:{label:'World hand drums (real)', rows:[['r:frame_low', 'Frame drum'], ['r:frame_mute', 'Frame muted'], ['r:frame_hi', 'Small frame'], ['r:darbuka_1', 'Darbuka dum'],
     ['r:darbuka_2', 'Darbuka ka'], ['r:darbuka_4', 'Darbuka tek'], ['r:cajon_2', 'Cajon bass'], ['r:cajon_1', 'Cajon slap'], ['r:slit_lo', 'Slit drum low'], ['r:slit_hi', 'Slit drum high'],
     ['r:fingercym', 'Finger cymbals'], ['s:shaker', 'Shaker']]},
@@ -121,6 +127,9 @@ const RHYTHMS = {
   rupaka:{name:'Rupaka talam (3 beats, mridangam)', kit:'mridangam', steps:6, stepBeats:0.5, pat:{'s:mri:tha':'x-----', 's:mri:ki':'-x--x-', 's:mri:dhi':'--x---', 's:mri:nam':'---x--', 's:mri:thom':'-----x', 's:ghatam:gum':'x-----'}},
   misrachapu:{name:'Misra chapu (7, mridangam)', kit:'mridangam', steps:7, stepBeats:0.5, pat:{'s:mri:tha':'x------', 's:mri:ki':'-x-----', 's:mri:dhi':'--x-x--', 's:mri:nam':'---x---', 's:mri:thom':'-----x-', 's:mri:dheem':'------x'}},
   dholak:{name:'Folk dholak', kit:'folk', steps:8, stepBeats:0.5, pat:{'s:dholak:dhe':'x---xx--', 's:dholak:ta':'--xx--x-', 's:shaker':'oooooooo', 's:gajjalu':'x---x---'}},
+  chautaal:{name:'Chautaal (12, pakhawaj) — dhrupad', kit:'temple', steps:12, stepBeats:1, pat:{'s:pakh:dha':'xx--x---x---', 's:pakh:din':'--x---x-----', 's:pakh:ta':'---x-----x--', 's:pakh:kita':'-------x--x-', 's:pakh:ga':'-----x-----x'}},
+  temple_beat:{name:'Temple procession (nagada, damru, manjira)', kit:'temple', steps:8, stepBeats:0.5, pat:{'s:nagada:boom':'x---x-x-', 's:nagada:stick':'--x---x-', 's:damru':'-x-x-x-x', 's:manjira':'x---x---'}},
+  garba:{name:'Garba (dholak + dandiya)', kit:'folk', steps:6, stepBeats:0.5, pat:{'s:dholak:dhe':'x--x--', 's:dholak:tit':'-x--x-', 's:dholak:ta':'--x--x', 's:dandiya':'x--x--'}},
   bhajan:{name:'Bhajan (dholak + manjira)', kit:'folk', steps:8, stepBeats:0.5, pat:{'s:dholak:dhe':'x--x-x--', 's:dholak:ta':'--x---x-', 's:manjira':'x---x---', 's:manjira:closed':'--o---o-'}},
   dhol:{name:'Dhol dance (bhangra)', kit:'folk', steps:8, stepBeats:0.5, pat:{'s:dhol:dhum':'x--x--x-', 's:dhol:tak':'-xx-xx-x', 's:taalam':'x---x---'}},
   aarti:{name:'Aarti (dholak, manjira, bell)', kit:'folk', steps:8, stepBeats:0.5, pat:{'s:dholak:dhe':'x--x-x--', 's:dholak:ta':'--x---x-', 's:manjira':'x-x-x-x-', 's:bell:small':'x-------'}},
@@ -155,7 +164,7 @@ async function load(base = './samples/'){
   for(const [id, v] of Object.entries(manifest.instruments)){
     const all = [].concat(...Object.values(v.layers));
     INSTRUMENTS['r:' + id] = {label:v.label, group:'Real · ' + v.group, kind:'real', id, layers:v.layers, short:v.short, nlay:Object.keys(v.layers).length, sustain:v.sustain,
-      range:[Math.min(...all), Math.max(...all)], gain:GAIN[id] ?? 0.6, release:RELEASE[id] ?? (v.sustain ? 0.3 : 0.6)};
+      range:v.range || [Math.min(...all), Math.max(...all)], gain:GAIN[id] ?? 0.6, release:RELEASE[id] ?? (v.sustain ? 0.3 : 0.6)};
   }
   for(const [id, v] of Object.entries(SYN)) INSTRUMENTS['s:' + id] = {label:v.label, group:v.g || 'Indian & synth', kind:'synth', id, range:v.range, sustain:!!v.sustain, gain:SYNGAIN[id] ?? 0.6};
   return manifest;
@@ -258,20 +267,35 @@ function synNote(id, m, dur, v){
 }
 // Indian percussion one-shots from the Swara Sound Indian Percussion Kit (royalty-free, OK in apps; see samples/SWARA_SOUND_LICENSE.txt).
 // Tabla strokes are tuned to C#: the app retunes the right drum to the song's Sa. Anything without a sample is still made by code.
-const SWARA_DRUM = {'tabla:na':['sw_na', 1], 'tabla:tin':['sw_tin', 1], 'tabla:tun':['sw_tun', 1], 'tabla:te':['sw_te', 1], 'tabla:dha':['sw_dha', 1], 'tabla:dhin':['sw_dhin', 1],
-  'tabla:ge':['sw_ge', 0], 'tabla:ke':['sw_ke', 0], 'dholak:dhe':['sw_dholak_bass', 0], 'dholak:ta':['sw_dholak_ta', 0], 'dhol:dhum':['sw_dhol_dagga', 0], 'dhol:tak':['sw_dhol_tilli', 0],
-  'manjira':['sw_manjira_open', 0], 'manjira:closed':['sw_manjira_closed', 0], 'gajjalu':['sw_ghungroo', 0], 'shaker':['sw_shaker', 0], 'bell:temple':['sw_temple_bell', 0]};
-const SWARA_SA = 277.18;   // the kit's tabla is tuned to C#4
-const swaraReady = names => (names ? names.map(n => SWARA_DRUM[n]).filter(Boolean) : Object.values(SWARA_DRUM)).every(([k]) => bufs['drums/' + k]);
+// [file, pitch it was tuned to (MIDI) or 0 for untuned]; several files = several tunings, the nearest one is used
+const TK = b => [['sw_' + b, 61], ...'CDEFGA'.split('').map((k, i) => ['sw_' + b + '_' + k, [60, 62, 64, 65, 67, 69][i]])];
+const SWARA_DRUM = {'tabla:na':TK('na'), 'tabla:tin':TK('tin'), 'tabla:dha':TK('dha'), 'tabla:tun':[['sw_tun', 61]], 'tabla:te':[['sw_te', 61]], 'tabla:dhin':[['sw_dhin', 61]],
+  'tabla:ge':[['sw_ge', 0]], 'tabla:ke':[['sw_ke', 0]], 'tabla:ge_glide':[['sw_ge_glide', 0]], 'tabla:ge_slide':[['sw_ge_slide', 0]], 'tabla:ge_wobble':[['sw_ge_wobble', 0]],
+  'tabla:dha_glide':[['sw_dha_glide', 61]], 'tabla:dhin_big':[['sw_dhin_big', 0]], 'tabla:ka_slap':[['sw_ka_slap', 0]], 'tabla:tirakita':[['sw_tirakita', 0]],
+  'mri:tha':[['sw_mridangam_tha', 62]], 'mri:dhi':[['sw_mridangam_thi', 62]], 'mri:nam':[['sw_mridangam_nam', 62]], 'mri:chapu':[['sw_mridangam_chapu', 62]], 'mri:thom':[['sw_mridangam_thom', 0]],
+  'mri:dheem':[['sw_mridangam_dhin', 62]], 'mri:tham':[['sw_mridangam_tham', 0]], 'mri:thom_bend':[['sw_mridangam_thom_bend', 0]],
+  'ghatam:gum':[['sw_ghatam_gumki', 0]], 'ghatam:ta':[['sw_ghatam_tha', 0]], 'ghatam:ka':[['sw_ghatam_ka', 0]], 'ghatam:thi':[['sw_ghatam_thi', 0]],
+  'kanjira':[['sw_kanjira_open', 0]], 'kanjira:slap':[['sw_kanjira_slap', 0]], 'kanjira:bend':[['sw_kanjira_bend', 0]],
+  'pakh:dha':[['sw_pakhawaj_dha', 0]], 'pakh:din':[['sw_pakhawaj_din', 0]], 'pakh:ta':[['sw_pakhawaj_ta', 0]], 'pakh:tu':[['sw_pakhawaj_tu', 0]], 'pakh:ka':[['sw_pakhawaj_ka', 0]], 'pakh:ga':[['sw_pakhawaj_ga', 0]], 'pakh:kita':[['sw_pakhawaj_kita', 0]],
+  'daf:dum':[['sw_daf_dum', 0]], 'daf:tak':[['sw_daf_tak', 0]], 'damru':[['sw_damru', 0]], 'damru:roll':[['sw_damru_roll', 0]], 'nagada:boom':[['sw_nagada_boom', 0]], 'nagada:stick':[['sw_nagada_stick', 0]], 'shankh':[['sw_shankh', 0]],
+  'dholak:dhe':[['sw_dholak_bass', 0]], 'dholak:ta':[['sw_dholak_ta', 0]], 'dholak:tit':[['sw_dholak_tit', 0]], 'dholak:slap':[['sw_dholak_slap', 0]], 'dholak:ring':[['sw_dholak_ring', 0]],
+  'dhol:dhum':[['sw_dhol_dagga', 0]], 'dhol:tak':[['sw_dhol_tilli', 0]], 'dhol:both':[['sw_dhol_both', 0]],
+  'manjira':[['sw_manjira_open', 0]], 'manjira:closed':[['sw_manjira_closed', 0]], 'manjira:high':[['sw_manjira_high', 0]], 'gajjalu':[['sw_ghungroo', 0]], 'ghungroo:stamp':[['sw_ghungroo_stamp', 0]],
+  'shaker':[['sw_shaker', 0]], 'bell:temple':[['sw_temple_bell', 0]], 'chimta':[['sw_chimta', 0]], 'khartal':[['sw_khartal', 0]], 'dandiya':[['sw_dandiya', 0]]};
+const swPick = (name, f) => { const L = SWARA_DRUM[name]; if(!L) return null; if(!(f > 0) || L.length === 1) return L[0];
+  const t = 69 + 12 * Math.log2(f / 440), d = b => { const x = ((t - b) % 12 + 18) % 12 - 6; return Math.abs(x); }; return L.slice().sort((a, b) => d(a[1]) - d(b[1]))[0]; };
+const swaraReady = names => (names ? names.map(n => SWARA_DRUM[n]).filter(Boolean) : Object.values(SWARA_DRUM)).every(L => L.some(([k]) => bufs['drums/' + k]));
 function synStroke(name, f, v){
-  const sw = SWARA_DRUM[name], real = sw && bufs['drums/' + sw[0]];
+  const sw = swPick(name, f), real = sw && bufs['drums/' + sw[0]];
   const key = 's|' + name + '|' + Math.round(f) + '|' + v + (real ? '|real' : ''); let b = synCache.get(key); if(b) return b;
   if(real){ const src = real.getChannelData(0); let ratio = real.sampleRate / SR;
-    if(sw[1] && f > 0){ let st = 12 * Math.log2(f / SWARA_SA); st = ((st % 12) + 18) % 12 - 6; ratio *= Math.pow(2, st / 12); }   // retune to Sa (within half an octave)
+    if(sw[1] && f > 0){ let st = 69 + 12 * Math.log2(f / 440) - sw[1]; st = ((st % 12) + 18) % 12 - 6; ratio *= Math.pow(2, st / 12); }   // retune to Sa (nearest tuning, within half an octave)
     const n = Math.floor(src.length / ratio), x = new Float32Array(n);
     for(let i = 0; i < n; i++){ const p = i * ratio, q = p | 0; x[i] = 0.85 * ((src[q] || 0) + ((src[q + 1] || 0) - (src[q] || 0)) * (p - q)); }
     b = toBuf(x); synCache.set(key, b); return b; }
-  b = toBuf(window.VG_SYNTH.stroke(name, {f, seed:1, vel:1})); synCache.set(key, b); return b;
+  let x; try{ x = window.VG_SYNTH.stroke(name, {f, seed:1, vel:1}); }catch(e){ x = null; }
+  if(!x){ const base = name.replace(/_[a-z]+$/, '').replace(/:(tit|slap|ring|high|stamp|both|roll|stick|bend|ka|thi)$/, ''); try{ x = window.VG_SYNTH.stroke(base, {f, seed:1, vel:1}); }catch(e){} }
+  b = toBuf(x || new Float32Array(64)); synCache.set(key, b); return b;
 }
 
 // ---------------------------------------------------------------- song helpers
@@ -362,7 +386,7 @@ function needs(song){
   for(const e of events(song)){
     if(e.type === 'amb' || e.type === 'clip') continue;
     if(e.type === 'note'){ const I = INSTRUMENTS[e.tr.inst]; if(!I) continue; if(I.kind === 'real') keys.add(sampleFor(e.tr.inst, e.m, e.v, e.short).key); else syn.push(e); }
-    else if(e.row.startsWith('r:')) keys.add('drums/' + e.row.slice(2)); else { const sw = SWARA_DRUM[e.row.slice(2)]; if(sw) keys.add('drums/' + sw[0]); syn.push(e); }
+    else if(e.row.startsWith('r:')) keys.add('drums/' + e.row.slice(2)); else { const nm = e.row.slice(2), fq = /^(tabla|mri|ghatam|kanjira)/.test(nm) ? hz(rootOf(song) + 12) : 300, sw = swPick(nm, fq); if(sw) keys.add('drums/' + sw[0]); syn.push(e); }
   }
   return {keys:[...keys], syn};
 }
@@ -774,6 +798,16 @@ const THEKA = {
 const BOL_ROW = {Dha:'s:tabla:dha', Dhin:'s:tabla:dhin', Dhi:'s:tabla:dhin', Na:'s:tabla:na', Ta:'s:tabla:na', Tin:'s:tabla:tin', Ti:'s:tabla:te', Te:'s:tabla:te', Tu:'s:tabla:tun', Tun:'s:tabla:tun', Ge:'s:tabla:ge', Ke:'s:tabla:ke', Ka:'s:tabla:ke', Ra:'s:tabla:te', Ki:'s:tabla:ke'};
 // how the tabla player plays in each mood: soft and sparse for meditation, full with fills for bhajan and classical
 const TABLA_STYLE = {meditation:'soft', spiritual:'soft', calm:'soft', romantic:'gentle', devotional:'full', aarti:'full', folk:'full', festival:'full', hindustani:'classical', custom:'gentle'};
+// tabla expression: the left drum sometimes glides (ghe-ee) or wobbles, the sam is sometimes a glide Dha, fills use a real tirakita.
+// Uses a fixed pattern from the beat position (no dice), so the tune stays the same; soft styles keep plain strokes.
+function tablaExpress(hits, style, T){
+  if(!hits || style === 'soft') return hits; const h = t => { const x = Math.sin(t * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); }, cyc = T ? T.beat * T.bols.split(' ').length : 4;
+  return hits.map(e => { const r = h(e.t), sam = Math.abs(e.t / cyc - Math.round(e.t / cyc)) < 1e-6, n = Math.round(e.t / cyc);
+    if(e.row === 's:tabla:ge' && r < (style === 'gentle' ? 0.18 : 0.3)) return {...e, row:r < 0.08 && style !== 'gentle' ? 's:tabla:ge_wobble' : 's:tabla:ge_glide'};
+    if(e.row === 's:tabla:dha' && sam && n % 4 === 0 && n > 0 && style !== 'gentle') return {...e, row:'s:tabla:dha_glide'};
+    if(e.row === 's:tabla:dhin' && sam && n % 8 === 4) return {...e, row:'s:tabla:dhin_big'};
+    return e; });
+}
 function tablaHits(rhythm, offBars, totalB, bpb, style, R){
   const T = THEKA[rhythm], bols = T.bols.split(' '), cyc = bols.length * T.beat, out = [], off = new Set(offBars);
   const vol = {soft:0.5, gentle:0.68, full:0.85, classical:0.85}[style] || 0.8, fillEvery = {soft:0, gentle:8, full:4, classical:2}[style] ?? 4;
@@ -1117,9 +1151,9 @@ function sections(nb, order0){
 // ---------------------------------------------------------------- "Build my music": the person picks raga, instruments, rhythm, speed, feel and song form
 const LEAD_LIKE = id => !/^(s:tanpura|s:bowl_|s:crystal|s:gong|s:chimes|r:tubebells|r:tubular|r:wineglass|r:basses|r:pizz|r:tuba)/.test(id);
 function roleOf(id){
-  if(id === 's:tanpura') return 'drone'; if(/^s:(bowl_tibetan|crystal|gong)$/.test(id)) return 'bowls'; if(id === 's:bowl_rubbed') return 'hum';
+  if(id === 's:tanpura' || id === 'r:sw_tanpura') return 'drone'; if(/^s:(bowl_tibetan|crystal|gong)$/.test(id)) return 'bowls'; if(id === 's:bowl_rubbed') return 'hum';
   if(/^(s:chimes|r:tubebells|r:tubular|r:wineglass|r:tinkle|r:crystal_fx)$/.test(id)) return 'sparkle'; if(/^r:(basses|pizz|tuba|acbass|bassgtr|fretless|synbass)$/.test(id)) return 'bass';
-  if(/^(r:harp|s:santoor|r:steel|r:nylon|s:guitar|r:banjo|r:ukulele|r:harpsi|r:jazzgtr|r:elecgtr|r:steeldrum|r:dulcimer|s:kalimba|r:kalimba_rec|r:kalimba_ke|r:koto|r:folkharp|r:mbira)$/.test(id)) return 'arp';
+  if(/^(r:harp|s:santoor|r:sw_santoor|r:steel|r:nylon|s:guitar|r:banjo|r:ukulele|r:harpsi|r:jazzgtr|r:elecgtr|r:steeldrum|r:dulcimer|s:kalimba|r:kalimba_rec|r:kalimba_ke|r:koto|r:folkharp|r:mbira)$/.test(id)) return 'arp';
   if(/^(s:harmonium|r:warmpad|r:newage|r:choirpad|r:bowedpad|r:halopad|r:slowstr|r:tremolo|r:brass|r:violins|r:violas|r:choir|r:organ|r:pipeorgan|r:reedorgan|r:accordion|r:epiano|r:cellos)$/.test(id)) return 'pad';
   return 'lead';
 }
@@ -1273,7 +1307,7 @@ function compose_(o){
     tr.off = drumOff('main'); if(arr.lateDrums && !arr.rhythmIntro && !o.rhythm && mains[0] && mains[0].n >= 4) for(let b = mains[0].b0; b < mains[0].b0 + 2; b++) tr.off.push(b);
     if(chorusOnly) for(const sec of secs_) if(sec.type !== 'B') for(let b = sec.b0; b < sec.b0 + sec.n; b++) tr.off.push(b);
     tr.off = [...new Set(tr.off)].sort((a, b) => a - b);
-    if(R2.kit === 'tabla' && THEKA[rhythm]){ tr.bols = true; tr.grid = {}; tr.hits = tablaHits(rhythm, tr.off, totalBeats(song), meter, M.tabla || TABLA_STYLE[o.mood] || 'full', R); }   // real bols
+    if(R2.kit === 'tabla' && THEKA[rhythm]){ tr.bols = true; tr.grid = {}; tr.hits = tablaExpress(tablaHits(rhythm, tr.off, totalBeats(song), meter, M.tabla || TABLA_STYLE[o.mood] || 'full', R), M.tabla || TABLA_STYLE[o.mood] || 'full', THEKA[rhythm]); }   // real bols
     song.tracks.push(tr); };
   if(rhy1) addDrum(rhy1, 'Rhythm · ' + RHYTHMS[rhy1].name.split(' (')[0], 0.7);
   if(rhy2) addDrum(rhy2, 'Chorus rhythm · ' + RHYTHMS[rhy2].name.split(' (')[0], 0.5, true);

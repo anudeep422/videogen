@@ -2613,6 +2613,96 @@
     ]
    },
    "src": "GeneralUser GS"
+  },
+  "sw_sitar": {
+   "label": "Sitar (Swara)",
+   "group": "Indian & world (recorded)",
+   "sustain": false,
+   "layers": {
+    "1": [
+     49,
+     51,
+     53,
+     54,
+     56,
+     58,
+     60,
+     61
+    ]
+   },
+   "src": "Swara Sound Indian Melody Pack",
+   "range": [
+    44,
+    74
+   ]
+  },
+  "sw_bansuri": {
+   "label": "Bansuri (Swara)",
+   "group": "Indian & world (recorded)",
+   "sustain": true,
+   "layers": {
+    "1": [
+     64,
+     66,
+     68,
+     69,
+     71,
+     73,
+     75,
+     76
+    ]
+   },
+   "src": "Swara Sound Indian Melody Pack",
+   "range": [
+    60,
+    86
+   ]
+  },
+  "sw_santoor": {
+   "label": "Santoor (Swara)",
+   "group": "Indian & world (recorded)",
+   "sustain": false,
+   "layers": {
+    "1": [
+     60,
+     62,
+     64,
+     65,
+     67,
+     69,
+     71,
+     72,
+     74,
+     76,
+     77,
+     79,
+     81,
+     83,
+     84
+    ]
+   },
+   "src": "Swara Sound Indian Melody Pack",
+   "range": [
+    55,
+    91
+   ]
+  },
+  "sw_tanpura": {
+   "label": "Tanpura (Swara)",
+   "group": "Indian & world (recorded)",
+   "sustain": false,
+   "layers": {
+    "1": [
+     37,
+     44,
+     49
+    ]
+   },
+   "src": "Swara Sound Indian Melody Pack",
+   "range": [
+    36,
+    62
+   ]
   }
  },
  "drums": {
@@ -2653,5 +2743,7 @@
  },
  "source2": "GeneralUser GS 2.0 by S. Christian Collins (free licence, see LICENSE.txt)",
  "source3": "Versilian Community Sample Library (VCSL, CC0) https://github.com/sgossner/VCSL",
- "source4": "Bayan (tabla) strokes Ge, Ge short, Ge glide, Ke: Swara Sound (provided by the owner)"
+ "source4": "Bayan (tabla) strokes Ge, Ge short, Ge glide, Ke: Swara Sound (provided by the owner)",
+ "source5": "Sitar, bansuri, santoor, tanpura (Swara): Swara Sound Indian Melody Pack (royalty-free, OK in apps; see SWARA_SOUND_LICENSE.txt)",
+ "source6": "Tabla in 6 keys, pakhawaj, mridangam, ghatam, kanjira, daf, damru, nagada, shankh: Swara Sound Indian Percussion Kit Vol. 2"
 }

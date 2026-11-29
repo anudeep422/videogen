@@ -543,10 +543,10 @@ function tasteSheet(){
   });
 }
 // ---------- build my music: the person chooses raga, instruments, rhythm, speed, feel and song form ----------
-const BUILD_INSTS = [['Indian', ['s:bansuri', 's:veena', 's:sitar', 's:santoor', 's:harmonium', 'r:shehnai', 's:tanpura']],
+const BUILD_INSTS = [['Indian', ['s:bansuri', 's:veena', 's:sitar', 's:santoor', 's:harmonium', 'r:shehnai', 's:tanpura', 'r:sw_bansuri', 'r:sw_sitar', 'r:sw_santoor', 'r:sw_tanpura', 'r:mandolin']],
   ['Western', ['r:grand', 'r:flute', 'r:violin', 'r:violins', 'r:cellos', 'r:steel', 'r:harp', 'r:choir', 'r:warmpad', 'r:pizz']],
   ['Bells & calm', ['s:bowl_tibetan', 's:chimes', 'r:tubebells', 'r:celesta', 'r:glock', 'r:kalimba_ke']]];
-const BUILD_RHY = [['', 'No drums'], ['tabla_soft', 'Soft tabla'], ['keherwa', 'Tabla keherwa'], ['teentaal', 'Tabla teentaal'], ['bhajan', 'Bhajan dholak'], ['adi', 'Mridangam (adi)'], ['dholak', 'Folk dholak'], ['pop', 'Pop drums'], ['frame', 'Frame drum']];
+const BUILD_RHY = [['', 'No drums'], ['tabla_soft', 'Soft tabla'], ['keherwa', 'Tabla keherwa'], ['teentaal', 'Tabla teentaal'], ['bhajan', 'Bhajan dholak'], ['chautaal', 'Pakhawaj (chautaal)'], ['temple_beat', 'Temple procession'], ['garba', 'Garba (dandiya)'], ['adi', 'Mridangam (adi)'], ['dholak', 'Folk dholak'], ['pop', 'Pop drums'], ['frame', 'Frame drum']];
 let BT_ALL = false;
 const allInsts = () => Object.entries(S.INSTRUMENTS).filter(([id, I]) => !/^s:(swell|boom)$/.test(id) && !id.startsWith('u:'));
 let BT = (() => { try{ return JSON.parse(localStorage.getItem('vg_build')) || null; }catch(e){ return null; } })() || {raga:'mohanam', insts:['s:bansuri', 's:veena', 's:tanpura'], rhythm:'keherwa', speed:'medium', feel:'devotional', form:'bhajan', seconds:60};
