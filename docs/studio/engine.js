@@ -86,7 +86,7 @@ const SYN = {
   swell:{label:'Swell / riser (before a big moment)', range:[60, 60], g:'Effects'}, boom:{label:'Deep impact (boom)', range:[36, 36], g:'Effects'},
   crystal:{label:'Crystal bowl', range:[55, 84], g:'Bowls & bells'}, gong:{label:'Gong', range:[33, 55], g:'Bowls & bells'}, chimes:{label:'Wind chimes / bells', range:[72, 98], g:'Bowls & bells'},
 };
-const GAMAKA_OK = new Set(['veena', 'sitar', 'bansuri', 'violin', 'violins', 'flute', 'shehnai', 'sitar_rec', 'oboe', 'clarinet', 'voice', 'cellos', 'violas', 'panflute', 'harmonium', 'reedorgan']);
+const GAMAKA_OK = new Set(['sw_sitar', 'sw_bansuri', 'sw_santoor', 'veena', 'sitar', 'bansuri', 'violin', 'violins', 'flute', 'shehnai', 'sitar_rec', 'oboe', 'clarinet', 'voice', 'cellos', 'violas', 'panflute', 'harmonium', 'reedorgan']);
 const SYNGAIN = {swell:0.5, boom:0.7, bowl_tibetan:0.75, bowl_rubbed:0.6, crystal:0.6, gong:0.8, chimes:0.45, veena:0.9, sitar:0.8, santoor:0.7, bansuri:0.7, harmonium:0.55, tanpura:0.5, guitar:0.8, kalimba:0.8, vibraphone:0.7, organ:0.45};
 const INSTRUMENTS = {};   // id -> {label, group, range, kind:'real'|'synth', ...}
 let manifest = null;
@@ -368,8 +368,11 @@ function events(song){
         if(H && H.port && lead && GI && GI.sustain && leg.has(i) && !(g && (g.from || g.kamp))){ const p = prev.get(i), iv = p ? p.m - n.m : 0;
           if(p && iv && Math.abs(iv) <= 5 && dur >= 0.3 && hsh(th, i * 19 + 7) < H.port) (g = g || {}).from = iv, g.slide = Math.min(0.11, 0.05 + 0.012 * Math.abs(iv)); }
         // every note a little different: another nearby recording, a few cents of tuning, a different bow / breath start
+        // breathe before a pause (held instruments) and let note lengths vary a little, like a player
+        let lenK = 1; if(feel > 0 && lead){ const nx = order.indexOf(i), nn = nx >= 0 && nx + 1 < order.length ? tr.notes[order[nx + 1]] : null;
+          if(GI && GI.sustain && (!nn || nn.t - (n.t + n.d) >= 0.45) && dur > 0.5) lenK = 0.9; else if(!leg.has(i)) lenK = 1 + (hsh(th, i * 37 + 2) - 0.5) * 0.06; }
         const alt = feel > 0 && GI && GI.kind === 'real' && hsh(th, i * 23 + 1) < 0.35, cents = feel > 0 && lead ? (hsh(th, i * 29 + 3) - 0.5) * 8 : 0, atk = GI && GI.sustain && lead ? 0.04 + hsh(th, i * 31 + 5) * 0.1 : 0;
-        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, alt, cents, atk}); }); }
+        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur:dur * lenK, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, alt, cents, atk}); }); }
     else if(tr.type === 'amb'){ ev.push({s:0, dur:TB * k, tr, type:'amb'}); }
     else if(tr.type === 'audio'){ if(!tr.blob) continue; const b = clipBufs[tr.blob]; const st = Math.max(0, tr.start || 0); if(st < TB * k) ev.push({s:st, dur:Math.min(b ? b.duration : TB * k, TB * k + 2 - st), tr, type:'clip'}); }
     else if(tr.type === 'drum'){
@@ -791,15 +794,15 @@ const PHRASES4 = {}; for(const [k, list] of Object.entries(PHRASEBOOK)) PHRASES4
 const LEGATO = {kids:0.62, bright:0.85, calm:1, sad:1, romantic:1, epic:0.95};
 // instruments that can take each other's place (so each tune number sounds different, but still fits the mood)
 const FAMILY = {
-  melody:[['s:bansuri', 's:veena', 'r:flute', 's:sitar', 'r:shehnai', 'r:sitar_rec', 's:harmonium'], ['r:piano', 'r:grand', 'r:flute', 'r:violin', 'r:oboe', 'r:clarinet', 'r:epiano'],
+  melody:[['r:sw_bansuri', 's:veena', 'r:flute', 'r:sw_sitar', 'r:shehnai', 'r:sitar_rec', 's:harmonium'], ['r:piano', 'r:grand', 'r:flute', 'r:violin', 'r:oboe', 'r:clarinet', 'r:epiano'],
     ['r:glock', 'r:xylophone', 'r:marimba', 'r:celesta', 'r:musicbox', 'r:kalimba_rec'], ['r:horn', 'r:trumpet', 'r:violins', 'r:cellos'], ['r:tsax', 'r:clarinet', 'r:epiano', 'r:violin']],
-  counter:[['r:violin', 'r:flute', 'r:oboe', 'r:clarinet', 'r:violas'], ['s:bansuri', 'r:flute', 's:veena', 's:santoor'], ['r:choir', 'r:violins', 'r:warmpad'], ['r:harmonica', 'r:accordion', 'r:violin']],
+  counter:[['r:violin', 'r:flute', 'r:oboe', 'r:clarinet', 'r:violas'], ['r:sw_bansuri', 'r:flute', 's:veena', 'r:sw_santoor'], ['r:choir', 'r:violins', 'r:warmpad'], ['r:harmonica', 'r:accordion', 'r:violin']],
   pad:[['r:warmpad', 'r:violins', 'r:choir', 'r:violas'], ['r:epiano', 'r:piano', 'r:grand'], ['s:harmonium', 'r:reedorgan', 'r:accordion']],
-  arp:[['r:harp', 's:santoor', 'r:celesta', 'r:dulcimer', 'r:kalimba_rec', 's:kalimba'], ['r:steel', 'r:nylon', 'r:marimba', 'r:harp'], ['r:xylophone', 'r:marimba', 'r:glock', 'r:musicbox']],
+  arp:[['r:harp', 'r:sw_santoor', 'r:celesta', 'r:dulcimer', 'r:kalimba_rec', 's:kalimba'], ['r:steel', 'r:nylon', 'r:marimba', 'r:harp'], ['r:xylophone', 'r:marimba', 'r:glock', 'r:musicbox']],
   bass:[['r:pizz', 'r:basses', 'r:cellos']],
 };
 const FAMILY_CALM = {   // slower moods: only gentle instruments
-  melody:[['s:bansuri', 's:veena', 'r:flute', 'r:sitar_rec', 's:sitar', 's:harmonium', 'r:panflute'], ['r:piano', 'r:grand', 'r:flute', 'r:violin', 'r:clarinet'], ['r:glock', 'r:celesta', 'r:musicbox', 'r:kalimba_rec']],
+  melody:[['r:sw_bansuri', 's:veena', 'r:flute', 'r:sitar_rec', 'r:sw_sitar', 's:harmonium', 'r:panflute'], ['r:piano', 'r:grand', 'r:flute', 'r:violin', 'r:clarinet'], ['r:glock', 'r:celesta', 'r:musicbox', 'r:kalimba_rec']],
   pad:[['r:warmpad', 'r:violins', 'r:choir', 'r:violas'], ['r:epiano', 'r:piano', 'r:grand'], ['s:harmonium', 'r:reedorgan']],
 };
 const ROLE_OFF = {melody:1, counter:2, pad:3, arp:2, bass:1};
@@ -1093,15 +1096,15 @@ function phrasePitches(ph, map, sa){ return ph.split(' ').map(tok => { const l =
 // roles: melody, counter (chorus only), pad (chords), bass, arp, drone; rhythm (+ rhythm2 in chorus)
 const MOODS = {
   spiritual:{indian:true, name:'🕉️ Spiritual / Upanishad', scales:['revati', 'mayamalavagowla', 'kalyani', 'mohanam'], bpm:[58, 66], keys:['C#', 'D', 'C'],
-    parts:{melody:'s:bansuri', drone:'s:tanpura', pad:'r:warmpad', arp:'r:harp', counter:'r:choir'}, verb:0.5},
+    parts:{melody:'r:sw_bansuri', drone:'r:sw_tanpura', pad:'r:warmpad', arp:'r:harp', counter:'r:choir'}, verb:0.5},
   devotional:{indian:true, name:'🙏 Devotional / bhajan', scales:['mohanam', 'abheri', 'kharaharapriya', 'shivaranjani'], bpm:[88, 100], keys:['C#', 'D', 'C'],
-    parts:{melody:'s:harmonium', counter:'s:bansuri', drone:'s:tanpura'}, rhythm:'keherwa', rhythm2:'bhajan', verb:0.3},
+    parts:{melody:'s:harmonium', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'keherwa', rhythm2:'bhajan', verb:0.3},
   carnatic:{indian:true, name:'🪕 Carnatic veena', scales:['hamsadhwani', 'kalyani', 'mayamalavagowla', 'mohanam', 'kharaharapriya'], bpm:[80, 92], keys:['D', 'E', 'C'],
-    parts:{melody:'s:veena', counter:'r:violin', drone:'s:tanpura'}, rhythm:'adi', verb:0.3},
+    parts:{melody:'s:veena', counter:'r:violin', drone:'r:sw_tanpura'}, rhythm:'adi', verb:0.3},
   hindustani:{indian:true, name:'🎶 Hindustani sitar', scales:['kalyani', 'bhairavi', 'hindolam', 'kharaharapriya'], bpm:[72, 84], keys:['C#', 'D'],
-    parts:{melody:'s:sitar', counter:'s:bansuri', drone:'s:tanpura'}, rhythm:'teentaal', verb:0.35},
+    parts:{melody:'r:sw_sitar', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'teentaal', verb:0.35},
   calm:{mstyle:'calm', name:'🌿 Calm / meditation', scales:['mohanam', 'madhyamavati', 'major'], bpm:[60, 70], keys:['D', 'F', 'C'], bright:true,
-    parts:{melody:'r:flute', pad:'r:violins', arp:'r:harp', drone:'s:tanpura'}, verb:0.55},
+    parts:{melody:'r:flute', pad:'r:violins', arp:'r:harp', drone:'r:sw_tanpura'}, verb:0.55},
   happy:{mstyle:'bright', name:'😊 Happy / cheerful', scales:['major', 'mohanam'], bpm:[110, 124], keys:['F', 'G', 'C'], bright:true,
     parts:{melody:'r:marimba', counter:'r:glock', bass:'r:pizz', arp:'r:xylophone'}, rhythm:'latin', verb:0.2},
   cinematic:{mstyle:'epic', name:'🎬 Cinematic / epic', scales:['minor', 'kharaharapriya'], bpm:[84, 96], keys:['D', 'C', 'E'],
@@ -1111,33 +1114,33 @@ const MOODS = {
   motivational:{mstyle:'bright', name:'💼 Motivational / business', scales:['major'], bpm:[104, 118], keys:['C', 'D', 'G', 'F'], bright:true,
     parts:{melody:'r:grand', pad:'r:epiano', bass:'r:pizz', arp:'r:steel'}, rhythm:'pop', verb:0.28},
   folk:{indian:true, name:'🌾 Village folk', scales:['kharaharapriya', 'mohanam', 'major'], bpm:[100, 112], keys:['D', 'E'],
-    parts:{melody:'s:bansuri', arp:'s:santoor', bass:'s:guitar'}, rhythm:'dholak', verb:0.25},
+    parts:{melody:'r:sw_bansuri', arp:'r:sw_santoor', bass:'s:guitar'}, rhythm:'dholak', verb:0.25},
   romantic:{mstyle:'romantic', melodyKind:'melody', indian:true, name:'❤️ Romantic', scales:['kalyani', 'major', 'shivaranjani'], bpm:[76, 86], keys:['C', 'D'],
-    parts:{melody:'s:sitar', counter:'r:flute', pad:'r:violins', arp:'s:guitar'}, rhythm:'keherwa', verb:0.4},
+    parts:{melody:'r:sw_sitar', counter:'r:flute', pad:'r:violins', arp:'s:guitar'}, rhythm:'keherwa', verb:0.4},
   aarti:{name:'🪔 Temple aarti', scales:['mohanam', 'major', 'abheri'], bpm:[84, 96], keys:['C#', 'D', 'C'], indian:true,
-    parts:{melody:'s:harmonium', counter:'s:bansuri', drone:'s:tanpura'}, rhythm:'aarti', verb:0.35},
+    parts:{melody:'s:harmonium', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'aarti', verb:0.35},
   vedic:{name:'📿 Vedic chant style', scales:['major', 'kharaharapriya', 'mohanam'], bpm:[66, 76], keys:['C#', 'C', 'D'], indian:true, melodyKind:'chant',
-    parts:{melody:'r:voice', counter:'s:bansuri', drone:'s:tanpura', pad:'r:cellos'}, rhythm:'bowl', verb:0.45},
+    parts:{melody:'r:voice', counter:'r:sw_bansuri', drone:'r:sw_tanpura', pad:'r:cellos'}, rhythm:'bowl', verb:0.45},
   wedding:{name:'💐 Wedding (nadaswaram style)', scales:['kalyani', 'major', 'mohanam'], bpm:[100, 112], keys:['D', 'E', 'C'], indian:true,
-    parts:{melody:'r:shehnai', counter:'r:oboe', drone:'s:tanpura'}, rhythm:'thavil', verb:0.3},
+    parts:{melody:'r:shehnai', counter:'r:oboe', drone:'r:sw_tanpura'}, rhythm:'thavil', verb:0.3},
   festival:{name:'🎉 Festival', scales:['major', 'mohanam', 'kharaharapriya'], bpm:[112, 124], keys:['D', 'E', 'F'], indian:true,
-    parts:{melody:'s:bansuri', arp:'s:santoor', bass:'s:guitar'}, rhythm:'dhol', rhythm2:'dholak', verb:0.25},
+    parts:{melody:'r:sw_bansuri', arp:'r:sw_santoor', bass:'s:guitar'}, rhythm:'dhol', rhythm2:'dholak', verb:0.25},
   zen:{alts:{melody:['r:panflute', 'r:flute', 'r:koto', 'r:shamisen', 'r:ocarina']}, mstyle:'calm', name:'🎋 Zen / Japanese calm', scales:['hirajoshi', 'iwato', 'durga'], bpm:[60, 70], keys:['D', 'E', 'A'],
     parts:{melody:'r:panflute', arp:'r:koto', pad:'r:warmpad'}, rhythm:'bowl', verb:0.55},
   desert:{alts:{melody:['r:oboe', 'r:violin', 'r:flute', 'r:clarinet', 'r:shehnai']}, mstyle:'romantic', name:'🐪 Desert / Arabic', scales:['vakulabharanam', 'mayamalavagowla', 'persian'], bpm:[90, 104], keys:['D', 'E', 'C#'],
-    parts:{melody:'r:oboe', counter:'r:violin', bass:'r:pizz', drone:'s:tanpura'}, rhythm:'darbuka', verb:0.35},
+    parts:{melody:'r:oboe', counter:'r:violin', bass:'r:pizz', drone:'r:sw_tanpura'}, rhythm:'darbuka', verb:0.35},
   blues:{name:'🎷 Blues', scales:['blues'], bpm:[76, 92], keys:['E', 'A', 'G'],
     parts:{melody:'r:tsax', counter:'r:harmonica', pad:'r:epiano', bass:'r:basses', arp:'r:steel'}, rhythm:'pop', verb:0.3},
   spanish:{alts:{melody:['r:nylon', 'r:violin', 'r:flute', 'r:accordion']}, mstyle:'romantic', name:'💃 Spanish guitar', scales:['vakulabharanam', 'minor'], bpm:[96, 112], keys:['E', 'A'],
     parts:{melody:'r:nylon', counter:'r:violin', bass:'r:cellos', arp:'r:steel'}, rhythm:'latin', verb:0.3},
   solo:{name:'🎵 Solo instrument', scales:['mohanam', 'kalyani', 'hindolam', 'shivaranjani', 'hamsadhwani', 'abheri', 'mayamalavagowla', 'kharaharapriya', 'madhyamavati', 'charukesi'], bpm:[62, 78], keys:['C#', 'D', 'C', 'E'], indian:true,
-    parts:{melody:'s:bansuri'}, verb:0.45},
+    parts:{melody:'r:sw_bansuri'}, verb:0.45},
   cowboy:{alts:{melody:['r:violin', 'r:harmonica', 'r:accordion', 'r:flute']}, mstyle:'bright', name:'🤠 Cowboy / country', scales:['major', 'mohanam', 'harikambhoji'], bpm:[100, 118], keys:['G', 'D', 'A'], bright:true,
     parts:{melody:'r:violin', arp:'r:steel', bass:'r:basses', counter:'r:harmonica'}, arpKind:'strum', rhythm:'country', verb:0.22},
   western:{alts:{melody:['r:flute', 'r:harmonica', 'r:violin', 'r:ocarina', 'r:trumpet']}, mstyle:'romantic', name:'🌵 Wild West (whistle & guitar)', scales:['minor', 'keeravani', 'vakulabharanam'], bpm:[72, 86], keys:['A', 'D', 'E'],
     parts:{melody:'r:flute', counter:'r:trumpet', arp:'r:nylon', bass:'r:cellos'}, rhythm:'gallop', verb:0.5},
   meditation:{name:'🧘 Meditation (bansuri + tabla)', scales:['mohanam', 'kalyani', 'shivaranjani', 'hindolam', 'madhyamavati'], bpm:[60, 68], keys:['C#', 'D', 'C'], indian:true,
-    parts:{melody:'s:bansuri', drone:'s:tanpura'}, rhythm:'tabla_soft', verb:0.5},
+    parts:{melody:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'tabla_soft', verb:0.5},
   bowls:{name:'🔔 Singing bowls meditation', scales:['mohanam', 'major', 'durga', 'madhyamavati'], bpm:[54, 62], keys:['C#', 'D', 'C', 'F'], indian:false,
     parts:{bowls:'s:bowl_tibetan', hum:'s:bowl_rubbed', sparkle:'s:chimes'}, rhythm:'bells', verb:0.55},
   africa:{alts:{melody:['r:kalimba_ke', 'r:balafon', 'r:mbira', 'r:ocarina']}, mstyle:'bright', name:'🌍 African / world', scales:['mohanam', 'major', 'durga'], bpm:[96, 112], keys:['G', 'A', 'F'], bright:true,
@@ -1199,7 +1202,7 @@ function buildMood(b = {}){
 }
 // "My own choice": only the instruments the person picked
 function customMood(c = {}){
-  const parts = {}; if(c.melody) parts.melody = c.melody; if(c.counter) parts.counter = c.counter; if(c.drone) parts.drone = 's:tanpura';
+  const parts = {}; if(c.melody) parts.melody = c.melody; if(c.counter) parts.counter = c.counter; if(c.drone) parts.drone = 'r:sw_tanpura';
   if(c.bowls === 'struck' || c.bowls === 'both') parts.bowls = 's:bowl_tibetan'; if(c.bowls === 'crystal') parts.bowls = 's:crystal';
   if(c.bowls === 'rubbed' || c.bowls === 'both') parts.hum = 's:bowl_rubbed'; if(c.chimes) parts.sparkle = 's:chimes';
   return {name:'🎛️ My own choice', scales:c.scale ? [c.scale] : ['mohanam', 'kalyani', 'shivaranjani', 'hindolam'], bpm:c.speed === 'slow' ? [56, 64] : c.speed === 'fast' ? [100, 112] : [72, 84],
@@ -1298,7 +1301,7 @@ function compose_(o){
   // every tune number uses different instruments (from ones that suit the mood); a second lead takes over in later rounds
   const calmMood = (M.bpm || [80])[0] < 84, alt = {};
   for(const role of o.mood === 'build' ? [] : ['melody', 'counter', 'pad', 'arp', 'bass']){ const cur = parts[role]; if(!cur) continue;   // "Build my music" keeps exactly your instruments
-    const indianInst = x => /^(s:(bansuri|veena|sitar|harmonium|santoor)|r:(sitar_rec|shehnai))$/.test(x), keep = x => M.indian || /^s:/.test(cur) || !indianInst(x);
+    const indianInst = x => /^(s:(bansuri|veena|sitar|harmonium|santoor)|r:(sitar_rec|shehnai|sw_sitar|sw_bansuri|sw_santoor|sw_tanpura))$/.test(x), keep = x => M.indian || /^s:|^r:sw_/.test(cur) || !indianInst(x);
     // Western moods never get Indian instruments; pick the list that gives the most fitting choices
     const fam = M.alts && M.alts[role] ? M.alts[role] : (calmMood && FAMILY_CALM[role] || FAMILY[role] || []).filter(f => f.includes(cur)).map(f => f.filter(keep)).sort((a, b) => b.length - a.length)[0]; if(!fam) continue;
     let pool = [cur, ...fam.filter(x => x !== cur && INSTRUMENTS[x] && !Object.entries(parts).some(([r2, v]) => r2 !== role && v === x))];
@@ -1398,7 +1401,7 @@ function compose_(o){
     } }
   if(o.rich !== false && !plain && o.mood !== 'build'){
     const mel = song.tracks.find(t => t.name.startsWith('Melody')), bpb = meter, choruses = secs_.filter(x => x.type === 'B');
-    const DOUBLE = {'s:bansuri':'r:violins', 'r:flute':'r:violins', 'r:violin':'r:flute', 's:veena':'s:sitar', 's:sitar':'r:violins', 's:harmonium':'r:accordion', 'r:piano':'r:violins',
+    const DOUBLE = {'r:sw_bansuri':'r:violins', 'r:sw_sitar':'r:violins', 's:bansuri':'r:violins', 'r:flute':'r:violins', 'r:violin':'r:flute', 's:veena':'s:sitar', 's:sitar':'r:violins', 's:harmonium':'r:accordion', 'r:piano':'r:violins',
       'r:shehnai':'r:oboe', 'r:oboe':'r:flute', 'r:marimba':'r:glock', 'r:nylon':'r:violin', 'r:epiano':'r:violins', 'r:panflute':'r:violins', 'r:horn':'r:trumpet', 'r:voice':'r:violins', 'r:sitar_rec':'r:violins'};
     if(mel && DOUBLE[mel.inst] && INSTRUMENTS[DOUBLE[mel.inst]] && choruses.length){
       const DI = INSTRUMENTS[DOUBLE[mel.inst]], notes = [];
@@ -1483,5 +1486,5 @@ function editBars(song, a, b, mode, times = 1){
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
 window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
-  healSong, tuneVariety, HEAL_LOG, failed, swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
+  clearSynth:() => synCache.clear(), healSong, tuneVariety, HEAL_LOG, failed, swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();

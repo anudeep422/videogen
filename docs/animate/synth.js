@@ -96,35 +96,57 @@ function gamaka(o){
     return s; };
 }
 
+// Sound Lab: the person can fine-tune each instrument by ear; these multipliers (1 = default) are kept on the phone
+const TUNE = {}; const tp = (inst, key) => { const v = TUNE[inst] && TUNE[inst][key]; return v == null ? 1 : v; };
+// ---------------------------------------------------------------- small real-life details (no recordings)
+// the tiny noises and wobbles that make an instrument sound played by a person, not a machine
+function pluckClick(x, vel, seed, f = 3200){ const n = Math.floor(0.006 * SR), b = noiseBurst(n, 0.0015, seed); biquad(b, 'hp', f); for(let i = 0; i < n && i < x.length; i++) x[i] += b[i] * 0.09 * vel; return x; }
+function fingerSlide(x, g, seed, amt = 0.035){   // when the finger slides along the string (meend), a soft rubbing noise
+  if(!g) return x; const r = rng(seed + 17), n = new Float32Array(x.length); let prev = g(0), lp = 0;
+  for(let i = 0; i < x.length; i++){ const st = g(i / SR), sp = Math.abs(st - prev) * SR; prev = st; lp += 0.02 * (Math.min(40, sp) - lp); n[i] = (r() * 2 - 1) * lp; }
+  biquad(n, 'bp', 2400, 0.8); for(let i = 0; i < x.length; i++) x[i] += n[i] * amt; return x; }
+function wobble(len, seed, rate = 1.5, depth = 0.04){   // slow random change (breath pressure, bellows), 1 ± depth
+  const r = rng(seed + 29), out = new Float32Array(len); let a = 0, b = 0, t = 0; const step = Math.max(1, Math.floor(SR / (rate * 8)));
+  for(let i = 0; i < len; i++){ if(i % step === 0){ a = b; b = r() * 2 - 1; t = 0; } t += 1 / step; const s2 = t * t * (3 - 2 * t); out[i] = 1 + depth * (a + (b - a) * s2); } return out; }
+
 // ---------------------------------------------------------------- melodic instruments
 const INST = {
-  veena(f, d, o){ let x = string(f, d, {t60:4.5, bright:0.55, pluck:0.12, damp:0.52, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
-    x = jawari(x, 0.35); x = body(x, [[180, 1.2, 0.5], [420, 1.5, 0.3], [1250, 2, 0.15]]); return x; },
-  sitar(f, d, o){ let x = string(f, d, {t60:3.6, bright:0.75, pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
-    x = jawari(x, 0.6); x = body(x, [[300, 1.5, 0.3], [900, 2, 0.25], [2600, 3, 0.2]]);
-    if(o.taraf) x = sympathetic(x, o.taraf, 0.22); return x; },
+  veena(f, d, o){ const v = o.vel ?? 1, g = gamaka(o), t60 = Math.max(2.5, Math.min(9, 5 * Math.pow(220 / f, 0.35) * tp('veena', 'ring')));
+    let x = string(f, d, {t60, bright:Math.min(0.98, (0.42 + 0.25 * v) * tp('veena', 'bright')), pluck:0.1 + 0.04 * ((o.seed || 1) % 3) / 2, damp:0.52, glide:g, seed:o.seed, vel:v, ring:1.4});
+    x = jawari(x, (0.25 + 0.2 * v) * tp('veena', 'buzz')); x = body(x, [[110, 1, 0.35 * tp('veena', 'body')], [180, 1.2, 0.5], [420, 1.5, 0.3], [1250, 2, 0.15], [2800, 2.5, 0.06]]);
+    pluckClick(x, v * tp('veena', 'click'), (o.seed || 1) + 3); return fingerSlide(x, g, o.seed || 1, 0.035 * tp('veena', 'slide')); },
+  sitar(f, d, o){ let x = string(f, d, {t60:3.6 * tp('sitar', 'ring'), bright:Math.min(0.98, 0.75 * tp('sitar', 'bright')), pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
+    x = jawari(x, 0.6 * tp('sitar', 'buzz')); x = body(x, [[300, 1.5, 0.3 * tp('sitar', 'body')], [900, 2, 0.25], [2600, 3, 0.2]]);
+    if(o.taraf) x = sympathetic(x, o.taraf, 0.22); pluckClick(x, (o.vel ?? 1) * tp('sitar', 'click'), (o.seed || 1) + 5, 4000); return fingerSlide(x, gamaka(o), o.seed || 1, 0.03 * tp('sitar', 'slide')); },
   tanpura(f, d, o){ let x = string(f, d, {t60:6, bright:0.5, pluck:0.25, damp:0.5, seed:o.seed, vel:o.vel, ring:2.5}); x = jawari(x, 0.8); return body(x, [[150, 1, 0.4], [600, 1.5, 0.2]]); },
-  santoor(f, d, o){ const x = new Float32Array(Math.floor((d + 1.6) * SR));
-    [-0.004, 0, 0.0035].forEach((dt, k) => { const s = string(f * (1 + dt), d, {t60:2.6, bright:0.9, pluck:0.06, damp:0.58, seed:(o.seed || 1) + k, vel:(o.vel ?? 1) * 0.7, ring:1.6}); for(let i = 0; i < s.length && i < x.length; i++) x[i] += s[i]; });
+  santoor(f, d, o){ const v = o.vel ?? 1, x = new Float32Array(Math.floor((d + 2.2) * SR));
+    [-0.004, 0, 0.0035].forEach((dt, k) => { const s = string(f * (1 + dt), d, {t60:3.2 * tp('santoor', 'ring'), bright:Math.min(0.98, (0.6 + 0.35 * v) * tp('santoor', 'bright')), pluck:0.06, damp:0.58, seed:(o.seed || 1) + k, vel:v * 0.7, ring:2.2}); for(let i = 0; i < s.length && i < x.length; i++) x[i] += s[i]; });
+    const th = noiseBurst(Math.floor(0.012 * SR), 0.003, (o.seed || 1) + 9); biquad(th, 'bp', 900, 1); for(let i = 0; i < th.length; i++) x[i] += th[i] * 0.06 * v * tp('santoor', 'click');   // soft hammer
     return body(x, [[500, 1.2, 0.25], [2200, 2, 0.2]]); },
   guitar(f, d, o){ const x = string(f, d, {t60:3, bright:0.45, pluck:0.2, damp:0.5, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1}); return body(x, [[110, 1, 0.6], [220, 1.5, 0.4], [480, 2, 0.2]]); },
   harp(f, d, o){ const x = string(f, d, {t60:3.4, bright:0.38, pluck:0.45, damp:0.48, seed:o.seed, vel:o.vel, ring:1.5}); return body(x, [[300, 1, 0.3]]); },
-  bansuri(f, d, o){ const len = Math.floor((d + 0.35) * SR), x = new Float32Array(len), g = gamaka(o), r = rng(o.seed || 3);
-    let ph = 0, br = 0, bf = 0; const att = 0.07, rel = 0.25;
-    const bq = {x1:0, x2:0, y1:0, y2:0};
-    for(let i = 0; i < len; i++){ const t = i / SR, st = g ? g(t) : 0, vib = t > 0.3 ? 0.006 * Math.sin(TAU * 5.1 * t) * Math.min(1, (t - 0.3) / 0.3) : 0;
-      const fr = f * Math.pow(2, st / 12) * (1 + vib); ph += TAU * fr / SR;
-      const env = t < att ? t / att : t < d ? 1 - 0.12 * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * 0.88;
-      const tone = Math.sin(ph) + 0.14 * Math.sin(2 * ph + 0.3) + 0.05 * Math.sin(3 * ph + 1.1);
+  bansuri(f, d, o){ const len = Math.floor((d + 0.4) * SR), x = new Float32Array(len), g = gamaka(o), r = rng(o.seed || 3), v = o.vel ?? 1;
+    const low = Math.max(0, Math.min(1, (523 - f) / 260)), W = wobble(len, o.seed || 3, 1.8, 0.035 * tp('bansuri', 'wobble')), vr = 4.6 + (r() * 0.9), vd = (0.004 + r() * 0.003) * tp('bansuri', 'vibrato');
+    let ph = 0, br = 0, bf = 0; const att = 0.05 + 0.05 * (1 - v), rel = 0.22;
+    for(let i = 0; i < len; i++){ const t = i / SR, st = g ? g(t) : 0;
+      const scoop = t < 0.07 ? -0.3 * tp('bansuri', 'scoop') * (1 - t / 0.07) * (1 - t / 0.07) : 0, droop = t > d ? -0.15 * Math.min(1, (t - d) / rel) : 0;   // breath settles into the note, sags as it ends
+      const vib = t > 0.35 ? vd * Math.sin(TAU * vr * t) * Math.min(1, (t - 0.35) / 0.35) : 0;
+      ph += TAU * f * Math.pow(2, (st + scoop + droop) / 12) * (1 + vib) / SR;
+      const env = (t < att ? t / att : t < d ? 1 - 0.1 * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * 0.9) * W[i];
+      const h2 = (0.08 + 0.12 * v * (1 - low)) * tp('bansuri', 'bright'), h3 = (0.03 + 0.05 * v) * tp('bansuri', 'bright');   // louder and higher = brighter
+      const tone = Math.sin(ph) + h2 * Math.sin(2 * ph + 0.3) + h3 * Math.sin(3 * ph + 1.1);
       const n = r() * 2 - 1; br += 0.25 * (n - br); bf += 0.06 * (br - bf);
-      const breath = (br - bf) * (0.10 + (t < 0.06 ? 0.5 * (1 - t / 0.06) : 0));
-      x[i] = (tone * 0.9 + breath) * env * (o.vel ?? 1) * 0.6; }
+      const breath = (br - bf) * ((0.07 + 0.09 * low + 0.04 * (1 - v)) * tp('bansuri', 'breath') * W[i] + (t < 0.07 ? 0.55 * (1 - t / 0.07) : 0));   // low notes are breathier
+      x[i] = (tone * 0.9 + breath) * env * v * 0.6; }
     return biquad(x, 'peak', f * 2, 1.2, 3); },
-  harmonium(f, d, o){ const len = Math.floor((d + 0.2) * SR), x = new Float32Array(len); const H = 14;
-    for(const det of [-0.0012, 0.0012]){ let ph = Math.random() * TAU; const fr = f * (1 + det);
-      for(let i = 0; i < len; i++){ ph += TAU * fr / SR; let v = 0; for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; v += Math.sin(n * ph) / Math.pow(n, 1.05) * (n === 3 || n === 5 ? 1.3 : 1); } x[i] += v * 0.12; } }
-    const att = 0.06, rel = 0.15;
-    for(let i = 0; i < len; i++){ const t = i / SR, env = (t < att ? t / att : t < d ? 1 : Math.max(0, 1 - (t - d) / rel)) * (1 + 0.04 * Math.sin(TAU * 0.4 * t)); x[i] *= env * (o.vel ?? 1); }
+  harmonium(f, d, o){ const len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = 14, v = o.vel ?? 1, seed = o.seed || 5;
+    const P = wobble(len, seed, 0.7, 0.06 * tp('harmonium', 'bellows'));   // the bellows: pressure rises and falls as the player pumps
+    for(const [det, mul, amp] of [[-0.0012 * tp('harmonium', 'chorus'), 1, 1], [0.0012 * tp('harmonium', 'chorus'), 1, 1], [0.0006, 0.5, 0.35 * tp('harmonium', 'bass')]]){ let ph = rng(seed + det * 1e4)() * TAU; const fr = f * mul * (1 + det);
+      for(let i = 0; i < len; i++){ ph += TAU * fr / SR; const t = i / SR, on = t < 0.05 ? 1.6 - 0.6 * t / 0.05 : 1; let vv = 0;   // reeds speak bright, then settle
+        for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, 1.05 / (on * tp('harmonium', 'bright'))) * (n === 3 || n === 5 ? 1.3 : 1); } x[i] += vv * 0.12 * amp; } }
+    const att = 0.05 + 0.04 * (1 - v), rel = 0.15;
+    for(let i = 0; i < len; i++){ const t = i / SR, env = (t < att ? t / att : t < d ? 1 : Math.max(0, 1 - (t - d) / rel)) * P[i]; x[i] *= env * v * 0.85; }
+    pluckClick(x, v * 0.4 * tp('harmonium', 'click'), seed + 11, 1500);   // key click
     return biquad(biquad(x, 'peak', 1400, 1, 4), 'lp', 5500); },
   organ(f, d, o){ const len = Math.floor((d + 0.15) * SR), x = new Float32Array(len), bars = [[0.5, 0.5], [1, 1], [2, 0.6], [3, 0.35], [4, 0.25], [6, 0.12]];
     for(const [m, a] of bars){ let ph = 0; for(let i = 0; i < len; i++){ ph += TAU * f * m / SR; x[i] += a * Math.sin(ph) * 0.25; } }
@@ -216,7 +238,7 @@ function stroke(name, o = {}){
 }
 function note(inst, f, dur, o = {}){
   const fn = INST[inst]; if(!fn) return new Float32Array(1);
-  const plain = !o.from && !o.kampita, key = plain ? inst + '|' + f.toFixed(2) + '|' + dur.toFixed(2) + '|' + (o.vel ?? 1).toFixed(2) + '|' + ((o.seed || 0) % 3) : null;
+  const plain = !o.from && !o.kampita, key = plain ? inst + '|' + f.toFixed(2) + '|' + dur.toFixed(2) + '|' + (o.vel ?? 1).toFixed(2) + '|' + ((o.seed || 0) % 3) + (TUNE[inst] ? JSON.stringify(TUNE[inst]) : '') : null;
   if(key && cache.has(key)) return cache.get(key);
   const x = fadeEnd(fn(f, dur, o)); if(key){ if(cache.size > 600) cache.clear(); cache.set(key, x); } return x;
 }
@@ -233,5 +255,5 @@ function sfx(id){
   for(const [sn, t] of sounds){ const o = Math.floor(t * SR); for(let i = 0; i < sn.length && o + i < x.length; i++) x[o + i] += sn[i]; }
   return x;
 }
-window.VG_SYNTH = {SR, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
+window.VG_SYNTH = {SR, TUNE, KNOBS:{veena:["bright", "ring", "buzz", "body", "click", "slide"], sitar:["bright", "ring", "buzz", "body", "click", "slide"], santoor:["bright", "ring", "click"], bansuri:["breath", "bright", "vibrato", "scoop", "wobble"], harmonium:["bright", "bellows", "chorus", "bass", "click"]}, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
 })();

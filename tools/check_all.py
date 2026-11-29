@@ -125,6 +125,13 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`an instrument that fails to load is swapped (${was} → ${t2.inst})`, t2.inst !== was && S.INSTRUMENTS[t2.inst].kind === 'synth' && fx2.length > 0]);
     let touched = 0, all = 0; for(const m of Object.keys(S.MOODS)) for(const seed of [1, 2]){ all++; if(S.compose({mood:m, seconds:60, seed}).healed.length) touched++; }
     out.rules.push([`healthy songs are left alone (${touched} of ${all} needed a fix)`, touched <= all * 0.1]); }
+  // more real sound: Indian moods use the recorded Swara sitar/bansuri/santoor/tanpura; Sound Lab knobs change the code-made sound
+  { let sw = 0, n = 0; for(const m of ['devotional', 'spiritual', 'meditation', 'carnatic', 'hindustani', 'aarti']){ const s = S.compose({mood:m, seconds:30, seed:1}); n++; if(s.tracks.some(t => /^r:sw_/.test(t.inst || ''))) sw++; }
+    out.rules.push([`Indian moods use the Swara recorded instruments (${sw} of ${n})`, sw >= n - 1]);
+    const Y = window.VG_SYNTH, a = Y.note('veena', 220, 1, {vel:0.8, seed:1}); Y.TUNE.veena = {bright:1.8, buzz:2}; const b = Y.note('veena', 220, 1, {vel:0.8, seed:1}); delete Y.TUNE.veena;
+    let d = 0; for(let i = 0; i < Math.min(a.length, b.length); i++) d += Math.abs(a[i] - b[i]); out.rules.push(['Sound Lab knobs change the instrument sound', d > 1]);
+    let bad = 0; for(const k of Object.keys(Y.KNOBS)) for(const f of [130, 262, 523]){ const x = Y.note(k, f, 0.8, {vel:0.9, seed:2}); let pk = 0; for(const v of x){ if(!isFinite(v)) bad++; pk = Math.max(pk, Math.abs(v)); } if(pk < 0.01 || pk > 8) bad++; }
+    out.rules.push([`upgraded code-made instruments make clean sound at low, middle and high notes (${bad} problems)`, bad === 0]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);
@@ -264,6 +271,10 @@ async def main():
             await pg.evaluate("VG_STUDIO.compose = window._c; player.playing && togglePlay()")
             check(st[0] == good and st[1] >= 1, f'a crash brings back the last good song and is logged ({st})')
             await pg.evaluate("healthSheet()"); await pg.wait_for_timeout(200); check(await pg.is_visible('#hCopy'), 'Health check screen opens')
+            await pg.evaluate("closeSheet(); labSheet()"); await pg.wait_for_timeout(200); check(await pg.is_visible('#labCopy'), 'Sound Lab screen opens')
+            await pg.click('[data-lk="1"]'); await pg.wait_for_timeout(300); r = await pg.evaluate("[!!JSON.parse(localStorage.getItem('vg_soundlab')||'{}').veena, !!VG_SYNTH.TUNE.veena, LAB.round]")
+            check(r == [True, True, 1], f'Sound Lab saves the chosen sound and moves to the next round ({r})')
+            await pg.evaluate("localStorage.removeItem('vg_soundlab'); labApply(); closeSheet()")
             await pg.evaluate("localStorage.removeItem('vg_problems'); closeSheet()")
             await pg.evaluate("BT={raga:'mohanam',insts:['s:sitar','s:santoor','s:tanpura'],rhythm:'teentaal',speed:'slow',feel:'calm',form:'classical',seconds:30}; buildSheet()"); await pg.wait_for_timeout(300)
             check(await pg.is_visible('#btMake'), 'Build my music screen opens')

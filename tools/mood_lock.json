@@ -15,8 +15,8 @@
   "master": "warm",
   "mstyle": null,
   "parts": {
-   "counter": "s:bansuri",
-   "drone": "s:tanpura",
+   "counter": "r:sw_bansuri",
+   "drone": "r:sw_tanpura",
    "melody": "s:harmonium"
   },
   "rhythm": "aarti",
@@ -146,7 +146,7 @@
   "mstyle": "calm",
   "parts": {
    "arp": "r:harp",
-   "drone": "s:tanpura",
+   "drone": "r:sw_tanpura",
    "melody": "r:flute",
    "pad": "r:violins"
   },
@@ -177,7 +177,7 @@
   "mstyle": null,
   "parts": {
    "counter": "r:violin",
-   "drone": "s:tanpura",
+   "drone": "r:sw_tanpura",
    "melody": "s:veena"
   },
   "rhythm": "adi",
@@ -317,7 +317,7 @@
   "parts": {
    "bass": "r:pizz",
    "counter": "r:violin",
-   "drone": "s:tanpura",
+   "drone": "r:sw_tanpura",
    "melody": "r:oboe"
   },
   "rhythm": "darbuka",
@@ -346,8 +346,8 @@
   "master": "warm",
   "mstyle": null,
   "parts": {
-   "counter": "s:bansuri",
-   "drone": "s:tanpura",
+   "counter": "r:sw_bansuri",
+   "drone": "r:sw_tanpura",
    "melody": "s:harmonium"
   },
   "rhythm": "keherwa",
@@ -377,9 +377,9 @@
   "master": "punchy",
   "mstyle": null,
   "parts": {
-   "arp": "s:santoor",
+   "arp": "r:sw_santoor",
    "bass": "s:guitar",
-   "melody": "s:bansuri"
+   "melody": "r:sw_bansuri"
   },
   "rhythm": "dhol",
   "rhythm2": "dholak",
@@ -406,9 +406,9 @@
   "master": "warm",
   "mstyle": null,
   "parts": {
-   "arp": "s:santoor",
+   "arp": "r:sw_santoor",
    "bass": "s:guitar",
-   "melody": "s:bansuri"
+   "melody": "r:sw_bansuri"
   },
   "rhythm": "dholak",
   "rhythm2": null,
@@ -465,9 +465,9 @@
   "master": "gentle",
   "mstyle": null,
   "parts": {
-   "counter": "s:bansuri",
-   "drone": "s:tanpura",
-   "melody": "s:sitar"
+   "counter": "r:sw_bansuri",
+   "drone": "r:sw_tanpura",
+   "melody": "r:sw_sitar"
   },
   "rhythm": "teentaal",
   "rhythm2": null,
@@ -555,8 +555,8 @@
   "master": "gentle",
   "mstyle": null,
   "parts": {
-   "drone": "s:tanpura",
-   "melody": "s:bansuri"
+   "drone": "r:sw_tanpura",
+   "melody": "r:sw_bansuri"
   },
   "rhythm": "tabla_soft",
   "rhythm2": null,
@@ -661,7 +661,7 @@
   "parts": {
    "arp": "s:guitar",
    "counter": "r:flute",
-   "melody": "s:sitar",
+   "melody": "r:sw_sitar",
    "pad": "r:violins"
   },
   "rhythm": "keherwa",
@@ -720,7 +720,7 @@
   "master": "gentle",
   "mstyle": null,
   "parts": {
-   "melody": "s:bansuri"
+   "melody": "r:sw_bansuri"
   },
   "rhythm": null,
   "rhythm2": null,
@@ -793,8 +793,8 @@
   "parts": {
    "arp": "r:harp",
    "counter": "r:choir",
-   "drone": "s:tanpura",
-   "melody": "s:bansuri",
+   "drone": "r:sw_tanpura",
+   "melody": "r:sw_bansuri",
    "pad": "r:warmpad"
   },
   "rhythm": null,
@@ -824,8 +824,8 @@
   "master": "gentle",
   "mstyle": null,
   "parts": {
-   "counter": "s:bansuri",
-   "drone": "s:tanpura",
+   "counter": "r:sw_bansuri",
+   "drone": "r:sw_tanpura",
    "melody": "r:voice",
    "pad": "r:cellos"
   },
@@ -856,7 +856,7 @@
   "mstyle": null,
   "parts": {
    "counter": "r:oboe",
-   "drone": "s:tanpura",
+   "drone": "r:sw_tanpura",
    "melody": "r:shehnai"
   },
   "rhythm": "thavil",
