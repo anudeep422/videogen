@@ -1179,8 +1179,8 @@ const MOODS = {
   jazz:{mstyle:'romantic', name:'🌃 Night jazz / lounge', scales:['kharaharapriya', 'blues', 'minor'], bpm:[84, 98], keys:['F', 'C', 'D'],
     parts:{melody:'r:tsax', pad:'r:grand', bass:'r:basses'}, rhythm:'pop', verb:0.3},
   custom:{name:'🎛️ My own choice', scales:['mohanam'], bpm:[70, 80], keys:['C#'], indian:true, parts:{}, verb:0.4},
-  orchestra:{alts:{melody:['r:flute', 'r:oboe', 'r:clarinet', 'r:violin', 'r:horn'], arp:['r:harp', 'r:celesta', 'r:glock']}, mstyle:'romantic', name:'🎻 Orchestra', scales:['major', 'minor'], bpm:[84, 96], keys:['D', 'G', 'C'],
-    parts:{melody:'r:flute', counter:'r:oboe', pad:'r:violins', bass:'r:basses', arp:'r:harp'}, rhythm:'march', verb:0.45},
+  orchestra:{alts:{melody:['r:sw_bansuri', 'r:flute', 'r:oboe', 'r:violin', 'r:horn'], counter:['r:sw_sitar', 'r:oboe', 'r:violin'], arp:['r:harp', 'r:sw_santoor', 'r:celesta'], pad:['r:violins', 'r:violas', 'r:cellos']}, mstyle:'romantic', name:'🎻 Hybrid Indian + Symphony Orchestra', indian:true, scales:['mohanam', 'kalyani', 'hamsadhwani', 'major', 'minor', 'shivaranjani'], bpm:[78, 94], keys:['D', 'G', 'C'],
+    parts:{melody:'r:sw_bansuri', counter:'r:sw_sitar', pad:'r:violins', bass:'r:cellos', arp:'r:harp', drone:'r:sw_tanpura'}, rhythm:'tabla_soft', verb:0.48},
 };
 const ROLE_NAME = {bowls:'Singing bowls', hum:'Rubbed bowl (hum)', sparkle:'Chimes', melody:'Melody', counter:'Second melody', pad:'Chords', bass:'Bass', arp:'Arpeggio', drone:'Drone'};
 const ROLE_VOL = {bowls:0.6, hum:0.45, sparkle:0.32, melody:0.78, counter:0.62, pad:0.55, bass:0.7, arp:0.56, drone:0.45};
