@@ -167,6 +167,13 @@ async function load(base = './samples/'){
       range:v.range || [Math.min(...all), Math.max(...all)], gain:GAIN[id] ?? 0.6, release:RELEASE[id] ?? (v.sustain ? 0.3 : 0.6)};
   }
   for(const [id, v] of Object.entries(SYN)) INSTRUMENTS['s:' + id] = {label:v.label, group:v.g || 'Indian & synth', kind:'synth', id, range:v.range, sustain:!!v.sustain, gain:SYNGAIN[id] ?? 0.6};
+  // Use the included sampled flute for the Bansuri voice instead of the pure-oscillator model.
+  // It retains the existing s:bansuri track ID, so saved songs and the UI remain compatible.
+  const flute = manifest.instruments.flute;
+  if(flute && flute.layers){
+    const notes = [].concat(...Object.values(flute.layers));
+    INSTRUMENTS['s:bansuri'] = {label:'Bansuri (sampled flute)', group:'Indian · sampled wind', kind:'real', id:'flute', layers:flute.layers, short:flute.short || [], nlay:Object.keys(flute.layers).length, sustain:flute.sustain !== false, range:[Math.min(...notes), Math.max(...notes)], gain:0.62, release:0.3};
+  }
   return manifest;
 }
 // self-healing loading: try a sound up to 3 times (the network may blink); if it still fails, remember it so the song can swap instruments
