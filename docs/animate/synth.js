@@ -130,11 +130,10 @@ const PARAMS = {
 const pv = (inst, key) => { const t = TUNE[inst]; return t && t[key] != null ? t[key] : PARAMS[inst][key].v; };
 // ---------------------------------------------------------------- small real-life details (no recordings)
 // the tiny noises and wobbles that make an instrument sound played by a person, not a machine
-function pluckClick(x, vel, seed, f = 3200){ const n = Math.floor(0.006 * SR), b = noiseBurst(n, 0.0015, seed); biquad(b, 'hp', f); for(let i = 0; i < n && i < x.length; i++) x[i] += b[i] * 0.09 * vel; return x; }
-function fingerSlide(x, g, seed, amt = 0.004){   // keep meend tactile without an audible broadband rubbing layer
-  if(!g || amt <= 0) return x; const r = rng(seed + 17), n = new Float32Array(x.length); let prev = g(0), lp = 0;
-  for(let i = 0; i < x.length; i++){ const st = g(i / SR), sp = Math.abs(st - prev) * SR; prev = st; lp += 0.006 * (Math.min(18, sp) - lp); n[i] = (r() * 2 - 1) * lp; }
-  biquad(n, 'bp', 1700, 0.55); for(let i = 0; i < x.length; i++) x[i] += n[i] * amt; return x; }
+function pluckClick(x, vel, seed, f = 3200){ return x; // clean profile: no artificial key/pluck hiss or click layer
+  }
+function fingerSlide(x, g, seed, amt = 0){ return x; // clean profile: pitch glide stays tonal; no rubbing-noise layer
+  }
 function wobble(len, seed, rate = 1.5, depth = 0.04){   // slow random change (breath pressure, bellows), 1 ± depth
   const r = rng(seed + 29), out = new Float32Array(len); let a = 0, b = 0, t = 0; const step = Math.max(1, Math.floor(SR / (rate * 8)));
   for(let i = 0; i < len; i++){ if(i % step === 0){ a = b; b = r() * 2 - 1; t = 0; } t += 1 / step; const s2 = t * t * (3 - 2 * t); out[i] = 1 + depth * (a + (b - a) * s2); } return out; }
@@ -152,27 +151,24 @@ const INST = {
   tanpura(f, d, o){ let x = string(f, d, {t60:6, bright:0.5, pluck:0.25, damp:0.5, seed:o.seed, vel:o.vel, ring:2.5}); x = jawari(x, 0.8); return body(x, [[150, 1, 0.4], [600, 1.5, 0.2]]); },
   santoor(f, d, o){ const v = o.vel ?? 1, x = new Float32Array(Math.floor((d + 2.2) * SR));
     [-0.004, 0, 0.0035].forEach((dt, k) => { const s = string(f * (1 + dt), d, {t60:3.2 * tp('santoor', 'ring'), bright:Math.min(0.98, (0.6 + 0.35 * v) * tp('santoor', 'bright')), pluck:0.06, damp:0.58, seed:(o.seed || 1) + k, vel:v * 0.7, ring:2.2}); for(let i = 0; i < s.length && i < x.length; i++) x[i] += s[i]; });
-    const th = noiseBurst(Math.floor(0.012 * SR), 0.003, (o.seed || 1) + 9); biquad(th, 'bp', 900, 1); for(let i = 0; i < th.length; i++) x[i] += th[i] * 0.06 * v * tp('santoor', 'click');   // soft hammer
+    // Clean profile: omit the synthetic broadband hammer transient.
     return body(x, [[500, 1.2, 0.25], [2200, 2, 0.2]]); },
   guitar(f, d, o){ const x = string(f, d, {t60:3, bright:0.45, pluck:0.2, damp:0.5, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1}); return body(x, [[110, 1, 0.6], [220, 1.5, 0.4], [480, 2, 0.2]]); },
   harp(f, d, o){ const x = string(f, d, {t60:3.4, bright:0.38, pluck:0.45, damp:0.48, seed:o.seed, vel:o.vel, ring:1.5}); return body(x, [[300, 1, 0.3]]); },
   bansuri(f, d, o){ const P = k => pv('bansuri', k), len = Math.floor((d + 0.4) * SR), x = new Float32Array(len), g = gamaka(o), r = rng(o.seed || 3), v = o.vel ?? 1;
     const low = Math.max(0, Math.min(1, (523 - f) / 260)), W = wobble(len, o.seed || 3, P('wobRate'), P('wobDepth')), vr = P('vibRate') + r() * P('vibRateVar'), vd = P('vibDepth') + r() * P('vibDepthVar');
-    let ph = 0, br = 0, bf = 0; const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), sT = P('scoopT'), cT = P('chiffT'), vD = P('vibDelay');
-    const h2 = (P('h2') + P('h2Vel') * v * (1 - low)), h3 = (P('h3') + P('h3Vel') * v), h4 = P('h4'), brA = (P('breath') + P('breathLow') * low + P('breathSoft') * (1 - v)) * 0.22;
+    let ph = 0; const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), sT = P('scoopT'), vD = P('vibDelay');
+    const h2 = (P('h2') + P('h2Vel') * v * (1 - low)), h3 = (P('h3') + P('h3Vel') * v), h4 = P('h4');
     for(let i = 0; i < len; i++){ const t = i / SR, st = g ? g(t) : 0;
       const scoop = t < sT ? -P('scoop') * (1 - t / sT) * (1 - t / sT) : 0, droop = t > d ? -P('droop') * Math.min(1, (t - d) / rel) : 0;   // breath settles into the note, sags as it ends
       const vib = t > vD ? vd * Math.sin(TAU * vr * t) * Math.min(1, (t - vD) / 0.35) : 0;
       ph += TAU * f * Math.pow(2, (st + scoop + droop) / 12) * (1 + vib) / SR;
       const env = (t < att ? t / att : t < d ? 1 - P('decay') * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * (1 - P('decay'))) * W[i];
       const tone = Math.sin(ph) + h2 * Math.sin(2 * ph + 0.3) + h3 * Math.sin(3 * ph + 1.1) + (h4 ? h4 * Math.sin(4 * ph + 0.7) : 0);
-      const n = r() * 2 - 1; br += 0.25 * (n - br); bf += 0.06 * (br - bf);
-      const chiff = t < cT ? P('chiff') * 0.18 * (1 - t / cT) : 0;
-      const breath = (br - bf) * (brA * W[i] + chiff);   // restrained breath texture; avoid constant broadband hiss
-      x[i] = (tone * 0.9 + breath) * env * v * 0.6 * P('level'); }
+      x[i] = tone * env * v * 0.6 * P('level'); // clean flute tone; no breath-noise or chiff layer }
     return biquad(x, 'peak', f * 2, P('formantQ'), P('formant')); },
   harmonium(f, d, o){ const P = k => pv('harmonium', k), len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = Math.round(P('reeds')), v = o.vel ?? 1, seed = o.seed || 5;
-    const Pw = wobble(len, seed, P('bellRate'), P('bellDepth')), oT = P('onsetT'), oN = P('onset'), ro = P('rolloff'), odd = P('odd');   // the bellows: pressure rises and falls as the player pumps
+    const Pw = wobble(len, seed, P('bellRate'), P('bellDepth') * 0.35), oT = P('onsetT'), oN = P('onset'), ro = P('rolloff'), odd = P('odd');   // the bellows: pressure rises and falls as the player pumps
     for(const [det, mul, amp] of [[-P('detune'), 1, 1], [P('detune'), 1, 1], [P('bassDet'), 0.5, P('bass')]]){ if(!amp) continue; let ph = rng(seed + det * 1e4)() * TAU; const fr = f * mul * (1 + det);
       for(let i = 0; i < len; i++){ ph += TAU * fr / SR; const t = i / SR, on = t < oT ? oN - (oN - 1) * t / oT : 1; let vv = 0;   // reeds speak bright, then settle
         for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, ro / on) * (n === 3 || n === 5 ? odd : 1); } x[i] += vv * 0.12 * amp; } }
