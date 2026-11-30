@@ -929,17 +929,17 @@ function barsSheet(){
 
 // ------------------------------------------------------------ one-tap song
 const OT = (() => { try{ return JSON.parse(localStorage.getItem('vg_studio_onetap') || 'null') || {}; }catch(e){ return {}; } })();
-OT.mood = OT.mood || 'spiritual'; OT.seconds = OT.seconds || 60; OT.key = OT.key || ''; OT.seed = OT.seed || 1;
+OT.mood = OT.mood || 'orchestra'; OT.seconds = OT.seconds || 60; OT.key = OT.key || ''; OT.seed = OT.seed || 1;
 function instOptions(sel){ const groups = {}; for(const [id, I] of Object.entries(S.INSTRUMENTS)) (groups[I.group] = groups[I.group] || []).push([id, I]);
   return Object.entries(groups).map(([g, l]) => `<optgroup label="${g}">${l.map(([id, I]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(I.label)}</option>`).join('')}</optgroup>`).join(''); }
-const TOP_MOODS = ['spiritual', 'devotional', 'meditation', 'motivational', 'happy', 'sad', 'cinematic', 'kids', 'festival'];   // most used, shown first
+const TOP_MOODS = ['orchestra', 'spiritual', 'devotional', 'meditation', 'motivational', 'happy', 'sad', 'cinematic', 'kids', 'festival'];   // most used, shown first
 const OT_ROLES = [['melody', 'Melody'], ['counter', 'Second melody'], ['pad', 'Chords / pad'], ['bass', 'Bass'], ['arp', 'Arpeggio / strum'], ['drone', 'Drone'], ['bowls', 'Singing bowls'], ['sparkle', 'Bells / chimes']];
 // show which instrument the chosen mood would use for each part
 function otMoodDefaults(){ const M = S.MOODS[OT.mood] || {}, P = M.parts || {};
   for(const [r] of OT_ROLES){ const el = $('ot_p_' + r); if(el) el.options[0].textContent = 'Mood: ' + (P[r] && S.INSTRUMENTS[P[r]] ? S.INSTRUMENTS[P[r]].label : 'none'); }
   const rh = $('ot_rhy'); if(rh) rh.options[0].textContent = 'Mood: ' + (M.rhythm && S.RHYTHMS[M.rhythm] ? S.RHYTHMS[M.rhythm].name : 'no drums'); }
 function oneTapSheet(){
-  sheet('✨ Make a full song', `<p class="hint" style="margin-top:0">Choose a mood and the length of your video. The song gets an intro, verse, chorus and ending, with real instruments. No AI — music rules and dice.</p>
+  sheet('✨ Make a full song', `<p class="hint" style="margin-top:0">Choose a style and length. Hybrid Orchestra blends Indian lead instruments (bansuri, sitar, tanpura, tabla) with symphonic strings, harp and cello. Use this automatic composer, or open Build my own to choose every instrument.</p>
     <button id="otBuild" style="width:100%;padding:11px;margin:2px 0 8px;font-weight:700;border-color:var(--acc)">🎼 Or build my own: choose raga + instruments</button>
     <h4>1 · What is the video for?</h4><div class="opts" id="otMood">${TOP_MOODS.filter(k => S.MOODS[k]).map(k => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${esc(S.MOODS[k].name)}</button>`).join('')}
       <details style="width:100%"${TOP_MOODS.includes(OT.mood) ? '' : ' open'}><summary class="hint" style="cursor:pointer;margin:6px 0">More styles ▾</summary><div class="opts">${Object.entries(S.MOODS).filter(([k]) => !TOP_MOODS.includes(k)).map(([k, m]) => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div></details></div>
