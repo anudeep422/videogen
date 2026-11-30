@@ -582,6 +582,7 @@ function tasteSheet(){
   const t = loadTaste(), sm = S.tasteSummary(t), n = t ? t.likes + t.dislikes : 0;
   sheet('🧠 What the app learned', `<p class="hint" style="margin-top:0">Every 👍 / 👎 teaches the app. It also notices when you skip a tune quickly, listen to the end, or save it. It only changes choices that suit the mood, so moods still sound like their names. Everything stays on this phone.</p>
     <p><b>${n}</b> ratings so far${n < 10 ? ' — after about 20 the music will feel more like yours' : ''}.</p>
+    <p class="hint">Adaptive learning samples: <b>${tasteV2().n}</b> explicit ratings. It learns favourite scales and mood-compatible lead/support instruments; it waits for at least 2 ratings of a choice before preferring it.</p>
     <h4>👍 You like</h4><div>${sm.likes.length ? sm.likes.map(x => `<div style="padding:3px 0">${esc(x)}</div>`).join('') : '<span class="hint">Not enough ratings yet</span>'}</div>
     <h4>👎 Less of</h4><div>${sm.dislikes.length ? sm.dislikes.map(x => `<div style="padding:3px 0">${esc(x)}</div>`).join('') : '<span class="hint">Nothing yet</span>'}</div>
     ${t && t.mel && t.mel.like && t.mel.like.n >= 2 ? `<p class="hint">🎵 The music judge also prefers tunes shaped like the ones you liked (${t.mel.like.v.step < 2.2 ? 'smooth, small steps' : 'livelier steps'}, ${t.mel.like.v.busy < 1 ? 'calm' : 'busy'}).</p>` : ''}
