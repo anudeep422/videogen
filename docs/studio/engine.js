@@ -1085,7 +1085,7 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
 const PHRASES = {
   mohanam:['G P D P G', 'P D S\' D P G', 'G R S, D, S', 'S R G P, G R', 'D, S G P D P', 'G P D S\' R\' S\' D P', 'P G R S R G P', 'S\' D P G R S'],
   hamsadhwani:['G P N P G R', 'R G P N S\' N P', 'S R G P, N, S', 'P N S\' R\' S\' N P', 'G R S N, P, N, S', 'R G P G R S', 'N, S R G P N P', 'S\' N P G R S'],
-  hindolam:['G M D N D M G', 'M D N S\' N D M', 'G S, N, D, M, G', 'D N S\' N D M G', 'M G S G M D', 'N, S G M D N D', 'S\' N D M G S', 'G M D M G S']
+  hindolam:['G M D N D M G', 'M D N S\' N D M', 'G S, N, D, M, G', 'D N S\' N D M G', 'M G S G M D', 'N, S G M D N D', 'S\' N D M G S', 'G M D M G S'],
   kalyani:['G M P D N D P', 'M D N S\' N D P', 'G R S, N, D, S', 'P M G M D P', 'N, R G M P D N', 'S\' N D P M G M R S', 'G M D N S\' D P M G', 'R G M P D P M G R'],
   mayamalavagowla:['S R G M P D N S\'', 'S\' N D P M G R S', 'G M P D P M G', 'R G M G R S', 'D N S\' N D P', 'M G R S N, S'],
   kharaharapriya:['S R G M P D N S\'', 'S\' N D P M G R S', 'R G M P M G R', 'P D N D P M', 'G R S N, S', 'M P D N D P'],
