@@ -604,6 +604,10 @@ class Player {
     if(fromSec >= end - 0.05) fromSec = 0;
     const k0 = Math.floor(fromSec / C), first = await get(k0);
     if(gen !== this.gen) return;
+    // Mobile browsers can suspend the AudioContext while the first song chunk is rendered.
+    // Resume it after the async render and before scheduling any audible buffer source.
+    if(ctx.state === 'suspended') await ctx.resume();
+    if(ctx.state !== 'running') throw new Error('Audio playback is blocked by the browser. Tap Play again to enable sound.');
     if(carry && this.playing) fromSec = Math.min(end - 0.05, this.position());   // remix while playing: carry on from where we are now
     this.stop(); this.gen = gen; this.ensure(song); this.song = song; this.ev = []; this.playing = true; this.ls = 0; this.le = end;
     const out = ctx.createGain(), t0 = ctx.currentTime + 0.06, lvl = 1.25; out.gain.value = lvl; out.connect(ctx.destination); if(this.G.meter) out.connect(this.G.meter);
