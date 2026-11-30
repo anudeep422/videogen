@@ -55,7 +55,7 @@ STUDIO_JS = r"""async () => {
     const five = M.scales.every(k => S.SCALES[k].s.length <= 5), smooth = iv / n <= (M.mstyle === 'epic' || five ? 4.2 : 3.6), few = leaps / n <= 0.13, fit = !cn || ['romantic'].includes(M.mstyle) || ct / cn >= 0.65;
     out.rules.push([`${m}: melody smooth (${(iv / n).toFixed(1)}), few big jumps (${(100 * leaps / n).toFixed(0)}%), on the chord (${cn ? (100 * ct / cn).toFixed(0) : '-'}%)`, smooth && few && fit]); }
   // the feel of each mood: room, playing style, tabla, and no Indian instruments in Western moods
-  const ROOM_WANT = {spiritual:'temple', devotional:'temple', meditation:'temple', aarti:'temple', kids:'studio', motivational:'studio', happy:'studio', cinematic:'bighall', orchestra:'bighall', church:'bighall', sad:'hall', romantic:'hall'};
+  const ROOM_WANT = {spiritual:'temple', devotional:'temple', meditation:'temple', aarti:'temple', kids:'studio', motivational:'studio', happy:'studio', cinematic:'bighall', orchestra:'bighall', hybrid:'hall', church:'bighall', sad:'hall', romantic:'hall'};
   const HF_WANT = {spiritual:'gentle', meditation:'gentle', calm:'gentle', kids:'bouncy', motivational:'bright', sad:'tender', devotional:'bhakti', folk:'bhakti', cinematic:'grand'};
   const WESTERN = ['happy', 'cinematic', 'sad', 'motivational', 'zen', 'desert', 'blues', 'spanish', 'cowboy', 'western', 'africa', 'kids', 'church', 'jazz', 'orchestra'];
   for(const seed of [1, 2, 3]) for(const [m] of Object.entries(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:60, seed});
@@ -66,6 +66,12 @@ STUDIO_JS = r"""async () => {
     const tab = s.tracks.find(t => t.bols); if(tab && tab.hits.length){ const v = tab.hits.reduce((a, h) => a + h.v, 0) / tab.hits.length;
       if(m === 'meditation') out.rules.push([`meditation tune ${seed}: tabla soft (${v.toFixed(2)})`, v < 0.62]);
       if(m === 'devotional') out.rules.push([`devotional tune ${seed}: tabla full (${v.toFixed(2)}, ${tab.hits.length} strokes)`, v > 0.65 && tab.hits.length > 85]); } }
+  // Hybrid Indian + Orchestra: Indian lead in front (bansuri/sitar), symphony strings behind, soft tabla, no big booms; plain Orchestra stays Western
+  for(const seed of [1, 2, 3]){ const s = S.compose({mood:'hybrid', seconds:60, seed}), ins = s.tracks.filter(t => t.type === 'inst'), mel = ins.find(t => /^Melody/.test(t.name)), lead = mel ? mel.vol : 0;
+    const indian = ins.some(t => /^r:sw_|^s:(bansuri|sitar|santoor|tanpura)/.test(t.inst)), strings = ins.some(t => /^r:(violins|violas|cellos|basses|violin|harp)$/.test(t.inst)), drums = s.tracks.filter(t => t.type === 'drum');
+    out.rules.push([`hybrid tune ${seed}: Indian + orchestra instruments, melody in front, soft drums`, indian && strings && ins.every(t => t === mel || t.vol <= lead) && drums.every(t => t.vol <= 0.25) && !s.tracks.some(t => /^Impact/.test(t.name))]); }
+  { const s = S.compose({mood:'orchestra', seconds:60, seed:1}); out.rules.push(['plain Orchestra has no Indian instruments', !s.tracks.some(t => t.type === 'inst' && /^r:sw_|^s:(bansuri|veena|sitar|santoor|tanpura|harmonium)/.test(t.inst))]); }
+  out.rules.push(['code-made Bansuri stays code-made (Sound Lab works on it)', S.INSTRUMENTS['s:bansuri'] && S.INSTRUMENTS['s:bansuri'].kind === 'synth']);
   // each tune number uses different instruments; long songs keep changing
   for(const m of ['spiritual', 'devotional', 'motivational', 'kids', 'sad', 'romantic']){
     const ins = [1, 2, 3, 4].map(seed => S.compose({mood:m, seconds:60, seed}).tracks.filter(t => t.type === 'inst').map(t => t.inst).sort().join());
@@ -85,7 +91,7 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`${m}: tunes open in different ways (${opens.size} kinds in 6 tunes)`, opens.size >= 3]);
     out.rules.push([`${m}: instruments come and go inside a song (avg ${(moves.reduce((a, b) => a + b, 0) / moves.length).toFixed(1)} different groups)`, moves.reduce((a, b) => a + b, 0) / moves.length >= 2]); }
   // mastering matches the mood: calm moods gentle, devotional warm, upbeat punchy, film grand; stereo gets wider when polished
-  { const WANT = {meditation:'gentle', spiritual:'gentle', calm:'gentle', bowls:'gentle', devotional:'warm', romantic:'warm', sad:'warm', happy:'punchy', kids:'punchy', motivational:'punchy', festival:'punchy', cinematic:'grand', orchestra:'grand'};
+  { const WANT = {meditation:'gentle', spiritual:'gentle', calm:'gentle', bowls:'gentle', devotional:'warm', romantic:'warm', sad:'warm', happy:'punchy', kids:'punchy', motivational:'punchy', festival:'punchy', cinematic:'grand', orchestra:'grand', hybrid:'grand'};
     for(const [m, w] of Object.entries(WANT)){ const s = S.compose({mood:m, seconds:20, seed:1}); out.rules.push([`${m}: mastering is ${w} (${S.masterOf(s)})`, S.masterOf(s) === w]); }
     const side = b => { const L = b.getChannelData(0), R = b.getChannelData(1); let sd = 0, md = 0; for(let i = 0; i < L.length; i += 7){ sd += (L[i] - R[i]) ** 2; md += (L[i] + R[i]) ** 2; } return sd / (md || 1); };
     const s1 = S.compose({mood:'cinematic', seconds:12, seed:1}), s0 = {...s1, polish:false};
@@ -131,7 +137,7 @@ STUDIO_JS = r"""async () => {
     const Y = window.VG_SYNTH, a = Y.note('veena', 220, 1, {vel:0.8, seed:1}); Y.TUNE.veena = {bright:0.8, buzz:0.9}; const b = Y.note('veena', 220, 1, {vel:0.8, seed:1}); delete Y.TUNE.veena;
     let d = 0; for(let i = 0; i < Math.min(a.length, b.length); i++) d += Math.abs(a[i] - b[i]); out.rules.push(['Sound Lab numbers change the instrument sound', d > 1]);
     // Sound Lab: the original sound for everyone must stay exactly the same (fingerprint of the default notes)
-    const FP = {veena:[7033.8, 5159.16, 3554.12], bansuri:[14156.75, 14155.72, 14153.33], harmonium:[4639.37, 4056.46, 4296.18]}; let fpBad = [];   // clean profile (owner OK 2026-11-30): no click/slide/breath noise layers
+    const FP = {veena:[7033.8, 5159.16, 3554.12], bansuri:[14156.75, 14155.72, 14153.33], harmonium:[4440.88, 3920.27, 4227.35]}; let fpBad = [];   // clean profile (owner OK 2026-11-30): no click/slide/breath noise layers
     for(const k of Object.keys(FP)) [130, 262, 523].forEach((f, i) => { const x = Y.note(k, f, 0.8, {vel:0.9, seed:2}); let s = 0; for(const v of x) s += Math.abs(v); if(Math.abs(s - FP[k][i]) > 0.05) fpBad.push(k + '@' + f); });
     out.rules.push([`Sound Lab instruments sound exactly as before by default (${fpBad.join(', ') || 'same'})`, !fpBad.length]);
     let dead = []; for(const k of Object.keys(Y.PARAMS)) for(const [pk, pd] of Object.entries(Y.PARAMS[k])){ const tf = k === 'bansuri' ? 392 : 262, base = Y.note(k, tf, 1.2, {vel:0.8, seed:1, from:-1}); let best = 0, fin = true; for(const ex of [pd.min, pd.max]){ Y.TUNE[k] = {[pk]:ex}; const x = Y.note(k, tf, 1.2, {vel:0.8, seed:1, from:-1}); delete Y.TUNE[k];

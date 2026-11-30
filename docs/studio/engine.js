@@ -167,14 +167,6 @@ async function load(base = './samples/'){
       range:v.range || [Math.min(...all), Math.max(...all)], gain:GAIN[id] ?? 0.6, release:RELEASE[id] ?? (v.sustain ? 0.3 : 0.6)};
   }
   for(const [id, v] of Object.entries(SYN)) INSTRUMENTS['s:' + id] = {label:v.label, group:v.g || 'Indian & synth', kind:'synth', id, range:v.range, sustain:!!v.sustain, gain:SYNGAIN[id] ?? 0.6};
-  // Pan flute has a softer, airier recorded tone than the generic orchestral flute.
-  // Keep the existing s:bansuri ID so saved songs and the UI remain compatible.
-  const bansuriSample = manifest.instruments.panflute || manifest.instruments.flute;
-  const bansuriSampleId = manifest.instruments.panflute ? 'panflute' : 'flute';
-  if(bansuriSample && bansuriSample.layers){
-    const notes = [].concat(...Object.values(bansuriSample.layers));
-    INSTRUMENTS['s:bansuri'] = {label:'Bansuri (airy sampled flute)', group:'Indian · sampled wind', kind:'real', id:bansuriSampleId, layers:bansuriSample.layers, short:bansuriSample.short || [], nlay:Object.keys(bansuriSample.layers).length, sustain:bansuriSample.sustain !== false, range:[Math.min(...notes), Math.max(...notes)], gain:0.56, release:0.38};
-  }
   return manifest;
 }
 // self-healing loading: try a sound up to 3 times (the network may blink); if it still fails, remember it so the song can swap instruments
@@ -349,7 +341,7 @@ const HF_MOOD = {spiritual:'gentle', calm:'gentle', meditation:'gentle', zen:'ge
   sad:'tender', romantic:'tender', spanish:'tender', desert:'tender',
   devotional:'bhakti', aarti:'bhakti', folk:'bhakti', festival:'bhakti', wedding:'bhakti',
   carnatic:'classical', hindustani:'classical', solo:'classical', custom:'classical',
-  cinematic:'grand', orchestra:'grand', jazz:'groove', blues:'groove'};
+  cinematic:'grand', orchestra:'grand', hybrid:'grand', jazz:'groove', blues:'groove'};
 const VIB_OK = new Set(['fiddle', 'cello1', 'viola1', 'altosax', 'sopsax', 'ehorn', 'recorder', 'shakuhachi', 'whistle', 'piccolo', 'mutetpt', 'sw_bansuri', 'violin', 'violins', 'violas', 'cellos', 'flute', 'oboe', 'clarinet', 'horn', 'trumpet', 'trombone', 'tsax', 'voice', 'choir', 'harmonica', 'ocarina', 'panflute', 'shehnai', 'bansuri', 'accordion']);
 function events(song){
   const ev = [], k = spb(song), TB = totalBeats(song), feel = song.feel ?? 0.6, bpb = beatsPerBar(song);
@@ -457,7 +449,7 @@ const ROOMS = {
 const ROOM_MOOD = {spiritual:'temple', devotional:'temple', aarti:'temple', vedic:'temple', bowls:'temple', meditation:'temple', hindustani:'temple', carnatic:'temple', solo:'temple', custom:'temple',
   calm:'hall', zen:'hall', sad:'hall', romantic:'hall', spanish:'hall', desert:'hall', western:'hall',
   kids:'studio', motivational:'studio', happy:'studio', jazz:'studio', blues:'studio', cowboy:'studio', africa:'studio', folk:'studio', festival:'studio', wedding:'studio',
-  cinematic:'bighall', orchestra:'bighall', church:'bighall'};
+  cinematic:'bighall', orchestra:'bighall', church:'bighall', hybrid:'hall'};
 const roomOf = song => ROOMS[song.room] ? song.room : ROOM_MOOD[song.mood] || song.autoRoom || 'classic';
 const irCache = {};
 function impulse(ctx, room = 'classic'){
@@ -486,7 +478,7 @@ const MASTER = {
 };
 const MASTER_MOOD = {spiritual:'gentle', meditation:'gentle', calm:'gentle', bowls:'gentle', solo:'gentle', vedic:'gentle', zen:'gentle', carnatic:'gentle', hindustani:'gentle', church:'gentle',
   devotional:'warm', aarti:'warm', romantic:'warm', sad:'warm', folk:'warm', desert:'warm', spanish:'warm', cowboy:'warm', western:'warm', blues:'warm', jazz:'warm', custom:'gentle',
-  happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand'};
+  happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand', hybrid:'grand'};
 const masterOf = song => MASTER[song.mastering] ? song.mastering : MASTER_MOOD[song.mood] || song.autoMaster || 'warm';
 function graph(ctx, song){
   const master = ctx.createGain(); master.gain.value = song.master ?? 0.9;
@@ -618,7 +610,7 @@ class Player {
     if(ctx.state !== 'running') throw new Error('Audio playback is blocked by the browser. Tap Play again to enable sound.');
     if(carry && this.playing) fromSec = Math.min(end - 0.05, this.position());   // remix while playing: carry on from where we are now
     this.stop(); this.gen = gen; this.ensure(song); this.song = song; this.ev = []; this.playing = true; this.ls = 0; this.le = end;
-    const out = ctx.createGain(), t0 = ctx.currentTime + 0.06, lvl = song.mood === 'orchestra' ? 0.92 : 1.25; out.gain.value = lvl; out.connect(ctx.destination); if(this.G.meter) out.connect(this.G.meter);
+    const out = ctx.createGain(), t0 = ctx.currentTime + 0.06, lvl = song.mood === 'hybrid' ? 0.92 : 1.25; out.gain.value = lvl; out.connect(ctx.destination); if(this.G.meter) out.connect(this.G.meter);
     this.srcs.add({stop:() => out.disconnect()});
     if(exact){ const fo = Math.min(1.8, end / 10), te = t0 + end - fromSec; out.gain.setValueAtTime(lvl, Math.max(t0, te - fo)); out.gain.linearRampToValueAtTime(0.0001, te); }
     this.segs = [{ctx0:t0, song0:fromSec, song1:end}]; this.next = end;
@@ -693,7 +685,7 @@ async function renderPieces(song, onProgress, cache){
   }
   let pk = 0, last = n - 1; for(let i = 0; i < n; i++){ const a = Math.max(Math.abs(L[i]), Math.abs(Rr[i])); if(a > pk) pk = a; }
   if(!exact){ const thr = pk * 0.001; while(last > end * SR && Math.abs(L[last]) < thr && Math.abs(Rr[last]) < thr) last--; }
-  const len = exact ? n : Math.min(n, last + Math.floor(0.2 * SR)), g = (song.mood === 'orchestra' ? 0.70 : 0.89) / (pk || 1), fo = Math.floor((exact ? Math.min(1.8, song.seconds / 10) : 0.15) * SR);
+  const len = exact ? n : Math.min(n, last + Math.floor(0.2 * SR)), g = (song.mood === 'hybrid' ? 0.70 : 0.89) / (pk || 1), fo = Math.floor((exact ? Math.min(1.8, song.seconds / 10) : 0.15) * SR);
   const res = new AudioBuffer({length:len, numberOfChannels:2, sampleRate:SR});
   for(const [src, c] of [[L, 0], [Rr, 1]]){ const d = src.subarray(0, len); for(let i = 0; i < len; i++) d[i] *= g * (i > len - fo ? (len - i) / fo : 1); res.copyToChannel(d, c); }
   onProgress && onProgress(1); return res;
@@ -1179,7 +1171,9 @@ const MOODS = {
   jazz:{mstyle:'romantic', name:'🌃 Night jazz / lounge', scales:['kharaharapriya', 'blues', 'minor'], bpm:[84, 98], keys:['F', 'C', 'D'],
     parts:{melody:'r:tsax', pad:'r:grand', bass:'r:basses'}, rhythm:'pop', verb:0.3},
   custom:{name:'🎛️ My own choice', scales:['mohanam'], bpm:[70, 80], keys:['C#'], indian:true, parts:{}, verb:0.4},
-  orchestra:{alts:{melody:['r:sw_bansuri', 'r:flute', 'r:oboe', 'r:violin', 'r:horn'], counter:['r:sw_sitar', 'r:oboe', 'r:violin'], arp:['r:harp', 'r:sw_santoor', 'r:celesta'], pad:['r:violins', 'r:violas', 'r:cellos']}, mstyle:'romantic', name:'🎻 Hybrid Indian + Symphony Orchestra', indian:true, scales:['mohanam', 'kalyani', 'hamsadhwani', 'major', 'minor', 'shivaranjani'], bpm:[78, 94], keys:['D', 'G', 'C'],
+  orchestra:{alts:{melody:['r:flute', 'r:oboe', 'r:clarinet', 'r:violin', 'r:horn'], arp:['r:harp', 'r:celesta', 'r:glock']}, mstyle:'romantic', name:'🎻 Orchestra', scales:['major', 'minor'], bpm:[84, 96], keys:['D', 'G', 'C'],
+    parts:{melody:'r:flute', counter:'r:oboe', pad:'r:violins', bass:'r:basses', arp:'r:harp'}, rhythm:'march', verb:0.45},
+  hybrid:{alts:{melody:['r:sw_bansuri', 'r:flute', 'r:oboe', 'r:violin', 'r:horn'], counter:['r:sw_sitar', 'r:oboe', 'r:violin'], arp:['r:harp', 'r:sw_santoor', 'r:celesta'], pad:['r:violins', 'r:violas', 'r:cellos']}, mstyle:'romantic', name:'🪈🎻 Hybrid Indian + Orchestra', indian:true, scales:['mohanam', 'kalyani', 'hamsadhwani', 'major', 'minor', 'shivaranjani'], bpm:[78, 94], keys:['D', 'G', 'C'],
     parts:{melody:'r:sw_bansuri', counter:'r:sw_sitar', pad:'r:violins', bass:'r:cellos', arp:'r:harp', drone:'r:sw_tanpura'}, rhythm:'tabla_soft', verb:0.48},
 };
 const ROLE_NAME = {bowls:'Singing bowls', hum:'Rubbed bowl (hum)', sparkle:'Chimes', melody:'Melody', counter:'Second melody', pad:'Chords', bass:'Bass', arp:'Arpeggio', drone:'Drone'};
@@ -1434,7 +1428,7 @@ function compose_(o){
       }
       if(!aT.notes.length) song.tracks.splice(song.tracks.indexOf(aT), 1);
     } }
-  if(o.rich !== false && !plain && o.mood !== 'build' && o.mood !== 'orchestra'){
+  if(o.rich !== false && !plain && o.mood !== 'build' && o.mood !== 'hybrid'){
     const mel = song.tracks.find(t => t.name.startsWith('Melody')), bpb = meter, choruses = secs_.filter(x => x.type === 'B');
     const DOUBLE = {'r:sw_bansuri':'r:violins', 'r:sw_sitar':'r:violins', 's:bansuri':'r:violins', 'r:flute':'r:violins', 'r:violin':'r:flute', 's:veena':'s:sitar', 's:sitar':'r:violins', 's:harmonium':'r:accordion', 'r:piano':'r:violins',
       'r:shehnai':'r:oboe', 'r:oboe':'r:flute', 'r:marimba':'r:glock', 'r:nylon':'r:violin', 'r:epiano':'r:violins', 'r:panflute':'r:violins', 'r:horn':'r:trumpet', 'r:voice':'r:violins', 'r:sitar_rec':'r:violins'};
@@ -1495,7 +1489,7 @@ function compose_(o){
   }
   // Hybrid orchestra: keep the bansuri in front and the symphonic parts behind it.
   // Avoid dense doubling/impact layers; the lead remains expressive while support stays restrained.
-  if(o.mood === 'orchestra'){
+  if(o.mood === 'hybrid'){
     for(const t of song.tracks){
       if(t.type === 'drum'){ t.vol = Math.min(t.vol ?? 0.7, 0.24); if(t.hits) t.hits.forEach(h => h.v *= 0.72); }
       else if(t.type === 'inst'){

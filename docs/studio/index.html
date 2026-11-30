@@ -956,10 +956,10 @@ function barsSheet(){
 
 // ------------------------------------------------------------ one-tap song
 const OT = (() => { try{ return JSON.parse(localStorage.getItem('vg_studio_onetap') || 'null') || {}; }catch(e){ return {}; } })();
-OT.mood = OT.mood || 'orchestra'; OT.seconds = OT.seconds || 60; OT.key = OT.key || ''; OT.seed = OT.seed || 1;
+OT.mood = OT.mood || 'hybrid'; OT.seconds = OT.seconds || 60; OT.key = OT.key || ''; OT.seed = OT.seed || 1;
 function instOptions(sel){ const groups = {}; for(const [id, I] of Object.entries(S.INSTRUMENTS)) (groups[I.group] = groups[I.group] || []).push([id, I]);
   return Object.entries(groups).map(([g, l]) => `<optgroup label="${g}">${l.map(([id, I]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(I.label)}</option>`).join('')}</optgroup>`).join(''); }
-const TOP_MOODS = ['orchestra', 'spiritual', 'devotional', 'meditation', 'motivational', 'happy', 'sad', 'cinematic', 'kids', 'festival'];   // most used, shown first
+const TOP_MOODS = ['hybrid', 'orchestra', 'spiritual', 'devotional', 'meditation', 'motivational', 'happy', 'sad', 'cinematic', 'kids', 'festival'];   // most used, shown first
 const OT_ROLES = [['melody', 'Melody'], ['counter', 'Second melody'], ['pad', 'Chords / pad'], ['bass', 'Bass'], ['arp', 'Arpeggio / strum'], ['drone', 'Drone'], ['bowls', 'Singing bowls'], ['sparkle', 'Bells / chimes']];
 // show which instrument the chosen mood would use for each part
 function otMoodDefaults(){ const M = S.MOODS[OT.mood] || {}, P = M.parts || {};

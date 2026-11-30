@@ -114,7 +114,7 @@ const PARAMS = {
   bansuri:{att:PR(0.05, 0.005, 0.3, 'Breath & attack', 'Attack (s)'), attSoft:PR(0.05, 0, 0.2, 'Breath & attack', 'Softer = slower attack'), rel:PR(0.22, 0.03, 0.8, 'Breath & attack', 'Release (s)'),
     decay:PR(0.1, 0, 0.5, 'Breath & attack', 'Fades while held'),
     wobRate:PR(1.8, 0.2, 6, 'Breath & attack', 'Breath wobble speed'), wobDepth:PR(0.035, 0, 0.2, 'Breath & attack', 'Breath wobble depth'),
-    h2:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.16, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.045, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.065, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
+    h2:PR(0.08, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.03, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.05, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
     h4:PR(0, 0, 0.3, 'Tone', 'Overtone 4'), formant:PR(3, -6, 12, 'Tone', 'Body boost (dB)'), formantQ:PR(1.2, 0.3, 5, 'Tone', 'Body boost width'),
     scoop:PR(0.3, 0, 1.5, 'Expression', 'Scoop into note (semitones)'), scoopT:PR(0.07, 0.01, 0.3, 'Expression', 'Scoop time (s)'), droop:PR(0.15, 0, 1, 'Expression', 'Sag at end (semitones)'),
     vibDelay:PR(0.35, 0, 1.5, 'Expression', 'Vibrato starts after (s)'), vibRate:PR(4.6, 2, 8, 'Expression', 'Vibrato speed (Hz)'), vibRateVar:PR(0.9, 0, 3, 'Expression', 'Vibrato speed varies'),

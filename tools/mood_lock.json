@@ -480,6 +480,65 @@
   ],
   "verb": 0.35
  },
+ "hybrid": {
+  "alts": {
+   "arp": [
+    "r:harp",
+    "r:sw_santoor",
+    "r:celesta"
+   ],
+   "counter": [
+    "r:sw_sitar",
+    "r:oboe",
+    "r:violin"
+   ],
+   "melody": [
+    "r:sw_bansuri",
+    "r:flute",
+    "r:oboe",
+    "r:violin",
+    "r:horn"
+   ],
+   "pad": [
+    "r:violins",
+    "r:violas",
+    "r:cellos"
+   ]
+  },
+  "bpm": [
+   78,
+   94
+  ],
+  "hf": "grand",
+  "indian": true,
+  "keys": [
+   "D",
+   "G",
+   "C"
+  ],
+  "master": "grand",
+  "mstyle": "romantic",
+  "parts": {
+   "arp": "r:harp",
+   "bass": "r:cellos",
+   "counter": "r:sw_sitar",
+   "drone": "r:sw_tanpura",
+   "melody": "r:sw_bansuri",
+   "pad": "r:violins"
+  },
+  "rhythm": "tabla_soft",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "mohanam",
+   "kalyani",
+   "hamsadhwani",
+   "major",
+   "minor",
+   "shivaranjani"
+  ],
+  "verb": 0.48
+ },
  "jazz": {
   "alts": {},
   "bpm": [
