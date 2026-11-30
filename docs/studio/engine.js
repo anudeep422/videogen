@@ -535,11 +535,21 @@ function fire(G, song, e, when, offset = 0){
   if(info.amb){ src.start(when, offset); src.stop(when + Math.max(0.1, e.dur - offset + 0.5)); return src; }
   if(e.type === 'note'){
     const len = info.buf.duration / info.rate; let skip = 0;
+    // Soft note edges prevent clicks and make short phrases feel connected.
+    const fadeIn = Math.min(0.014, Math.max(0.004, e.dur * 0.06));
+    if(!(info.sustain && offset === 0)){
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(info.gain * vel, when + fadeIn);
+    }
     if(info.sustain && e.legato && offset === 0){ skip = Math.min(0.12, len * 0.1); g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(info.gain * vel, when + 0.045); }   // joined to the note before
     else if(info.sustain && (song.feel ?? 0.6) > 0 && offset === 0){ g.gain.setValueAtTime(info.gain * vel * 0.55, when); g.gain.linearRampToValueAtTime(info.gain * vel, when + (e.atk || 0.07)); }
     if(info.sustain && e.dur > len - 0.5 && info.buf.duration > 2){ src.loop = true; src.loopStart = 1.0; src.loopEnd = info.buf.duration - 0.45; }
     const end = when + e.dur - offset, rel = info.release || 0.3;
-    if(!info.synth || SYN[INSTRUMENTS[e.tr.inst].id].sustain){ g.gain.setValueAtTime(info.gain * vel, Math.max(when, end - 0.001)); g.gain.setTargetAtTime(0, Math.max(when, end), rel / 3); }
+    if(!info.synth || (INSTRUMENTS[e.tr.inst] && SYN[INSTRUMENTS[e.tr.inst].id] && SYN[INSTRUMENTS[e.tr.inst].id].sustain)){
+      const releaseStart = Math.max(when + fadeIn, end - Math.min(0.035, Math.max(0.012, rel * 0.18)));
+      g.gain.setValueAtTime(info.gain * vel, releaseStart);
+      g.gain.setTargetAtTime(0.0001, Math.max(when, end), Math.max(0.015, rel / 3));
+    }
     if(e.g && offset === 0){ const r = info.rate * (e.cents ? Math.pow(2, e.cents / 1200) : 1), pr = src.playbackRate; let t0 = when;
       if(e.g.from){ pr.setValueAtTime(r * Math.pow(2, e.g.from / 12), when); pr.linearRampToValueAtTime(r, when + e.g.slide); t0 = when + e.g.slide + 0.01; }
       if(e.g.kamp){ const st = Math.max(t0, when + Math.min(0.3, e.dur * 0.3)), len2 = Math.max(0.1, e.dur - (st - when) - 0.05), n = Math.max(4, Math.floor(len2 * 80)), cv = new Float32Array(n), f = 5.2;
