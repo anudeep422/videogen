@@ -618,7 +618,7 @@ class Player {
     if(ctx.state !== 'running') throw new Error('Audio playback is blocked by the browser. Tap Play again to enable sound.');
     if(carry && this.playing) fromSec = Math.min(end - 0.05, this.position());   // remix while playing: carry on from where we are now
     this.stop(); this.gen = gen; this.ensure(song); this.song = song; this.ev = []; this.playing = true; this.ls = 0; this.le = end;
-    const out = ctx.createGain(), t0 = ctx.currentTime + 0.06, lvl = 1.25; out.gain.value = lvl; out.connect(ctx.destination); if(this.G.meter) out.connect(this.G.meter);
+    const out = ctx.createGain(), t0 = ctx.currentTime + 0.06, lvl = song.mood === 'orchestra' ? 0.92 : 1.25; out.gain.value = lvl; out.connect(ctx.destination); if(this.G.meter) out.connect(this.G.meter);
     this.srcs.add({stop:() => out.disconnect()});
     if(exact){ const fo = Math.min(1.8, end / 10), te = t0 + end - fromSec; out.gain.setValueAtTime(lvl, Math.max(t0, te - fo)); out.gain.linearRampToValueAtTime(0.0001, te); }
     this.segs = [{ctx0:t0, song0:fromSec, song1:end}]; this.next = end;
@@ -693,7 +693,7 @@ async function renderPieces(song, onProgress, cache){
   }
   let pk = 0, last = n - 1; for(let i = 0; i < n; i++){ const a = Math.max(Math.abs(L[i]), Math.abs(Rr[i])); if(a > pk) pk = a; }
   if(!exact){ const thr = pk * 0.001; while(last > end * SR && Math.abs(L[last]) < thr && Math.abs(Rr[last]) < thr) last--; }
-  const len = exact ? n : Math.min(n, last + Math.floor(0.2 * SR)), g = 0.89 / (pk || 1), fo = Math.floor((exact ? Math.min(1.8, song.seconds / 10) : 0.15) * SR);
+  const len = exact ? n : Math.min(n, last + Math.floor(0.2 * SR)), g = (song.mood === 'orchestra' ? 0.70 : 0.89) / (pk || 1), fo = Math.floor((exact ? Math.min(1.8, song.seconds / 10) : 0.15) * SR);
   const res = new AudioBuffer({length:len, numberOfChannels:2, sampleRate:SR});
   for(const [src, c] of [[L, 0], [Rr, 1]]){ const d = src.subarray(0, len); for(let i = 0; i < len; i++) d[i] *= g * (i > len - fo ? (len - i) / fo : 1); res.copyToChannel(d, c); }
   onProgress && onProgress(1); return res;
@@ -1434,7 +1434,7 @@ function compose_(o){
       }
       if(!aT.notes.length) song.tracks.splice(song.tracks.indexOf(aT), 1);
     } }
-  if(o.rich !== false && !plain && o.mood !== 'build'){
+  if(o.rich !== false && !plain && o.mood !== 'build' && o.mood !== 'orchestra'){
     const mel = song.tracks.find(t => t.name.startsWith('Melody')), bpb = meter, choruses = secs_.filter(x => x.type === 'B');
     const DOUBLE = {'r:sw_bansuri':'r:violins', 'r:sw_sitar':'r:violins', 's:bansuri':'r:violins', 'r:flute':'r:violins', 'r:violin':'r:flute', 's:veena':'s:sitar', 's:sitar':'r:violins', 's:harmonium':'r:accordion', 'r:piano':'r:violins',
       'r:shehnai':'r:oboe', 'r:oboe':'r:flute', 'r:marimba':'r:glock', 'r:nylon':'r:violin', 'r:epiano':'r:violins', 'r:panflute':'r:violins', 'r:horn':'r:trumpet', 'r:voice':'r:violins', 'r:sitar_rec':'r:violins'};
@@ -1492,6 +1492,21 @@ function compose_(o){
       for(const t of Object.values(own)) t.notes.sort((x, y) => x.t - y.t); };
     takeTurns([song.tracks.find(t => /^Melody ·/.test(t.name)), song.tracks.find(t => /^Second melody/.test(t.name))], M.leads || [], id => `Melody · ${INSTRUMENTS[id].label}`);
     for(const [role, ids] of Object.entries(M.rot || {})) takeTurns([song.tracks.find(t => t.type === 'inst' && t.inst === ids[0] && t.name.startsWith(ROLE_NAME[role]))], ids, id => `${ROLE_NAME[role]} · ${INSTRUMENTS[id].label}`);
+  }
+  // Hybrid orchestra: keep the bansuri in front and the symphonic parts behind it.
+  // Avoid dense doubling/impact layers; the lead remains expressive while support stays restrained.
+  if(o.mood === 'orchestra'){
+    for(const t of song.tracks){
+      if(t.type === 'drum'){ t.vol = Math.min(t.vol ?? 0.7, 0.24); if(t.hits) t.hits.forEach(h => h.v *= 0.72); }
+      else if(t.type === 'inst'){
+        const n = t.name || '';
+        const level = /^(Melody)/.test(n) ? 0.78 : /^(Second melody|Answer)/.test(n) ? 0.30 : /^(Chords)/.test(n) ? 0.28 : /^(Bass)/.test(n) ? 0.38 : /^(Arpeggio)/.test(n) ? 0.26 : /^(Drone)/.test(n) ? 0.30 : 0.22;
+        t.vol = Math.min(t.vol ?? 0.5, level);
+        t.verb = Math.min(t.verb ?? 0.25, 0.22);
+        if(t.notes) t.notes.forEach(x => { x.v = Math.min(0.82, x.v * 0.88); });
+      }
+    }
+    song.room = 'hall'; song.verb = 0.28; song.master = 0.78;
   }
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
   delete song._used;
