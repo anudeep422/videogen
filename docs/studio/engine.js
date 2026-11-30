@@ -265,13 +265,18 @@ function renderFx(id, dur, vel){
     x[i] = Math.sin(ph) * Math.exp(-t * 1.6) + lp * 3 * Math.exp(-t * 4) + (i < 300 ? rnd() * 0.3 * (1 - i / 300) : 0); }
   let pk = 0; for(const v of x) pk = Math.max(pk, Math.abs(v)); for(let i = 0; i < n; i++) x[i] *= 0.9 * vel / (pk || 1); return x;
 }
-function synNote(id, m, dur, v){
+function synNote(id, m, dur, v, art = {}){
   if(id === 'swell' || id === 'boom'){ const d = Math.round(dur * 10) / 10, key = 'fx|' + id + '|' + d + '|' + v; let b = synCache.get(key); if(b) return b; b = toBuf(renderFx(id, dur, v)); synCache.set(key, b); return b; }
   if(id === 'bowl_rubbed' || BOWLS[id]){ const d = id === 'bowl_rubbed' ? Math.round(dur * 2) / 2 : 0, vv = Math.round(v * 4) / 4 || 0.25, key = 'b|' + id + '|' + m + '|' + d + '|' + vv;
     let b = synCache.get(key); if(b) return b; b = toBuf(renderBowl(id, hz(m), dur, vv)); synCache.set(key, b); return b; }
-  const d = Math.max(0.15, Math.round(dur * 20) / 20), vv = Math.round(v * 4) / 4 || 0.25, key = 'n|' + id + '|' + m + '|' + d + '|' + vv;
+  const d = Math.max(0.15, Math.round(dur * 20) / 20), vv = Math.round(v * 4) / 4 || 0.25;
+  const seed = Math.max(1, Math.abs(Math.trunc(art.seed || (1 + m % 3))));
+  const from = Number.isFinite(art.from) ? art.from : 0, kampita = Number.isFinite(art.kampita) ? art.kampita : 0;
+  const slide = Number.isFinite(art.slide) ? art.slide : 0.12, rate = Number.isFinite(art.rate) ? art.rate : 5;
+  const key = 'n|' + id + '|' + m + '|' + d + '|' + vv + '|' + seed + '|' + from + '|' + kampita + '|' + slide + '|' + rate;
   let b = synCache.get(key); if(b) return b;
-  b = toBuf(window.VG_SYNTH.note(id, hz(m), d, {vel:vv, seed:1 + m % 3})); synCache.set(key, b); return b;
+  b = toBuf(window.VG_SYNTH.note(id, hz(m), d, {vel:vv, seed, from, kampita, slide, rate}));
+  synCache.set(key, b); return b;
 }
 // Indian percussion one-shots from the Swara Sound Indian Percussion Kit (royalty-free, OK in apps; see samples/SWARA_SOUND_LICENSE.txt).
 // Tabla strokes are tuned to C#: the app retunes the right drum to the song's Sa. Anything without a sample is still made by code.
@@ -372,7 +377,7 @@ function events(song){
         let lenK = 1; if(feel > 0 && lead){ const nx = order.indexOf(i), nn = nx >= 0 && nx + 1 < order.length ? tr.notes[order[nx + 1]] : null;
           if(GI && GI.sustain && (!nn || nn.t - (n.t + n.d) >= 0.45) && dur > 0.5) lenK = 0.9; else if(!leg.has(i)) lenK = 1 + (hsh(th, i * 37 + 2) - 0.5) * 0.06; }
         const alt = feel > 0 && GI && GI.kind === 'real' && hsh(th, i * 23 + 1) < 0.35, cents = feel > 0 && lead ? (hsh(th, i * 29 + 3) - 0.5) * 8 : 0, atk = GI && GI.sustain && lead ? 0.04 + hsh(th, i * 31 + 5) * 0.1 : 0;
-        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur:dur * lenK, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, alt, cents, atk}); }); }
+        ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur:dur * lenK, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, seed:(strHash(tr.id || 'x') ^ Math.imul(i + 1, 0x45d9f3b)) >>> 0, alt, cents, atk}); }); }
     else if(tr.type === 'amb'){ ev.push({s:0, dur:TB * k, tr, type:'amb'}); }
     else if(tr.type === 'audio'){ if(!tr.blob) continue; const b = clipBufs[tr.blob]; const st = Math.max(0, tr.start || 0); if(st < TB * k) ev.push({s:st, dur:Math.min(b ? b.duration : TB * k, TB * k + 2 - st), tr, type:'clip'}); }
     else if(tr.type === 'drum'){
@@ -426,7 +431,7 @@ function bufferFor(song, e){
     return {buf:synStroke(name, f, 1), rate:1, gain:0.9};
   }
   const I = INSTRUMENTS[e.tr.inst]; if(!I) return null;
-  if(I.kind === 'synth') return {buf:synNote(I.id, e.m, I.sustain ? e.dur + 0.1 : Math.max(e.dur, 1.2), e.v), rate:1, gain:I.gain, release:I.sustain ? 0.15 : 0.5, synth:true};
+  if(I.kind === 'synth') return {buf:synNote(I.id, e.m, I.sustain ? e.dur + 0.1 : Math.max(e.dur, 1.2), e.v, {seed:e.seed, from:e.g && e.g.from, kampita:e.g && e.g.kamp, slide:e.g && e.g.slide, rate:e.g && e.g.rate}), rate:1, gain:I.gain, release:I.sustain ? 0.15 : 0.5, synth:true};
   const sm = sampleFor(e.tr.inst, e.m, e.v, e.short, e.alt), b = bufs[sm.key]; if(!b){ fetchBuf(sm.key); return null; }
   return {buf:b, rate:Math.pow(2, (e.m - sm.base) / 12), gain:I.gain, release:e.short ? 0.12 : I.release, sustain:I.sustain && !e.short, layered:sm.layered};
 }
