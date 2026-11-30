@@ -1083,17 +1083,17 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
 
 // ---------------------------------------------------------------- raga phrases (S R G M P D N; ' = upper octave, , = lower octave)
 const PHRASES = {
-  mohanam:['G P D S\'', 'S\' D P G R', 'G R S D, S', 'P D S\' R\' S\' D P', 'G P D P G R S', 'R G P G R S', 'D, S R G P', 'P G R G P D'],
-  hamsadhwani:['S R G P N S\'', 'S\' N P G R S', 'G P N P G R', 'R G P G R S', 'P N S\' R\' S\' N P', 'N, S R G R S', 'G R S N, S'],
-  hindolam:['S G M D N S\'', 'S\' N D M G S', 'G M D M G S', 'M D N D M', 'N, S G M G S', 'D N S\' N D M G', 'G M G S N, S'],
-  kalyani:['S R G M P D N S\'', 'S\' N D P M G R S', 'N, R G M P', 'G M D N D P', 'P M G R S', 'D N S\' N D P M G', 'M D N S\' N D'],
+  mohanam:['G P D P G', 'P D S\' D P G', 'G R S, D, S', 'S R G P, G R', 'D, S G P D P', 'G P D S\' R\' S\' D P', 'P G R S R G P', 'S\' D P G R S'],
+  hamsadhwani:['G P N P G R', 'R G P N S\' N P', 'S R G P, N, S', 'P N S\' R\' S\' N P', 'G R S N, P, N, S', 'R G P G R S', 'N, S R G P N P', 'S\' N P G R S'],
+  hindolam:['G M D N D M G', 'M D N S\' N D M', 'G S, N, D, M, G', 'D N S\' N D M G', 'M G S G M D', 'N, S G M D N D', 'S\' N D M G S', 'G M D M G S']
+  kalyani:['G M P D N D P', 'M D N S\' N D P', 'G R S, N, D, S', 'P M G M D P', 'N, R G M P D N', 'S\' N D P M G M R S', 'G M D N S\' D P M G', 'R G M P D P M G R'],
   mayamalavagowla:['S R G M P D N S\'', 'S\' N D P M G R S', 'G M P D P M G', 'R G M G R S', 'D N S\' N D P', 'M G R S N, S'],
   kharaharapriya:['S R G M P D N S\'', 'S\' N D P M G R S', 'R G M P M G R', 'P D N D P M', 'G R S N, S', 'M P D N D P'],
   abheri:['S G M P N S\'', 'S\' N D P M G R S', 'G M P N P M G', 'M G R S', 'N, S G M P', 'P N S\' N D P'],
   major:['S R G M P D N S\'', 'S\' N D P M G R S', 'G M P M G R S', 'P D N S\'', 'R G M G R S', 'G P D P M G'],
   minor:['S R G M P D N S\'', 'S\' N D P M G R S', 'G M P M G R S', 'P D N D P', 'R G M G R S', 'D P M G R'],
   bhairavi:['S R G M P D N S\'', 'G M P D P M G R', 'R G M G R S', 'D N S\' N D P', 'S\' N D P M G R S', 'N, S R G R S'],
-  shivaranjani:['S R G P D S\'', 'S\' D P G R S', 'G R S D, S', 'P D S\' D P G', 'R G R S', 'D, S R G P'],
+  shivaranjani:['G P D P G R', 'R G P D S\' D P', 'G R S, D, S', 'P D S\' D P G R', 'D, S R G P D P', 'S R G P G R S', 'S\' D P G R S', 'G P D S\' D P G'],
   revati:['S R M P N S\'', 'S\' N P M R S', 'M P N P M R', 'R M R S', 'N, S R M P', 'P N S\' N P'],
   madhyamavati:['S R M P N S\'', 'S\' N P M R S', 'R M P N P M R', 'M R S N, S', 'P N S\' R\' S\' N P'],
   durga:['S R M P D S\'', 'S\' D P M R S', 'R M P D P M', 'M R S D, S', 'P D S\' D P'],
