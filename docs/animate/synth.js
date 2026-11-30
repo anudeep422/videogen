@@ -114,7 +114,7 @@ const PARAMS = {
   bansuri:{att:PR(0.05, 0.005, 0.3, 'Breath & attack', 'Attack (s)'), attSoft:PR(0.05, 0, 0.2, 'Breath & attack', 'Softer = slower attack'), rel:PR(0.22, 0.03, 0.8, 'Breath & attack', 'Release (s)'),
     decay:PR(0.1, 0, 0.5, 'Breath & attack', 'Fades while held'),
     wobRate:PR(1.8, 0.2, 6, 'Breath & attack', 'Breath wobble speed'), wobDepth:PR(0.035, 0, 0.2, 'Breath & attack', 'Breath wobble depth'),
-    h2:PR(0.08, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.03, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.05, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
+    h2:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.16, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.045, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.065, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
     h4:PR(0, 0, 0.3, 'Tone', 'Overtone 4'), formant:PR(3, -6, 12, 'Tone', 'Body boost (dB)'), formantQ:PR(1.2, 0.3, 5, 'Tone', 'Body boost width'),
     scoop:PR(0.3, 0, 1.5, 'Expression', 'Scoop into note (semitones)'), scoopT:PR(0.07, 0.01, 0.3, 'Expression', 'Scoop time (s)'), droop:PR(0.15, 0, 1, 'Expression', 'Sag at end (semitones)'),
     vibDelay:PR(0.35, 0, 1.5, 'Expression', 'Vibrato starts after (s)'), vibRate:PR(4.6, 2, 8, 'Expression', 'Vibrato speed (Hz)'), vibRateVar:PR(0.9, 0, 3, 'Expression', 'Vibrato speed varies'),
@@ -167,7 +167,7 @@ const INST = {
     return biquad(x, 'peak', f * 2, P('formantQ'), P('formant')); },
   harmonium(f, d, o){ const P = k => pv('harmonium', k), len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = Math.round(P('reeds')), v = o.vel ?? 1, seed = o.seed || 5;
     const Pw = wobble(len, seed, P('bellRate'), P('bellDepth') * 0.35), oT = P('onsetT'), oN = P('onset'), ro = P('rolloff'), odd = P('odd');   // the bellows: pressure rises and falls as the player pumps
-    for(const [det, mul, amp] of [[-P('detune'), 1, 1], [P('detune'), 1, 1], [P('bassDet'), 0.5, P('bass')]]){ if(!amp) continue; let ph = rng(seed + det * 1e4)() * TAU; const fr = f * mul * (1 + det);
+    const reedPhase = rng(seed)() * TAU; for(const [det, mul, amp] of [[-P('detune'), 1, 1], [P('detune'), 1, 1], [P('bassDet'), 0.5, P('bass')]]){ if(!amp) continue; let ph = reedPhase; const fr = f * mul * (1 + det);
       for(let i = 0; i < len; i++){ ph += TAU * fr / SR; const t = i / SR, on = t < oT ? oN - (oN - 1) * t / oT : 1; let vv = 0;   // reeds speak bright, then settle
         for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, ro / on) * (n === 3 || n === 5 ? odd : 1); } x[i] += vv * 0.12 * amp; } }
     const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), lev = P('level');
@@ -198,7 +198,7 @@ function bayan(kind, f, s){   // tabla left drum: deep bass whose pitch rises wh
   if(kind === 'ge'){ const x = modal(f, [[1, 1, 0.9], [1.5, 0.25, 0.4], [2.0, 0.12, 0.25]], Math.floor(1.3 * SR), {seed:s, bend:0.28, bendTime:0.12}); click(x, 600, 0.006, s, 0.25); return x; }
   /* ke / ka: flat slap */ const x = modal(f * 0.8, [[1, 0.6, 0.06]], Math.floor(0.2 * SR), {seed:s}); click(x, 500, 0.02, s, 0.8); return x;
 }
-function click(x, f, dec, s, amp){ const n = Math.floor(Math.min(x.length, dec * 8 * SR)), b = noiseBurst(n, dec, s * 7 + 3); biquad(b, 'bp', f, 1.2); for(let i = 0; i < n; i++) x[i] += b[i] * amp * 3; }
+function click(x, f, dec, s, amp){ const n = Math.floor(Math.min(x.length, dec * 8 * SR)), b = noiseBurst(n, dec, s * 7 + 3); biquad(b, 'bp', f, 1.2); for(let i = 0; i < n; i++) x[i] += b[i] * amp * 1.8; }
 function mix(...xs){ const L = Math.max(...xs.map(x => x.length)), o = new Float32Array(L); for(const x of xs) for(let i = 0; i < x.length; i++) o[i] += x[i]; return o; }
 
 const STROKES = {
