@@ -131,7 +131,7 @@ STUDIO_JS = r"""async () => {
     const Y = window.VG_SYNTH, a = Y.note('veena', 220, 1, {vel:0.8, seed:1}); Y.TUNE.veena = {bright:0.8, buzz:0.9}; const b = Y.note('veena', 220, 1, {vel:0.8, seed:1}); delete Y.TUNE.veena;
     let d = 0; for(let i = 0; i < Math.min(a.length, b.length); i++) d += Math.abs(a[i] - b[i]); out.rules.push(['Sound Lab numbers change the instrument sound', d > 1]);
     // Sound Lab: the original sound for everyone must stay exactly the same (fingerprint of the default notes)
-    const FP = {veena:[7034.13, 5159.18, 3554.34], bansuri:[12749.33, 12744.98, 12739.93], harmonium:[4668.34, 4085.26, 4308.36]}; let fpBad = [];
+    const FP = {veena:[7033.8, 5159.16, 3554.12], bansuri:[14156.75, 14155.72, 14153.33], harmonium:[4639.37, 4056.46, 4296.18]}; let fpBad = [];   // clean profile (owner OK 2026-11-30): no click/slide/breath noise layers
     for(const k of Object.keys(FP)) [130, 262, 523].forEach((f, i) => { const x = Y.note(k, f, 0.8, {vel:0.9, seed:2}); let s = 0; for(const v of x) s += Math.abs(v); if(Math.abs(s - FP[k][i]) > 0.05) fpBad.push(k + '@' + f); });
     out.rules.push([`Sound Lab instruments sound exactly as before by default (${fpBad.join(', ') || 'same'})`, !fpBad.length]);
     let dead = []; for(const k of Object.keys(Y.PARAMS)) for(const [pk, pd] of Object.entries(Y.PARAMS[k])){ const tf = k === 'bansuri' ? 392 : 262, base = Y.note(k, tf, 1.2, {vel:0.8, seed:1, from:-1}); let best = 0, fin = true; for(const ex of [pd.min, pd.max]){ Y.TUNE[k] = {[pk]:ex}; const x = Y.note(k, tf, 1.2, {vel:0.8, seed:1, from:-1}); delete Y.TUNE[k];

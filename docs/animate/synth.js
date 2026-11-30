@@ -110,10 +110,9 @@ const PARAMS = {
     b3f:PR(420, 200, 1200, 'Body', 'Body 3 freq (Hz)', 1), b3q:PR(1.5, 0.3, 5, 'Body', 'Body 3 width'), b3g:PR(0.3, 0, 1.5, 'Body', 'Body 3 strength'),
     b4f:PR(1250, 600, 3000, 'Body', 'Body 4 freq (Hz)', 1), b4q:PR(2, 0.3, 6, 'Body', 'Body 4 width'), b4g:PR(0.15, 0, 1, 'Body', 'Body 4 strength'),
     b5f:PR(2800, 1500, 6000, 'Body', 'Body 5 freq (Hz)', 1), b5q:PR(2.5, 0.3, 6, 'Body', 'Body 5 width'), b5g:PR(0.06, 0, 0.6, 'Body', 'Body 5 strength'),
-    click:PR(0.09, 0, 0.4, 'Player', 'Pluck click'), clickF:PR(3200, 800, 8000, 'Player', 'Click colour (Hz)', 10), slide:PR(0.035, 0, 0.2, 'Player', 'Finger slide noise'), level:PR(1, 0.3, 2, 'Player', 'Volume')},
+    level:PR(1, 0.3, 2, 'Player', 'Volume')},
   bansuri:{att:PR(0.05, 0.005, 0.3, 'Breath & attack', 'Attack (s)'), attSoft:PR(0.05, 0, 0.2, 'Breath & attack', 'Softer = slower attack'), rel:PR(0.22, 0.03, 0.8, 'Breath & attack', 'Release (s)'),
-    decay:PR(0.1, 0, 0.5, 'Breath & attack', 'Fades while held'), chiff:PR(0.55, 0, 2, 'Breath & attack', 'Breath puff at start'), chiffT:PR(0.07, 0.01, 0.25, 'Breath & attack', 'Puff length (s)'),
-    breath:PR(0.07, 0, 0.4, 'Breath & attack', 'Breath noise'), breathLow:PR(0.09, 0, 0.4, 'Breath & attack', 'Low notes breathier'), breathSoft:PR(0.04, 0, 0.3, 'Breath & attack', 'Soft notes breathier'),
+    decay:PR(0.1, 0, 0.5, 'Breath & attack', 'Fades while held'),
     wobRate:PR(1.8, 0.2, 6, 'Breath & attack', 'Breath wobble speed'), wobDepth:PR(0.035, 0, 0.2, 'Breath & attack', 'Breath wobble depth'),
     h2:PR(0.08, 0, 0.6, 'Tone', 'Overtone 2'), h2Vel:PR(0.12, 0, 0.6, 'Tone', 'Overtone 2 when loud (high notes)'), h3:PR(0.03, 0, 0.4, 'Tone', 'Overtone 3'), h3Vel:PR(0.05, 0, 0.4, 'Tone', 'Overtone 3 when loud'),
     h4:PR(0, 0, 0.3, 'Tone', 'Overtone 4'), formant:PR(3, -6, 12, 'Tone', 'Body boost (dB)'), formantQ:PR(1.2, 0.3, 5, 'Tone', 'Body boost width'),
@@ -123,7 +122,7 @@ const PARAMS = {
   harmonium:{reeds:PR(14, 4, 30, 'Reeds', 'Overtones', 1), detune:PR(0.0012, 0, 0.006, 'Reeds', 'Reed detune (wavy)', 0.0001), rolloff:PR(1.05, 0.5, 2, 'Reeds', 'Overtone fall-off'),
     odd:PR(1.3, 0.5, 2.5, 'Reeds', 'Buzz of 3rd & 5th'), bass:PR(0.35, 0, 1, 'Reeds', 'Bass reed (octave below)'), bassDet:PR(0.0006, 0, 0.004, 'Reeds', 'Bass reed detune', 0.0001),
     onset:PR(1.6, 1, 3, 'Attack', 'Bright start'), onsetT:PR(0.05, 0.005, 0.3, 'Attack', 'Bright start length (s)'), att:PR(0.05, 0.005, 0.3, 'Attack', 'Attack (s)'), attSoft:PR(0.04, 0, 0.2, 'Attack', 'Softer = slower attack'),
-    rel:PR(0.15, 0.02, 0.8, 'Attack', 'Release (s)'), click:PR(0.4, 0, 1.5, 'Attack', 'Key click'),
+    rel:PR(0.15, 0.02, 0.8, 'Attack', 'Release (s)'),
     bellRate:PR(0.7, 0.1, 3, 'Bellows', 'Bellows speed'), bellDepth:PR(0.06, 0, 0.3, 'Bellows', 'Bellows depth'),
     peakF:PR(1400, 400, 4000, 'Tone', 'Tone peak (Hz)', 10), peakG:PR(4, -6, 12, 'Tone', 'Tone peak (dB)'), lp:PR(5500, 1500, 12000, 'Tone', 'Top cut (Hz)', 10), level:PR(0.85, 0.3, 2, 'Tone', 'Volume')},
 };
@@ -143,7 +142,6 @@ const INST = {
   veena(f, d, o){ const P = k => pv('veena', k), v = o.vel ?? 1, g = gamaka(o), t60 = Math.max(P('ringMin'), Math.min(P('ringMax'), P('ring') * Math.pow(220 / f, P('ringSlope'))));
     let x = string(f, d, {t60, bright:Math.min(0.98, P('bright') + P('brightVel') * v), pluck:P('pluck') + P('pluckVar') * ((o.seed || 1) % 3) / 2, damp:P('damp'), glide:g, seed:o.seed, vel:v, ring:P('tail')});
     x = jawari(x, P('buzz') + P('buzzVel') * v); x = body(x, [1, 2, 3, 4, 5].map(n => [P('b' + n + 'f'), P('b' + n + 'q'), P('b' + n + 'g')]));
-    pluckClick(x, v * P('click') / 0.09, (o.seed || 1) + 3, P('clickF')); x = fingerSlide(x, g, o.seed || 1, P('slide'));
     if(P('level') !== 1) for(let i = 0; i < x.length; i++) x[i] *= P('level'); return x; },
   sitar(f, d, o){ let x = string(f, d, {t60:3.6 * tp('sitar', 'ring'), bright:Math.min(0.98, 0.75 * tp('sitar', 'bright')), pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
     x = jawari(x, 0.6 * tp('sitar', 'buzz')); x = body(x, [[300, 1.5, 0.3 * tp('sitar', 'body')], [900, 2, 0.25], [2600, 3, 0.2]]);
@@ -165,7 +163,7 @@ const INST = {
       ph += TAU * f * Math.pow(2, (st + scoop + droop) / 12) * (1 + vib) / SR;
       const env = (t < att ? t / att : t < d ? 1 - P('decay') * (t - att) / Math.max(0.1, d) : Math.max(0, 1 - (t - d) / rel) * (1 - P('decay'))) * W[i];
       const tone = Math.sin(ph) + h2 * Math.sin(2 * ph + 0.3) + h3 * Math.sin(3 * ph + 1.1) + (h4 ? h4 * Math.sin(4 * ph + 0.7) : 0);
-      x[i] = tone * env * v * 0.6 * P('level'); // clean flute tone; no breath-noise or chiff layer }
+      x[i] = tone * env * v * 0.6 * P('level'); }   // clean flute tone; no breath-noise or chiff layer
     return biquad(x, 'peak', f * 2, P('formantQ'), P('formant')); },
   harmonium(f, d, o){ const P = k => pv('harmonium', k), len = Math.floor((d + 0.2) * SR), x = new Float32Array(len), H = Math.round(P('reeds')), v = o.vel ?? 1, seed = o.seed || 5;
     const Pw = wobble(len, seed, P('bellRate'), P('bellDepth') * 0.35), oT = P('onsetT'), oN = P('onset'), ro = P('rolloff'), odd = P('odd');   // the bellows: pressure rises and falls as the player pumps
@@ -174,7 +172,6 @@ const INST = {
         for(let n = 1; n <= H; n++){ if(fr * n > 9000) break; vv += Math.sin(n * ph) / Math.pow(n, ro / on) * (n === 3 || n === 5 ? odd : 1); } x[i] += vv * 0.12 * amp; } }
     const att = P('att') + P('attSoft') * (1 - v), rel = P('rel'), lev = P('level');
     for(let i = 0; i < len; i++){ const t = i / SR, env = (t < att ? t / att : t < d ? 1 : Math.max(0, 1 - (t - d) / rel)) * Pw[i]; x[i] *= env * v * lev; }
-    pluckClick(x, v * P('click'), seed + 11, 1500);   // key click
     return biquad(biquad(x, 'peak', P('peakF'), 1, P('peakG')), 'lp', P('lp')); },
   organ(f, d, o){ const len = Math.floor((d + 0.15) * SR), x = new Float32Array(len), bars = [[0.5, 0.5], [1, 1], [2, 0.6], [3, 0.35], [4, 0.25], [6, 0.12]];
     for(const [m, a] of bars){ let ph = 0; for(let i = 0; i < len; i++){ ph += TAU * f * m / SR; x[i] += a * Math.sin(ph) * 0.25; } }
