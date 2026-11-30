@@ -577,7 +577,7 @@ function previewHit(G, song, tr, row){ return fire(G, song, {type:'hit', tr, row
 
 // ---------------------------------------------------------------- live player with lookahead scheduling
 class Player {
-  constructor(){ this.ctx = null; this.G = null; this.playing = false; this.srcs = new Set(); this.metro = false; this.loop = false; }
+  constructor(){ this.ctx = null; this.G = null; this.playing = false; this.srcs = new Set(); this.metro = false; this.loop = false; this.gen = 0; }
   ensure(song){
     if(!this.ctx){ this.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'playback'}); }   // bigger buffers: smooth on phones
     if(!this.G || this.G.song !== song){ this.G = graph(this.ctx, song); this.G.song = song; }
