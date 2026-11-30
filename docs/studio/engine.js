@@ -1315,11 +1315,19 @@ function compose_(o){
     // Western moods never get Indian instruments; pick the list that gives the most fitting choices
     const fam = M.alts && M.alts[role] ? M.alts[role] : (calmMood && FAMILY_CALM[role] || FAMILY[role] || []).filter(f => f.includes(cur)).map(f => f.filter(keep)).sort((a, b) => b.length - a.length)[0]; if(!fam) continue;
     let pool = [cur, ...fam.filter(x => x !== cur && INSTRUMENTS[x] && !Object.entries(parts).some(([r2, v]) => r2 !== role && v === x))];
-    if(TASTE && !(o.parts && o.parts[role])){   // your taste: liked instruments come sooner, strongly disliked ones are left out
+    pool = [...new Set(pool)];
+    if(TASTE && !(o.parts && o.parts[role])){   // respect learned likes without locking every tune to one sound
       const sc = x => tScore('inst:' + x, o.mood), rest = pool.slice(1).sort((a, b) => sc(b) - sc(a));
-      pool = sc(cur) < -1.5 && rest.length ? [...rest, cur] : [cur, ...rest]; const ok = pool.filter(x => sc(x) > -2.5); if(ok.length) pool = ok; }
-    const k = (((o.seed || 1) - 1) * ROLE_OFF[role]) % pool.length;   // tune 1 = the mood's own choice
-    parts[role] = pool[k]; alt[role] = pool[(k + 1 + ((o.seed || 1) % Math.max(1, pool.length - 1))) % pool.length]; if(alt[role] === parts[role]) delete alt[role]; }
+      pool = sc(cur) < -1.5 && rest.length ? [...rest, cur] : [cur, ...rest];
+      const ok = pool.filter(x => sc(x) > -2.5); if(ok.length > 1) pool = ok; }
+    // Advance each role by one compatible instrument per tune number. Role offsets
+    // keep melody, pad and bass from cycling through the same combination.
+    const roleShift = {melody:0, counter:2, pad:4, arp:1, bass:3};
+    const tune = Math.max(1, Math.floor(+o.seed || 1));
+    const k = pool.length > 1 ? ((tune - 1 + roleShift[role]) % pool.length) : 0;
+    parts[role] = pool[k];
+    const next = pool.length > 1 ? (k + 1 + ((tune + roleShift[role]) % (pool.length - 1))) % pool.length : k;
+    alt[role] = pool[next]; if(alt[role] === parts[role]) delete alt[role]; }
   if(o.lead) parts.melody = o.lead; if(o.support){ if(parts.counter) parts.counter = o.support; else if(parts.pad) parts.pad = o.support; else parts.counter = o.support; }
   // "choose every instrument": '' = mood's choice, '-' = part off, otherwise that instrument
   if(o.parts) for(const [r0, v] of Object.entries(o.parts)){ if(!v) continue; if(v === '-') delete parts[r0]; else if(INSTRUMENTS[v]) parts[r0] = v; }
