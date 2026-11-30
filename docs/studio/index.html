@@ -534,12 +534,38 @@ function healthSheet(){
     $('hClear').onclick = () => { localStorage.removeItem(PROB_KEY); toast('Cleared'); healthSheet(); };
   });
 }
+// ---------- adaptive preference memory: learns scale, instruments and tempo from explicit ratings ----------
+const TASTE_V2_KEY = 'vg_taste_v2';
+function tasteV2(){ try{ const x=JSON.parse(localStorage.getItem(TASTE_V2_KEY)||'null'); return x && x.v===1 ? x : {v:1,n:0,scales:{},instruments:{},tempos:{},moods:{}}; }catch(e){ return {v:1,n:0,scales:{},instruments:{},tempos:{},moods:{}}; } }
+function tasteV2Save(x){ try{ localStorage.setItem(TASTE_V2_KEY,JSON.stringify(x)); }catch(e){ toast('Learning memory is full',true); } }
+function tasteV2Record(delta){
+  if(!song || !song.feat || Math.abs(delta)<0.9) return;
+  const x=tasteV2(), w=delta>0?1:-1, bump=(obj,k)=>{ if(!k)return; const v=obj[k]||(obj[k]={like:0,dislike:0}); v[w>0?'like':'dislike']++; };
+  bump(x.scales,song.scale); bump(x.moods,song.mood);
+  const band=song.bpm<72?'slow':song.bpm<96?'medium':song.bpm<116?'upbeat':'fast'; bump(x.tempos,band);
+  for(const t of song.tracks||[]) if(t.type==='inst' && t.inst){ const n=t.name||'', role=/^Melody/.test(n)?'melody':/^Second melody|^Answer/.test(n)?'counter':/^Chords|^Soft pad/.test(n)?'pad':/^Bass/.test(n)?'bass':/^Arpeggio/.test(n)?'arp':/^Drone/.test(n)?'drone':'other'; bump(x.instruments,role+'|'+t.inst); }
+  x.n++; x.updated=new Date().toISOString(); tasteV2Save(x);
+}
+function tasteV2Score(v){ return v ? (v.like-v.dislike)/(v.like+v.dislike+1) : 0; }
+function tasteV2Pick(list,map,prefix){
+  if(!Array.isArray(list)||!list.length) return null;
+  const ranked=list.map(k=>({k,v:map[prefix?prefix+'|'+k:k]})).filter(z=>z.v && z.v.like+z.v.dislike>=2).sort((a,b)=>tasteV2Score(b.v)-tasteV2Score(a.v));
+  return ranked.length && tasteV2Score(ranked[0].v)>0 ? ranked[0].k : null;
+}
+function tasteV2Apply(opts){
+  if(!tasteOn() || !opts || opts.mood==='build' || opts.mood==='custom' || opts.mood==='solo') return opts;
+  const x=tasteV2(), M=S.MOODS[opts.mood]||{};
+  if(!opts.scale){ const sc=tasteV2Pick(M.scales,x.scales); if(sc) opts.scale=sc; }
+  if(!opts.lead && M.parts && M.parts.melody){ const pool=[M.parts.melody,...((M.alts&&M.alts.melody)||[])]; const inst=tasteV2Pick(pool,x.instruments,'melody'); if(inst) opts.lead=inst; }
+  if(!opts.support){ const role=M.parts&&M.parts.counter?'counter':M.parts&&M.parts.pad?'pad':null; if(role){ const pool=[M.parts[role],...((M.alts&&M.alts[role])||[])], inst=tasteV2Pick(pool,x.instruments,role); if(inst) opts.support=inst; } }
+  return opts;
+}
 // ---------- self-learning: 👍 / 👎 (and what you do) teach the app your taste; kept on this phone only ----------
 const loadTaste = () => { try{ return JSON.parse(localStorage.getItem('vg_taste')) || null; }catch(e){ return null; } };
 const tasteOn = () => localStorage.getItem('vg_taste_off') !== '1';
 function learnFrom(delta, quiet){
   if(!song || !song.feat) return; if(delta < 0 && song.rated === 'up') return; if(Math.abs(delta) >= 1 && song.rated && song.rated !== 'auto') return toast('Already rated — thank you');
-  const t = S.tasteLearn(loadTaste(), song, delta); try{ localStorage.setItem('vg_taste', JSON.stringify(t)); }catch(e){}
+  const t = S.tasteLearn(loadTaste(), song, delta); try{ localStorage.setItem('vg_taste', JSON.stringify(t)); }catch(e){} tasteV2Record(delta);
   if(Math.abs(delta) >= 1) song.rated = delta > 0 ? 'up' : 'down'; else if(!song.rated) song.rated = 'auto';
   syncRate(); if(!quiet) toast(delta > 0 ? '👍 Noted — more music like this' : '👎 Noted — less of this. Tap 🎲 Next for a new tune');
 }
@@ -562,7 +588,7 @@ function tasteSheet(){
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="tasteUse" ${tasteOn() ? 'checked' : ''}> Use my taste when making songs</label>
     <button id="tasteReset" style="margin-top:10px">🗑️ Forget everything and start again</button>`, () => {
     $('tasteUse').onchange = () => localStorage.setItem('vg_taste_off', $('tasteUse').checked ? '0' : '1');
-    $('tasteReset').onclick = () => { if(!confirm('Forget all your ratings?')) return; localStorage.removeItem('vg_taste'); toast('Forgotten. The app starts fresh'); tasteSheet(); syncRate(); };
+    $('tasteReset').onclick = () => { if(!confirm('Forget all your ratings?')) return; localStorage.removeItem('vg_taste'); localStorage.removeItem(TASTE_V2_KEY); toast('Forgotten. The app starts fresh'); tasteSheet(); syncRate(); };
   });
 }
 // ---------- build my music: the person chooses raga, instruments, rhythm, speed, feel and song form ----------
@@ -994,6 +1020,7 @@ async function makeOneTap(){
   try{ localStorage.setItem('vg_studio_onetap', JSON.stringify(OT)); }catch(e){}
   closeSheet(); pushUndo();
   const opts = {taste:tasteOn() ? loadTaste() : null, build:OT.mood === 'build' ? OT.build : null, mood:OT.mood, seconds:OT.seconds, key:OT.key || null, scale:OT.scale || null, seed:OT.seed, nature:OT.nature || null, lead:OT.mood === 'solo' ? (OT.solo || 's:bansuri') : OT.lead || null, support:OT.mood === 'solo' ? null : OT.support || null, custom:OT.custom, rich:OT.rich !== false, parts:OT.parts || null, rhythm:OT.rhythm || null};
+  tasteV2Apply(opts);
   let s;
   try{ s = S.compose(opts); s.made = {...opts, taste:undefined}; loadSong(s); PR.sx = 0; PR.sy = -1; renderEditor(); }
   catch(e){ logProblem('making a song (' + OT.mood + ', tune ' + OT.seed + '): ' + e.message); return restoreGood(); }
