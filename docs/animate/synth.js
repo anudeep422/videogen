@@ -58,22 +58,37 @@ function string(f, dur, o = {}){
   const pd = Math.max(1, Math.round(pluck * N0)); for(let i = ex.length - 1; i >= pd; i--) ex[i] -= ex[i - pd];
   for(let i = 0; i < ex.length && i < maxN; i++) buf[i] = ex[i] * (o.vel ?? 1);
   const T60 = o.t60 ?? 3, damp = o.damp ?? 0.5, stopAt = Math.floor(dur * SR), muteK = t60k(0.08);
-  let w = ex.length % maxN, prev = 0, mute = 1;
+  let w = ex.length % maxN, prev = 0, mute = 1, last = 0;
   const glide = o.glide;   // function(time) -> semitone offset
+  // jawari bridge (o.bridge > 0): the curved bridge is a soft wall on one side of the string. Each swing that reaches it
+  // is bent back a little, which keeps feeding new high overtones into the note. Loud notes reach the wall more, so the
+  // shimmer is strong at first and slowly changes as the note dies away - the 'sweep' of a real veena, sitar or tanpura.
+  const bridge = o.bridge || 0; let pk0 = 1e-9; for(let i = 0; i < ex.length; i++) pk0 = Math.max(pk0, Math.abs(ex[i] * (o.vel ?? 1)));
+  const bGap = o.bridgeGap ?? 0.5, envK = Math.exp(-1 / (0.03 * SR)); let env = 0;
   for(let i = 0; i < len; i++){
-    const st = glide ? glide(i / SR) : 0, N = N0 / Math.pow(2, st / 12);
+    const st = glide ? glide(i / SR) : 0; let N = N0 / Math.pow(2, st / 12);
+
     let rp = w - N; while(rp < 0) rp += maxN; const i0 = Math.floor(rp), fr = rp - i0, i1 = (i0 + 1) % maxN;
     const cur = buf[i0] * (1 - fr) + buf[i1] * fr;
     const g = Math.pow(10, -3 * (N / SR) / T60);
     let y = g * (damp * cur + (1 - damp) * prev); prev = cur;
     if(i > stopAt && o.mute){ mute *= muteK; y *= 0.995; }
-    buf[w] = y; w = (w + 1) % maxN; out[i] = y * mute;
+    if(bridge){ env = Math.max(Math.abs(y), env * envK); const thr = bGap * env, over = y - thr; if(over > 0 && env > 1e-6) y = thr + over / (1 + bridge * 4 * over / env); }   // the wall bends the swing back (it sits close to the string, so even soft notes touch it)
+    buf[w] = y; w = (w + 1) % maxN; out[i] = y * mute; last = y;
   }
   return out;
 }
 // jawari: the curved bridge makes veena / sitar / tanpura buzz; louder notes buzz more
 function jawari(x, amount){ if(!amount) return x; const k = 1 + amount * 6, nrm = Math.tanh(k);
   for(let i = 0; i < x.length; i++){ const v = x[i]; x[i] = v * (1 - amount * 0.5) + amount * 0.5 * Math.tanh(k * v) / nrm; } return x; }
+// jawari sweep: the bridge makes one band of overtones 'sing' and that band slides slowly down as the note rings
+// (from about the 14th overtone towards the 5th). amount 0 = off. hi/lo = start/end overtone, time = slide time (s)
+function jawariSweep(x, f0, amount, o = {}){ if(!amount) return x;
+  const hi = o.hi ?? 14, lo = o.lo ?? 5, T = o.time ?? 1.6, q = o.q ?? 7, y = new Float32Array(x.length); let c1 = 0, c2 = 0;
+  for(let i = 0; i < x.length; i++){ const t = i / SR, n = lo + (hi - lo) * Math.exp(-t / (T / 3)), fc = Math.min(SR * 0.42, f0 * n), g = Math.tan(Math.PI * fc / SR), k = 1 / q;
+    const a1 = 1 / (1 + g * (g + k)), a2 = g * a1, a3 = g * a2, v3 = x[i] - c2, v1 = a1 * c1 + a2 * v3, v2 = c2 + a2 * c1 + a3 * v3; c1 = 2 * v1 - c1; c2 = 2 * v2 - c2;
+    y[i] = v1 * k; }   // band-pass
+  for(let i = 0; i < x.length; i++) x[i] += y[i] * amount * 3; return x; }
 // sympathetic strings (sitar taraf): comb resonators tuned to the raga's notes
 function sympathetic(x, freqs, mix = 0.15, fb = 0.996){
   const out = new Float32Array(x.length);
@@ -105,6 +120,7 @@ const PARAMS = {
     bright:PR(0.42, 0.05, 0.98, 'String', 'Brightness'), brightVel:PR(0.25, 0, 0.6, 'String', 'Louder = brighter'), pluck:PR(0.1, 0.02, 0.45, 'String', 'Pluck position'), pluckVar:PR(0.04, 0, 0.15, 'String', 'Pluck position varies'),
     damp:PR(0.52, 0.4, 0.7, 'String', 'Damping (dullness)'), tail:PR(1.4, 0.2, 4, 'String', 'Tail after release (s)'),
     buzz:PR(0.25, 0, 1.5, 'Buzz (jawari)', 'Buzz'), buzzVel:PR(0.2, 0, 1, 'Buzz (jawari)', 'Louder = more buzz'),
+    bridge:PR(6, 0, 20, 'Buzz (jawari)', 'Bridge touch (real jawari)'), sweep:PR(1, 0, 3, 'Buzz (jawari)', 'Singing sweep'), sweepTime:PR(1.8, 0.3, 6, 'Buzz (jawari)', 'Sweep time (s)'),
     b1f:PR(110, 60, 400, 'Body', 'Body 1 freq (Hz)', 1), b1q:PR(1, 0.3, 5, 'Body', 'Body 1 width'), b1g:PR(0.35, 0, 1.5, 'Body', 'Body 1 strength'),
     b2f:PR(180, 80, 600, 'Body', 'Body 2 freq (Hz)', 1), b2q:PR(1.2, 0.3, 5, 'Body', 'Body 2 width'), b2g:PR(0.5, 0, 1.5, 'Body', 'Body 2 strength'),
     b3f:PR(420, 200, 1200, 'Body', 'Body 3 freq (Hz)', 1), b3q:PR(1.5, 0.3, 5, 'Body', 'Body 3 width'), b3g:PR(0.3, 0, 1.5, 'Body', 'Body 3 strength'),
@@ -140,13 +156,13 @@ function wobble(len, seed, rate = 1.5, depth = 0.04){   // slow random change (b
 // ---------------------------------------------------------------- melodic instruments
 const INST = {
   veena(f, d, o){ const P = k => pv('veena', k), v = o.vel ?? 1, g = gamaka(o), t60 = Math.max(P('ringMin'), Math.min(P('ringMax'), P('ring') * Math.pow(220 / f, P('ringSlope'))));
-    let x = string(f, d, {t60, bright:Math.min(0.98, P('bright') + P('brightVel') * v), pluck:P('pluck') + P('pluckVar') * ((o.seed || 1) % 3) / 2, damp:P('damp'), glide:g, seed:o.seed, vel:v, ring:P('tail')});
-    x = jawari(x, P('buzz') + P('buzzVel') * v); x = body(x, [1, 2, 3, 4, 5].map(n => [P('b' + n + 'f'), P('b' + n + 'q'), P('b' + n + 'g')]));
+    let x = string(f, d, {t60, bridge:P('bridge'), bridgeGap:0.3, bright:Math.min(0.98, P('bright') + P('brightVel') * v), pluck:P('pluck') + P('pluckVar') * ((o.seed || 1) % 3) / 2, damp:P('damp'), glide:g, seed:o.seed, vel:v, ring:P('tail')});
+    x = jawari(x, P('buzz') + P('buzzVel') * v); x = jawariSweep(x, f, P('sweep') * (0.6 + 0.4 * v), {hi:14, lo:5, time:P('sweepTime')}); x = body(x, [1, 2, 3, 4, 5].map(n => [P('b' + n + 'f'), P('b' + n + 'q'), P('b' + n + 'g')]));
     if(P('level') !== 1) for(let i = 0; i < x.length; i++) x[i] *= P('level'); return x; },
-  sitar(f, d, o){ let x = string(f, d, {t60:3.6 * tp('sitar', 'ring'), bright:Math.min(0.98, 0.75 * tp('sitar', 'bright')), pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.2});
-    x = jawari(x, 0.6 * tp('sitar', 'buzz')); x = body(x, [[300, 1.5, 0.3 * tp('sitar', 'body')], [900, 2, 0.25], [2600, 3, 0.2]]);
-    if(o.taraf) x = sympathetic(x, o.taraf, 0.22); pluckClick(x, (o.vel ?? 1) * tp('sitar', 'click'), (o.seed || 1) + 5, 4000); return fingerSlide(x, gamaka(o), o.seed || 1, 0.004 * tp('sitar', 'slide')); },
-  tanpura(f, d, o){ let x = string(f, d, {t60:6, bright:0.5, pluck:0.25, damp:0.5, seed:o.seed, vel:o.vel, ring:2.5}); x = jawari(x, 0.8); return body(x, [[150, 1, 0.4], [600, 1.5, 0.2]]); },
+  sitar(f, d, o){ let x = string(f, d, {t60:3.6 * tp('sitar', 'ring'), bridge:8 * tp('sitar', 'buzz'), bridgeGap:0.3, bright:Math.min(0.98, 0.75 * tp('sitar', 'bright')), pluck:0.08, damp:0.55, glide:gamaka(o), seed:o.seed, vel:o.vel, ring:1.6});
+    x = jawari(x, 0.35 * tp('sitar', 'buzz')); x = jawariSweep(x, f, 1.2 * tp('sitar', 'sweep') * (0.6 + 0.4 * (o.vel ?? 1)), {hi:16, lo:6, time:1.5}); x = body(x, [[300, 1.5, 0.3 * tp('sitar', 'body')], [900, 2, 0.25], [2600, 3, 0.2]]);
+    x = sympathetic(x, o.taraf || [f, f * 2], o.taraf ? 0.22 : 0.1); /* the taraf strings ring along */ for(let i = 0; i < x.length; i++) x[i] *= 1.09; pluckClick(x, (o.vel ?? 1) * tp('sitar', 'click'), (o.seed || 1) + 5, 4000); return fingerSlide(x, gamaka(o), o.seed || 1, 0.004 * tp('sitar', 'slide')); },
+  tanpura(f, d, o){ let x = string(f, d, {t60:6, bridge:10, bridgeGap:0.25, bright:0.5, pluck:0.25, damp:0.5, seed:o.seed, vel:o.vel, ring:2.5}); x = jawari(x, 0.3); x = jawariSweep(x, f, 1.6, {hi:18, lo:6, time:3.2, q:9}); for(let i = 0; i < x.length; i++) x[i] *= 1.95; return body(x, [[150, 1, 0.4], [600, 1.5, 0.2]]); },   // same loudness as before
   santoor(f, d, o){ const v = o.vel ?? 1, x = new Float32Array(Math.floor((d + 2.2) * SR));
     [-0.004, 0, 0.0035].forEach((dt, k) => { const s = string(f * (1 + dt), d, {t60:3.2 * tp('santoor', 'ring'), bright:Math.min(0.98, (0.6 + 0.35 * v) * tp('santoor', 'bright')), pluck:0.06, damp:0.58, seed:(o.seed || 1) + k, vel:v * 0.7, ring:2.2}); for(let i = 0; i < s.length && i < x.length; i++) x[i] += s[i]; });
     // Clean profile: omit the synthetic broadband hammer transient.
@@ -280,5 +296,5 @@ function sfx(id){
   for(const [sn, t] of sounds){ const o = Math.floor(t * SR); for(let i = 0; i < sn.length && o + i < x.length; i++) x[o + i] += sn[i]; }
   return x;
 }
-window.VG_SYNTH = {SR, TUNE, PARAMS, KNOBS:{sitar:["bright", "ring", "buzz", "body", "click", "slide"], santoor:["bright", "ring", "click"]}, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
+window.VG_SYNTH = {SR, TUNE, PARAMS, KNOBS:{sitar:["bright", "ring", "buzz", "sweep", "body", "click", "slide"], santoor:["bright", "ring", "click"]}, note, stroke, sfx, INST:Object.keys(INST), STROKES:Object.keys(STROKES), biquad};
 })();
