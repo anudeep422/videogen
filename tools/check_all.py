@@ -150,6 +150,22 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`every Sound Lab number changes the sound, with no broken output (${dead.join(', ') || 'all work'})`, !dead.length]);
     let bad = 0; for(const k of Object.keys(Y.KNOBS).concat(Object.keys(Y.PARAMS))) for(const f of [130, 262, 523]){ const x = Y.note(k, f, 0.8, {vel:0.9, seed:2}); let pk = 0; for(const v of x){ if(!isFinite(v)) bad++; pk = Math.max(pk, Math.abs(v)); } if(pk < 0.01 || pk > 8) bad++; }
     out.rules.push([`upgraded code-made instruments make clean sound at low, middle and high notes (${bad} problems)`, bad === 0]); }
+  // electronic sounds (electro.js): clean at low/mid/high notes, drums clean, track effects work, pumping dips on the beat, old moods have no effects
+  { const E = window.VG_ELECTRO; let bad = [];
+    for(const id of Object.keys(E.INST)) for(const f of [55, 220, 880]){ const x = E.note(id, f, 0.8, {vel:0.9}); let pk = 0, nf = 0; for(const v of x){ if(!isFinite(v)) nf++; pk = Math.max(pk, Math.abs(v)); } if(nf || pk < 0.05 || pk > 1.01) bad.push(id + '@' + f); }
+    for(const [row] of E.DRUMS){ const x = E.stroke(row.slice(3)); let pk = 0, nf = 0; for(const v of x){ if(!isFinite(v)) nf++; pk = Math.max(pk, Math.abs(v)); } if(nf || pk < 0.05 || pk > 1.01) bad.push(row); }
+    out.rules.push([`electronic instruments and drums make clean sound (${bad.join(', ') || 'all ' + (Object.keys(E.INST).length + E.DRUMS.length) + ' clean'})`, !bad.length]);
+    out.rules.push(['electronic instruments and drum kit are in the Studio lists', Object.keys(E.INST).every(id => S.INSTRUMENTS['s:' + id]) && S.KITS.electro && S.KITS.electro.rows.length === E.DRUMS.length]);
+    const one = fx => ({title:'fx test', bpm:120, key:'A', scale:'minor', bars:2, meter:4, tracks:[{id:'f1', type:'inst', inst:'s:supersaw', name:'Saw', notes:[{t:0, d:7.9, m:57, v:0.8}, {t:0, d:7.9, m:64, v:0.8}], vol:0.8, pan:0, verb:0, fx}]});
+    const env = b => { const L = b.getChannelData(0), w = Math.floor(0.02 * b.sampleRate), e = []; for(let i = 0; i + w < L.length; i += w){ let s = 0; for(let j = i; j < i + w; j++) s += L[j] * L[j]; e.push(Math.sqrt(s / w)); } return e; };
+    const plain = await S.render(one(undefined)), full = await S.render(one({drive:0.5, filter:{type:'lowpass', freq:1200}, chorus:0.6, wow:1, delay:{beats:0.5, fb:0.4, mix:0.4}}));
+    let fin = true, diff = 0; const a = plain.getChannelData(0), b2 = full.getChannelData(0); for(let i = 0; i < Math.min(a.length, b2.length); i++){ if(!isFinite(b2[i])) fin = false; diff += Math.abs(a[i] - b2[i]); }
+    out.rules.push([`track effects (drive, filter, chorus, tape wobble, echo) change the sound cleanly (${diff.toFixed(0)})`, fin && diff > 100]);
+    const pe = env(await S.render(one({pump:{amt:0.8, every:1, rel:0.6}}))), beat = 0.5 / 0.02; let dip = 0, top = 0, n = 0;
+    for(let k = 1; k < 14; k++){ const i0 = Math.round(k * beat); if(i0 + 22 >= pe.length) break; dip += Math.min(...pe.slice(i0, i0 + 5)); top += Math.max(...pe.slice(i0 + 12, i0 + 23)); n++; }
+    out.rules.push([`pumping (sidechain) ducks on every beat (start of beat ${(100 * dip / top).toFixed(0)}% of its end)`, n > 5 && dip / top < 0.5]);
+    let fxm = 0; for(const m of Object.keys(S.MOODS)){ if(['custom'].includes(m) || S.MOODS[m].electro) continue; for(const seed of [1, 2]) if(S.compose({mood:m, seconds:30, seed}).tracks.some(t => t.fx)) fxm++; }
+    out.rules.push([`older moods get no electronic effects (${fxm} songs with effects)`, fxm === 0]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);

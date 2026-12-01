@@ -86,13 +86,16 @@ const SYN = {
   swell:{label:'Swell / riser (before a big moment)', range:[60, 60], g:'Effects'}, boom:{label:'Deep impact (boom)', range:[36, 36], g:'Effects'},
   crystal:{label:'Crystal bowl', range:[55, 84], g:'Bowls & bells'}, gong:{label:'Gong', range:[33, 55], g:'Bowls & bells'}, chimes:{label:'Wind chimes / bells', range:[72, 98], g:'Bowls & bells'},
 };
+// electronic instruments (808, supersaw, pluck, lead, pad, lo-fi keys) from electro.js join the code-made instruments
+if(window.VG_ELECTRO) for(const [id, v] of Object.entries(window.VG_ELECTRO.INST)) SYN[id] = {...v, g:'Electronic'};
 const GAMAKA_OK = new Set(['sw_sitar', 'sw_bansuri', 'sw_santoor', 'veena', 'sitar', 'bansuri', 'violin', 'violins', 'flute', 'shehnai', 'sitar_rec', 'oboe', 'clarinet', 'voice', 'cellos', 'violas', 'panflute', 'harmonium', 'reedorgan']);
-const SYNGAIN = {swell:0.5, boom:0.7, bowl_tibetan:0.75, bowl_rubbed:0.6, crystal:0.6, gong:0.8, chimes:0.45, veena:0.9, sitar:0.8, santoor:0.7, bansuri:0.7, harmonium:0.55, tanpura:0.5, guitar:0.8, kalimba:0.8, vibraphone:0.7, organ:0.45};
+const SYNGAIN = {e808:0.85, supersaw:0.5, pluck:0.6, lead:0.5, softpad:0.5, lofikeys:0.65, swell:0.5, boom:0.7, bowl_tibetan:0.75, bowl_rubbed:0.6, crystal:0.6, gong:0.8, chimes:0.45, veena:0.9, sitar:0.8, santoor:0.7, bansuri:0.7, harmonium:0.55, tanpura:0.5, guitar:0.8, kalimba:0.8, vibraphone:0.7, organ:0.45};
 const INSTRUMENTS = {};   // id -> {label, group, range, kind:'real'|'synth', ...}
 let manifest = null;
 
 // ---------------------------------------------------------------- drum kits (rows) and rhythms
 const KITS = {
+  electro:{label:'Electronic (808, trap, EDM, lo-fi)', rows:window.VG_ELECTRO ? window.VG_ELECTRO.DRUMS.map(([id, nm]) => ['s:' + id, nm]) : []},
   kit:{label:'Drum kit (real)', rows:[['r:kick', 'Kick'], ['r:snare', 'Snare'], ['r:snare_soft', 'Snare soft'], ['r:rim', 'Rim'], ['r:tom_hi', 'Tom'], ['r:conga_open', 'Conga'], ['r:bongo', 'Bongo'],
     ['r:cowbell', 'Cowbell'], ['r:claves', 'Claves'], ['s:shaker', 'Shaker'], ['s:bell:small', 'Sleigh bell']]},
   orch:{label:'Orchestra percussion (real)', rows:[['r:timpani', 'Timpani'], ['r:timpani_roll', 'Timp roll'], ['r:bdrum_concert', 'Bass drum'], ['r:big_drum', 'Big drum'],
@@ -275,7 +278,8 @@ function synNote(id, m, dur, v, art = {}){
   const slide = Number.isFinite(art.slide) ? art.slide : 0.12, rate = Number.isFinite(art.rate) ? art.rate : 5;
   const key = 'n|' + id + '|' + m + '|' + d + '|' + vv + '|' + seed + '|' + from + '|' + kampita + '|' + slide + '|' + rate;
   let b = synCache.get(key); if(b) return b;
-  b = toBuf(window.VG_SYNTH.note(id, hz(m), d, {vel:vv, seed, from, kampita, slide, rate}));
+  const EL = window.VG_ELECTRO && window.VG_ELECTRO.INST[id];
+  b = toBuf(EL ? window.VG_ELECTRO.note(id, hz(m), d, {vel:vv, seed, from, slide}) : window.VG_SYNTH.note(id, hz(m), d, {vel:vv, seed, from, kampita, slide, rate}));
   synCache.set(key, b); return b;
 }
 // Indian percussion one-shots from the Swara Sound Indian Percussion Kit (royalty-free, OK in apps; see samples/SWARA_SOUND_LICENSE.txt).
@@ -306,7 +310,7 @@ function synStroke(name, f, v){
     const n = Math.floor(src.length / ratio), x = new Float32Array(n);
     for(let i = 0; i < n; i++){ const p = i * ratio, q = p | 0; x[i] = 0.85 * ((src[q] || 0) + ((src[q + 1] || 0) - (src[q] || 0)) * (p - q)); }
     b = toBuf(x); synCache.set(key, b); return b; }
-  let x; try{ x = window.VG_SYNTH.stroke(name, {f, seed:1, vel:1}); }catch(e){ x = null; }
+  let x; try{ x = name.startsWith('el:') ? window.VG_ELECTRO.stroke(name.slice(3), {vel:1}) : window.VG_SYNTH.stroke(name, {f, seed:1, vel:1}); }catch(e){ x = null; }
   if(!x){ const base = name.replace(/_[a-z]+$/, '').replace(/:(tit|slap|ring|high|stamp|both|roll|stick|bend|ka|thi)$/, ''); try{ x = window.VG_SYNTH.stroke(base, {f, seed:1, vel:1}); }catch(e){} }
   b = toBuf(x || new Float32Array(64)); synCache.set(key, b); return b;
 }
@@ -400,7 +404,9 @@ const clipBufs = {}; let clipLoader = null;
 function setClipLoader(f){ clipLoader = f; }
 async function clipLoad(id){ if(clipBufs[id] || !clipLoader) return clipBufs[id]; try{ const b = await clipLoader(id); if(b) clipBufs[id] = b; }catch(e){ console.warn(e); } return clipBufs[id]; }
 const ambKey = (id, secs) => id + '|' + Math.ceil(secs + 1);
-async function ambLoad(id, secs){ const k = ambKey(id, secs); if(ambBufs[k]) return ambBufs[k]; if(!window.VG_AMB) return null; return ambBufs[k] = await window.VG_AMB.render(id, Math.ceil(secs + 1)); }
+async function ambLoad(id, secs){ const k = ambKey(id, secs); if(ambBufs[k]) return ambBufs[k];
+  if(id === 'vinyl' && window.VG_ELECTRO){ const x = window.VG_ELECTRO.crackle(Math.ceil(secs + 1)), b = new AudioBuffer({length:x.length, numberOfChannels:2, sampleRate:SR}); b.copyToChannel(x, 0); b.copyToChannel(x, 1); return ambBufs[k] = b; }
+  if(!window.VG_AMB) return null; return ambBufs[k] = await window.VG_AMB.render(id, Math.ceil(secs + 1)); }
 // buffers the song needs (so playback can start without gaps)
 function needs(song){
   const keys = new Set(), syn = [];
@@ -514,8 +520,41 @@ function trackNode(G, song, tr){
   const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 200;
   const treble = ctx.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 4000;
   const meter = ctx.createAnalyser(); meter.fftSize = 512;
-  input.connect(bass); bass.connect(treble); treble.connect(vol); vol.connect(pan); pan.connect(G.master); vol.connect(send); send.connect(G.verb); pan.connect(meter);
+  input.connect(bass); bass.connect(treble); if(tr.fx) fxChain(G, song, tr, treble, vol); else treble.connect(vol); vol.connect(pan); pan.connect(G.master); vol.connect(send); send.connect(G.verb); pan.connect(meter);
   const n = G.tracks[tr.id] = {input, vol, pan, send, bass, treble, meter}; mixTrack(G, song, tr); return n;
+}
+// ---------------------------------------------------------------- track effects (like FL Studio's mixer slots)
+// tr.fx = {drive:0..1, filter:{type, freq, q}, chorus:0..1, wow:0..1, delay:{beats, fb, mix}, pump:{amt, every, rel}, sweep:[[beat, hz], ...]}
+// drive, filter, chorus, wow (old-tape wobble) and delay sit on the track; pump (sidechain) and sweep are applied to each note (see fire)
+function fxChain(G, song, tr, from, to){
+  const ctx = G.ctx, fx = tr.fx, osc = (f, depth, target) => { const o = ctx.createOscillator(), d = ctx.createGain(); o.frequency.value = f; d.gain.value = depth; o.connect(d); d.connect(target); o.start(0); (G.oscs = G.oscs || []).push(o); };
+  let cur = from; const link = n => { cur.connect(n); cur = n; };
+  if(fx.drive){ const ws = ctx.createWaveShaper(), k = 1 + fx.drive * 8, n = 2048, cv = new Float32Array(n); for(let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); } ws.curve = cv; link(ws);
+    const back = ctx.createGain(); back.gain.value = 1 / (1 + fx.drive * 0.8); link(back); }
+  if(fx.filter){ const f = ctx.createBiquadFilter(); f.type = fx.filter.type || 'lowpass'; f.frequency.value = fx.filter.freq || 2000; f.Q.value = fx.filter.q ?? 0.7; link(f); }
+  if(fx.wow){ const d = ctx.createDelay(0.1); d.delayTime.value = 0.012; osc(0.55, 0.0022 * fx.wow, d.delayTime); osc(5.8, 0.00025 * fx.wow, d.delayTime); link(d); }
+  if(fx.chorus){ const out = ctx.createGain(), dry = ctx.createGain(); dry.gain.value = 1; cur.connect(dry); dry.connect(out);
+    for(const [rate, base] of [[0.8, 0.013], [1.13, 0.019]]){ const d = ctx.createDelay(0.1), w = ctx.createGain(); d.delayTime.value = base; osc(rate, 0.0025, d.delayTime); w.gain.value = 0.55 * fx.chorus; cur.connect(d); d.connect(w); w.connect(out); }
+    cur = out; }
+  cur.connect(to);
+  if(fx.delay){ const d = ctx.createDelay(4), fb = ctx.createGain(), lp = ctx.createBiquadFilter(), wet = ctx.createGain();
+    d.delayTime.value = Math.min(3.9, (fx.delay.beats || 0.75) * spb(song)); fb.gain.value = Math.min(0.85, fx.delay.fb ?? 0.35); lp.type = 'lowpass'; lp.frequency.value = 3500; wet.gain.value = fx.delay.mix ?? 0.3;
+    cur.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(to); }
+}
+// value of a filter sweep [[beat, hz], ...] at a beat (exponential between points, held at the ends)
+function sweepAt(sw, beat){ if(beat <= sw[0][0]) return sw[0][1]; for(let i = 1; i < sw.length; i++) if(beat <= sw[i][0]){ const [b0, f0] = sw[i - 1], [b1, f1] = sw[i], u = (beat - b0) / Math.max(1e-6, b1 - b0); return f0 * Math.pow(f1 / f0, u); } return sw[sw.length - 1][1]; }
+// per-note pumping (sidechain) and filter sweep: song time s (seconds) plays at context time when + (s - s0)
+function noteFx(G, song, e, when, offset, node, span){
+  const fx = e.tr.fx, ctx = G.ctx, k = spb(song), s0 = e.s + offset, s1 = s0 + span;
+  if(fx.sweep && fx.sweep.length){ const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.9; const at = s => when + (s - s0), v = s => Math.max(40, Math.min(18000, sweepAt(fx.sweep, s / k)));
+    f.frequency.setValueAtTime(v(s0), when); for(const [b] of fx.sweep){ const s = b * k; if(s > s0 && s < s1) f.frequency.exponentialRampToValueAtTime(v(s), at(s)); } f.frequency.exponentialRampToValueAtTime(v(s1), at(s1));
+    node.connect(f); node = f; }
+  if(fx.pump && fx.pump.amt > 0){ const g = ctx.createGain(), P = fx.pump, ev = (P.every || 1) * k, rel = (P.rel ?? 0.55) * ev, lo = 1 - Math.min(0.95, P.amt), at = s => when + (s - s0);
+    const val = s => { const ph = ((s % ev) + ev) % ev; return ph >= rel ? 1 : lo + (1 - lo) * ph / rel; };
+    g.gain.setValueAtTime(val(s0), when); let s = Math.floor(s0 / ev) * ev; if(s0 - s < rel) g.gain.linearRampToValueAtTime(1, at(s + rel));
+    for(s += ev; s < s1; s += ev){ g.gain.setValueAtTime(1, at(s) - 0.004); g.gain.linearRampToValueAtTime(lo, at(s)); g.gain.linearRampToValueAtTime(1, at(s + rel)); }
+    node.connect(g); node = g; }
+  return node;
 }
 function mixTrack(G, song, tr){
   const n = G.tracks[tr.id]; if(!n) return;
@@ -536,7 +575,9 @@ function fire(G, song, e, when, offset = 0){
   const ctx = G.ctx, src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = info.buf; src.playbackRate.value = info.rate;
   const vel = e.type === 'amb' || e.type === 'clip' ? 1 : e.type === 'hit' ? e.v : info.layered ? 0.55 + 0.45 * e.v : 0.3 + 0.7 * e.v;
   if(e.cents) src.playbackRate.value = info.rate * Math.pow(2, e.cents / 1200);
-  g.gain.value = info.gain * vel; src.connect(g); g.connect(trackNode(G, song, e.tr).input);
+  g.gain.value = info.gain * vel; src.connect(g);
+  const fxOn = e.tr.fx && (e.tr.fx.pump || (e.tr.fx.sweep && e.tr.fx.sweep.length)) && !info.amb;
+  (fxOn ? noteFx(G, song, e, when, offset, g, Math.max(0.05, (e.type === 'note' ? e.dur - offset : 0) + (info.buf.duration / (info.rate || 1)) * (e.type === 'note' ? 0 : 1) + (info.release || 0.3) * 2 + 0.1)) : g).connect(trackNode(G, song, e.tr).input);
   if(info.amb){ src.start(when, offset); src.stop(when + Math.max(0.1, e.dur - offset + 0.5)); return src; }
   if(e.type === 'note'){
     const len = info.buf.duration / info.rate; let skip = 0;
@@ -580,7 +621,7 @@ class Player {
   constructor(){ this.ctx = null; this.G = null; this.playing = false; this.srcs = new Set(); this.metro = false; this.loop = false; this.gen = 0; }
   ensure(song){
     if(!this.ctx){ this.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'playback'}); }   // bigger buffers: smooth on phones
-    if(!this.G || this.G.song !== song){ this.G = graph(this.ctx, song); this.G.song = song; }
+    if(!this.G || this.G.song !== song){ if(this.G && this.G.oscs) for(const o of this.G.oscs){ try{ o.stop(); }catch(e){} } this.G = graph(this.ctx, song); this.G.song = song; }
     if(this.ctx.state === 'suspended') this.ctx.resume();
     return this.G;
   }
