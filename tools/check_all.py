@@ -166,6 +166,20 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`pumping (sidechain) ducks on every beat (start of beat ${(100 * dip / top).toFixed(0)}% of its end)`, n > 5 && dip / top < 0.5]);
     let fxm = 0; for(const m of Object.keys(S.MOODS)){ if(['custom'].includes(m) || S.MOODS[m].electro) continue; for(const seed of [1, 2]) if(S.compose({mood:m, seconds:30, seed}).tracks.some(t => t.fx)) fxm++; }
     out.rules.push([`older moods get no electronic effects (${fxm} songs with effects)`, fxm === 0]); }
+  // modern producer moods: each sounds like its name
+  for(const seed of [1, 2, 3]){
+    const lo = S.compose({mood:'lofi', seconds:60, seed}), ch = lo.tracks.find(t => /^Chords/.test(t.name)), groups = {};
+    if(ch) for(const n of ch.notes){ const k = Math.round(n.t); groups[k] = (groups[k] || 0) + 1; }
+    out.rules.push([`lofi tune ${seed}: vinyl crackle, lazy swing, dusty master, jazzy 4-note chords, tape wobble`, lo.tracks.some(t => t.amb === 'vinyl') && lo.hf === 'lofi' && S.masterOf(lo) === 'lofi' && Object.values(groups).some(c => c >= 4) && ch && ch.fx && ch.fx.wow > 0 && lo.bpm < 90]);
+    const tp = S.compose({mood:'trap', seconds:60, seed}), dr = tp.tracks.find(t => t.type === 'drum' && t.kit === 'electro'), hs = (dr ? dr.hits : []).filter(h => h.row === 's:el:hat').map(h => h.t).sort((a, b) => a - b);
+    const rolls = hs.filter((t, i) => i && t - hs[i - 1] < 0.2).length, slides = S.events(tp).filter(e => e.tr.inst === 's:e808' && e.g && e.g.from).length;
+    out.rules.push([`trap tune ${seed}: 808 kick + 808 bass with slides (${slides}), hi-hat rolls (${rolls}), fast tempo (${Math.round(tp.bpm)})`, dr && dr.grid['s:el:kick808'] && slides > 0 && rolls >= 6 && tp.bpm >= 128]);
+    const ed = S.compose({mood:'edm', seconds:60, seed}), drops = ed.sections.filter(x => x.type === 'B' && x.b0 >= 2), ec = ed.tracks.find(t => /^Chords/.test(t.name)), riser = ed.tracks.find(t => t.name === 'Riser'), ekd = ed.tracks.find(t => t.type === 'drum');
+    const okDrops = drops.every(d => riser && riser.notes.some(n => Math.abs(n.t + n.d - d.b0 * ed.meter) < 0.01) && ekd.hits.some(h => h.row === 's:el:crash' && Math.abs(h.t - d.b0 * ed.meter) < 0.01));
+    out.rules.push([`edm tune ${seed}: four-on-the-floor, pumping chords, build-up (riser + crash) into every drop (${drops.length} drops)`, ekd && ekd.grid['s:el:kick'] && ekd.grid['s:el:kick'].filter(v => v).length === 4 && ec && ec.fx && ec.fx.pump && ec.fx.pump.amt >= 0.5 && drops.length > 0 && okDrops]);
+    const bp = S.compose({mood:'bollypop', seconds:60, seed}), mel = bp.tracks.find(t => /^Melody ·/.test(t.name)), drs = bp.tracks.filter(t => t.type === 'drum').map(t => t.kit);
+    out.rules.push([`bollypop tune ${seed}: recorded Indian/real lead (${mel && mel.inst}), modern beat + dholak, 808 bass`, mel && /^r:/.test(mel.inst) && drs.includes('electro') && drs.includes('folk') && bp.tracks.some(t => t.inst === 's:e808')]); }
+  for(const m of ['lofi', 'trap', 'edm', 'bollypop']){ const s = S.compose({mood:m, seconds:60, seed:1}); out.rules.push([`${m}: no film swells, electronic kit, room ${S.roomOf(s)}, mastering ${S.masterOf(s)}`, !s.tracks.some(t => /^Swells/.test(t.name)) && s.tracks.some(t => t.kit === 'electro')]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);

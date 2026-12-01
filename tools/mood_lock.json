@@ -97,6 +97,51 @@
   ],
   "verb": 0.3
  },
+ "bollypop": {
+  "alts": {
+   "counter": [
+    "r:sw_sitar",
+    "r:sw_bansuri",
+    "r:flute",
+    "r:violin"
+   ],
+   "melody": [
+    "r:sw_bansuri",
+    "r:sw_sitar",
+    "r:shehnai",
+    "r:flute"
+   ]
+  },
+  "bpm": [
+   96,
+   110
+  ],
+  "hf": "bhakti",
+  "indian": true,
+  "keys": [
+   "C#",
+   "D",
+   "C"
+  ],
+  "master": "club",
+  "mstyle": null,
+  "parts": {
+   "bass": "s:e808",
+   "counter": "r:sw_sitar",
+   "melody": "r:sw_bansuri",
+   "pad": "s:softpad"
+  },
+  "rhythm": "bollypop",
+  "rhythm2": "dholak",
+  "room": "studio",
+  "scales": [
+   "kharaharapriya",
+   "mohanam",
+   "kalyani",
+   "major"
+  ],
+  "verb": 0.3
+ },
  "bowls": {
   "alts": {},
   "bpm": [
@@ -361,6 +406,43 @@
   ],
   "verb": 0.3
  },
+ "edm": {
+  "alts": {
+   "melody": [
+    "s:lead",
+    "s:pluck",
+    "r:piano"
+   ]
+  },
+  "bpm": [
+   122,
+   128
+  ],
+  "hf": "club",
+  "indian": false,
+  "keys": [
+   "A",
+   "F",
+   "G",
+   "C"
+  ],
+  "master": "club",
+  "mstyle": "bright",
+  "parts": {
+   "arp": "s:pluck",
+   "bass": "s:e808",
+   "melody": "s:lead",
+   "pad": "s:supersaw"
+  },
+  "rhythm": "edm",
+  "rhythm2": null,
+  "room": "hall",
+  "scales": [
+   "minor",
+   "major"
+  ],
+  "verb": 0.3
+ },
  "festival": {
   "alts": {},
   "bpm": [
@@ -538,6 +620,44 @@
    "major"
   ],
   "verb": 0.2
+ },
+ "lofi": {
+  "alts": {
+   "melody": [
+    "r:nylon",
+    "r:flute",
+    "s:pluck",
+    "r:vibraphone"
+   ]
+  },
+  "bpm": [
+   72,
+   84
+  ],
+  "hf": "lofi",
+  "indian": false,
+  "keys": [
+   "D",
+   "F",
+   "C",
+   "A"
+  ],
+  "master": "lofi",
+  "mstyle": "romantic",
+  "parts": {
+   "bass": "s:e808",
+   "melody": "r:nylon",
+   "pad": "s:lofikeys"
+  },
+  "rhythm": "lofi",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "kharaharapriya",
+   "major",
+   "minor"
+  ],
+  "verb": 0.3
  },
  "meditation": {
   "alts": {},
@@ -807,6 +927,43 @@
    "mohanam"
   ],
   "verb": 0.5
+ },
+ "trap": {
+  "alts": {
+   "melody": [
+    "s:pluck",
+    "r:glock",
+    "r:musicbox",
+    "r:flute"
+   ]
+  },
+  "bpm": [
+   130,
+   150
+  ],
+  "hf": "club",
+  "indian": false,
+  "keys": [
+   "C",
+   "D",
+   "F",
+   "G"
+  ],
+  "master": "club",
+  "mstyle": null,
+  "parts": {
+   "bass": "s:e808",
+   "melody": "s:pluck",
+   "pad": "s:softpad"
+  },
+  "rhythm": "trap",
+  "rhythm2": null,
+  "room": "studio",
+  "scales": [
+   "minor",
+   "keeravani"
+  ],
+  "verb": 0.25
  },
  "vedic": {
   "alts": {},

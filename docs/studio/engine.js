@@ -151,6 +151,10 @@ const RHYTHMS = {
   latin:{name:'Latin (conga, claves)', kit:'kit', steps:16, stepBeats:0.25, pat:{'r:kick':'x-------x-------', 'r:claves':'x--x--x---x-x---', 'r:conga_open':'------x-------x-', 'r:bongo':'--o---o---o---o-', 's:shaker':'oooooooooooooooo'}},
   waltz:{name:'Waltz (3/4)', kit:'kit', steps:12, stepBeats:0.25, pat:{'r:kick':'x-----------', 'r:rim':'----x---x---', 's:shaker':'o-o-o-o-o-o-'}},
   march:{name:'Orchestral march', kit:'orch', steps:16, stepBeats:0.25, pat:{'r:bdrum_concert':'x-------x-------', 'r:snare':'x--xx-x-x--xx-xx', 'r:timpani':'x---------------'}},
+  lofi:{name:'Lo-fi lazy beat', kit:'electro', steps:16, stepBeats:0.25, pat:{'s:el:kick':'x-------x-x-----', 's:el:snare':'----o-------o---', 's:el:hat':'o-o-o-o-o-o-o-o-', 's:el:rim':'-------o-------o'}},
+  trap:{name:'Trap (half-time)', kit:'electro', steps:16, stepBeats:0.25, pat:{'s:el:kick808':'x------x--x-----', 's:el:clap':'--------x-------', 's:el:hat':'x-x-x-x-x-x-x-x-', 's:el:ohat':'--------------o-'}},
+  edm:{name:'EDM four-on-the-floor', kit:'electro', steps:16, stepBeats:0.25, pat:{'s:el:kick':'x---x---x---x---', 's:el:clap':'----x-------x---', 's:el:ohat':'--x---x---x---x-', 's:el:hat':'o-o-o-o-o-o-o-o-'}},
+  bollypop:{name:'Bollywood pop beat', kit:'electro', steps:16, stepBeats:0.25, pat:{'s:el:kick':'x-----x---x-----', 's:el:clap':'----x-------x---', 's:el:hat':'o-x-o-x-o-x-o-x-'}},
   epic:{name:'Cinematic drums', kit:'orch', steps:16, stepBeats:0.25, pat:{'r:big_drum':'x--x--x---x-----', 'r:timpani':'x-------x-----x-', 'r:snare_soft':'------------oooo'}},
 };
 const velOf = c => c === 'x' ? 1 : c === 'o' ? 0.55 : 0;
@@ -340,13 +344,15 @@ const HFP = {
   classical:{swell:0.14, rit:0.18, vib:0.24, grace:0.2, accent:0.9, swing:0, port:0.3},
   grand:    {swell:0.3, rit:0.15, vib:0.26, grace:0.05, accent:1.1, swing:0, port:0.35},
   groove:   {swell:0.1, rit:0.05, vib:0.22, grace:0.12, accent:1.1, swing:0.18, port:0.3},
+  lofi:     {swell:0.06, rit:0.08, vib:0.1, grace:0.05, accent:0.8, swing:0.24, port:0.1},     // lazy swing
+  club:     {swell:0.02, rit:0, vib:0.08, grace:0, accent:1.3, swing:0, port:0},              // tight, on the grid
 };
 const HF_MOOD = {spiritual:'gentle', calm:'gentle', meditation:'gentle', zen:'gentle', bowls:'gentle', vedic:'gentle', church:'gentle',
   happy:'bright', motivational:'bright', cowboy:'bright', africa:'bright', western:'tender', kids:'bouncy',
   sad:'tender', romantic:'tender', spanish:'tender', desert:'tender',
   devotional:'bhakti', aarti:'bhakti', folk:'bhakti', festival:'bhakti', wedding:'bhakti',
   carnatic:'classical', hindustani:'classical', solo:'classical', custom:'classical',
-  cinematic:'grand', orchestra:'grand', jazz:'groove', blues:'groove'};
+  cinematic:'grand', orchestra:'grand', jazz:'groove', blues:'groove', lofi:'lofi', trap:'club', edm:'club', bollypop:'bhakti'};
 const VIB_OK = new Set(['fiddle', 'cello1', 'viola1', 'altosax', 'sopsax', 'ehorn', 'recorder', 'shakuhachi', 'whistle', 'piccolo', 'mutetpt', 'sw_bansuri', 'violin', 'violins', 'violas', 'cellos', 'flute', 'oboe', 'clarinet', 'horn', 'trumpet', 'trombone', 'tsax', 'voice', 'choir', 'harmonica', 'ocarina', 'panflute', 'shehnai', 'bansuri', 'accordion']);
 function events(song){
   const ev = [], k = spb(song), TB = totalBeats(song), feel = song.feel ?? 0.6, bpb = beatsPerBar(song);
@@ -365,7 +371,7 @@ function events(song){
       const H = HFP[song.hf], lead = /^(Melody|Second melody|My )/.test(tr.name || ''), vibOk = GI && VIB_OK.has(GI.id);
       tr.notes.forEach((n, i) => { if(n.t >= TB) return;
         const dt = feel * (hsh(th, i * 2 + 1) - 0.5) * 0.036, dv = feel * ((hsh(th, i * 2 + 2) - 0.5) * 0.16 + accent(n.t) * (H ? H.accent : 1)), dur = Math.min(n.d, TB + 4 - n.t) * k;
-        let g = null, hv = 1, ht = 0;
+        let g = n.g ? {...n.g} : null, hv = 1, ht = 0;   // a slide written on the note itself (808 slides) is kept
         if(H){ const ph = ((n.t / bpb) % 4) / 4; hv = 1 + H.swell * (Math.sin(Math.PI * ph) - 0.5);   // phrase swell
           if(H.swing && Math.abs((n.t % 1) - 0.5) < 1e-3) ht += H.swing * k;                       // swing
           if(lead && H.rit){ const p8 = n.t % (8 * bpb), x = p8 - (8 * bpb - 1); if(x > 0) ht += H.rit * k * x * x; } }   // linger at the end of 8 bars
@@ -456,7 +462,7 @@ const ROOMS = {
 const ROOM_MOOD = {spiritual:'temple', devotional:'temple', aarti:'temple', vedic:'temple', bowls:'temple', meditation:'temple', hindustani:'temple', carnatic:'temple', solo:'temple', custom:'temple',
   calm:'hall', zen:'hall', sad:'hall', romantic:'hall', spanish:'hall', desert:'hall', western:'hall',
   kids:'studio', motivational:'studio', happy:'studio', jazz:'studio', blues:'studio', cowboy:'studio', africa:'studio', folk:'studio', festival:'studio', wedding:'studio',
-  cinematic:'bighall', orchestra:'bighall', church:'bighall'};
+  cinematic:'bighall', orchestra:'bighall', church:'bighall', lofi:'studio', trap:'studio', edm:'hall', bollypop:'studio'};
 const roomOf = song => ROOMS[song.room] ? song.room : ROOM_MOOD[song.mood] || song.autoRoom || 'classic';
 const irCache = {};
 function impulse(ctx, room = 'classic'){
@@ -482,10 +488,12 @@ const MASTER = {
   warm:  {label:'Warm (devotional, songs)', mud:-2.0, low:1.6, air:2.0, drive:1.3, glueT:-21, glueR:2.0, width:1.2, post:1.14},
   punchy:{label:'Punchy (happy, upbeat)', mud:-2.5, low:2.4, air:3.0, drive:1.6, glueT:-18, glueR:2.8, width:1.28, post:1.22},
   grand: {label:'Grand (film, orchestra)', mud:-2.0, low:2.2, air:2.6, drive:1.4, glueT:-19, glueR:2.4, width:1.4, post:1.18},
+  club:  {label:'Club (EDM, trap, pop)', mud:-2.5, low:3.0, air:2.6, drive:1.7, glueT:-16, glueR:3.2, width:1.35, post:1.26},
+  lofi:  {label:'Lo-fi (warm, dusty)', mud:-1.0, low:2.0, air:-3.0, drive:1.5, glueT:-20, glueR:2.4, width:1.05, post:1.15},
 };
 const MASTER_MOOD = {spiritual:'gentle', meditation:'gentle', calm:'gentle', bowls:'gentle', solo:'gentle', vedic:'gentle', zen:'gentle', carnatic:'gentle', hindustani:'gentle', church:'gentle',
   devotional:'warm', aarti:'warm', romantic:'warm', sad:'warm', folk:'warm', desert:'warm', spanish:'warm', cowboy:'warm', western:'warm', blues:'warm', jazz:'warm', custom:'gentle',
-  happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand'};
+  happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand', lofi:'lofi', trap:'club', edm:'club', bollypop:'club'};
 const masterOf = song => MASTER[song.mastering] ? song.mastering : MASTER_MOOD[song.mood] || song.autoMaster || 'warm';
 function graph(ctx, song){
   const master = ctx.createGain(); master.gain.value = song.master ?? 0.9;
@@ -1228,6 +1236,15 @@ const MOODS = {
   custom:{name:'🎛️ My own choice', scales:['mohanam'], bpm:[70, 80], keys:['C#'], indian:true, parts:{}, verb:0.4},
   orchestra:{alts:{melody:['r:flute', 'r:oboe', 'r:clarinet', 'r:violin', 'r:horn'], arp:['r:harp', 'r:celesta', 'r:glock']}, mstyle:'romantic', name:'🎻 Orchestra', scales:['major', 'minor'], bpm:[84, 96], keys:['D', 'G', 'C'],
     parts:{melody:'r:flute', counter:'r:oboe', pad:'r:violins', bass:'r:basses', arp:'r:harp'}, rhythm:'march', verb:0.45},
+  // modern producer moods (electro.js sounds + track effects; see electroize)
+  lofi:{electro:'lofi', mstyle:'romantic', alts:{melody:['r:nylon', 'r:flute', 's:pluck', 'r:vibraphone']}, name:'☕ Lo-fi chill', scales:['kharaharapriya', 'major', 'minor'], bpm:[72, 84], keys:['D', 'F', 'C', 'A'],
+    parts:{melody:'r:nylon', pad:'s:lofikeys', bass:'s:e808'}, rhythm:'lofi', verb:0.3},
+  trap:{electro:'trap', alts:{melody:['s:pluck', 'r:glock', 'r:musicbox', 'r:flute']}, name:'🔥 Trap / hip-hop beat', scales:['minor', 'keeravani'], bpm:[130, 150], keys:['C', 'D', 'F', 'G'],
+    parts:{melody:'s:pluck', pad:'s:softpad', bass:'s:e808'}, rhythm:'trap', verb:0.25},
+  edm:{electro:'edm', mstyle:'bright', alts:{melody:['s:lead', 's:pluck', 'r:piano']}, name:'🎧 EDM / dance', scales:['minor', 'major'], bpm:[122, 128], keys:['A', 'F', 'G', 'C'],
+    parts:{melody:'s:lead', pad:'s:supersaw', bass:'s:e808', arp:'s:pluck'}, rhythm:'edm', verb:0.3},
+  bollypop:{electro:'bolly', indian:true, alts:{melody:['r:sw_bansuri', 'r:sw_sitar', 'r:shehnai', 'r:flute'], counter:['r:sw_sitar', 'r:sw_bansuri', 'r:flute', 'r:violin']}, name:'🪔 Bollywood / devotional pop', scales:['kharaharapriya', 'mohanam', 'kalyani', 'major'], bpm:[96, 110], keys:['C#', 'D', 'C'],
+    parts:{melody:'r:sw_bansuri', counter:'r:sw_sitar', pad:'s:softpad', bass:'s:e808'}, rhythm:'bollypop', rhythm2:'dholak', verb:0.3},
 };
 const ROLE_NAME = {bowls:'Singing bowls', hum:'Rubbed bowl (hum)', sparkle:'Chimes', melody:'Melody', counter:'Second melody', pad:'Chords', bass:'Bass', arp:'Arpeggio', drone:'Drone'};
 const ROLE_VOL = {bowls:0.6, hum:0.45, sparkle:0.32, melody:0.78, counter:0.62, pad:0.55, bass:0.7, arp:0.56, drone:0.45};
@@ -1508,7 +1525,7 @@ function compose_(o){
   if(o.nature && window.VG_AMB) song.tracks.push({id:tid(), type:'amb', amb:o.nature, name:'Nature · ' + ((window.VG_AMB.LIST.find(a => a.id === o.nature) || {}).name || o.nature), vol:0.4, pan:0, verb:0});
   // drum fill in the last two beats before each chorus (and before the ending when there is no tihai)
   const mainDr = song.tracks.find(t => t.type === 'drum');
-  if(mainDr && meter === 4 && mainDr.kit !== 'calm' && !mainDr.bols){ const rows = Object.entries(mainDr.grid).map(([r, a]) => [r, a.reduce((x, y) => x + y, 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(r => !/shaker|bowl|bell|manjira|taalam/.test(r));
+  if(mainDr && meter === 4 && mainDr.kit !== 'calm' && !mainDr.bols && !M.electro){ const rows = Object.entries(mainDr.grid).map(([r, a]) => [r, a.reduce((x, y) => x + y, 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(r => !/shaker|bowl|bell|manjira|taalam/.test(r));
     if(rows.length) for(let k = 1; k < secs_.length; k++){ const sec = secs_[k]; if(sec.type !== 'B' && !(sec.type === 'outro' && !(mainDr.hits || []).length)) continue;
       const t0 = sec.b0 * meter - 2, n = R() < 0.5 ? 8 : 6; for(let q = 0; q < n; q++) (mainDr.hits = mainDr.hits || []).push({t:t0 + q * 2 / n, row:rows[q % Math.min(2, rows.length)], v:0.55 + 0.45 * q / n}); } }
   // arrangement: a short break before the last chorus (drum fill kept), and for band moods a lift up in the last chorus
@@ -1541,6 +1558,7 @@ function compose_(o){
     for(const [role, ids] of Object.entries(M.rot || {})) takeTurns([song.tracks.find(t => t.type === 'inst' && t.inst === ids[0] && t.name.startsWith(ROLE_NAME[role]))], ids, id => `${ROLE_NAME[role]} · ${INSTRUMENTS[id].label}`);
   }
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
+  if(M.electro) electroize(song, M, rng(seedA + 4049), secs_, o);
   delete song._used;
   { const r0 = (bpm0 - M.bpm[0]) / Math.max(1, M.bpm[1] - M.bpm[0]), mel = song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second melody|Answer)/.test(t.name)).flatMap(t => t.notes);
     song.feat = {raga:scale, insts:[...new Set(song.tracks.filter(t => t.type === 'inst').map(t => t.inst))], style, shape:shape.join(''), intro:introMode, speed:r0 < 0.34 ? 'slow' : r0 > 0.66 ? 'fast' : 'mid', mel:melMetrics(mel)}; }
@@ -1548,6 +1566,83 @@ function compose_(o){
   return song;
 }
 
+// ---------------------------------------------------------------- the producer: modern moods get effects, 808 patterns, hi-hat rolls, build-ups and drops
+function electroize(song, M, R, secs_, o){
+  const st = M.electro, bpb = song.meter || 4, tr = re => song.tracks.filter(t => re.test(t.name || '')), mains = secs_.filter(x => /^[ABC]$/.test(x.type));
+  const set = (re, fx, vol) => tr(re).forEach(t => { if(t.type !== 'drum' && t.type !== 'inst') return; t.fx = {...(t.fx || {}), ...fx}; if(vol != null) t.vol = vol; });
+  const rootAt = bar => { const c = chordAt(song, bar, 36); return c[0]; };
+  // parts that do not belong in club music
+  song.tracks = song.tracks.filter(t => !/^(Swells|Impact)/.test(t.name || '') && !(st !== 'bolly' && /^Melody double/.test(t.name || '')));
+  const drum = song.tracks.find(t => t.type === 'drum' && t.kit === 'electro'); if(drum){ drum.hits = drum.hits || []; }
+  const playing = bar => mains.some(x => bar >= x.b0 && bar < x.b0 + x.n) && !(drum && (drum.off || []).includes(bar));
+  const addHit = (t, row, v) => drum && drum.hits.push({t, row, v});
+  if(st === 'lofi'){
+    song.feel = 0.75;
+    set(/^Chords/, {wow:1, filter:{type:'lowpass', freq:2600}, chorus:0.35, pump:{amt:0.2, every:1}}, 0.85);
+    set(/^(Melody|Second melody|Answer)/, {wow:0.6, filter:{type:'lowpass', freq:3600}, delay:{beats:0.75, fb:0.3, mix:0.22}});
+    set(/^Bass/, {filter:{type:'lowpass', freq:520}}, 0.5); set(/^Arpeggio/, {wow:0.6, filter:{type:'lowpass', freq:3000}});
+    if(drum){ drum.fx = {filter:{type:'lowpass', freq:5500}}; drum.vol = 0.75; }
+    // jazzy chords: add the 7th and roll the notes like fingers on keys
+    for(const t of tr(/^Chords/)){ const by = new Map(); for(const n of t.notes){ const k = n.t.toFixed(3); (by.get(k) || by.set(k, []).get(k)).push(n); }
+      const sc = (SCALES[song.scale] || SCALES.major).s, r0 = rootOf(song) % 12, add = [];
+      for(const grp of by.values()){ if(grp.length < 3) continue; const lo = Math.min(...grp.map(n => n.m)), pcs = sc.map(x => (x + r0) % 12);
+        for(const sv of [10, 11]) if(pcs.includes((lo + sv) % 12)){ add.push({...grp[0], m:lo + sv, v:(grp[0].v || 0.6) * 0.85}); break; }
+        grp.sort((a, b) => a.m - b.m).forEach((n, i) => n.t += i * 0.03); }
+      t.notes.push(...add); t.notes.sort((a, b) => a.t - b.t); }
+    song.tracks.push({id:tid(), type:'amb', amb:'vinyl', name:'Vinyl crackle', vol:0.32, pan:0, verb:0});
+  }
+  if(st === 'trap'){
+    song.feel = 0.3;
+    set(/^Bass/, {drive:0.35}, 0.72); set(/^Chords/, {filter:{type:'lowpass', freq:1800}}, 0.5);
+    set(/^(Melody|Second melody|Answer)/, {delay:{beats:0.5, fb:0.3, mix:0.25}}, 1.3); set(/^Arpeggio/, {delay:{beats:0.75, fb:0.3, mix:0.2}}, 0.6);
+    // 808: boom on 1, answers on the 'and' of 2 and on 4-and; every other bar it slides up a fifth
+    for(const t of tr(/^Bass/)){ const keep = new Set(t.notes.map(n => Math.floor(n.t / bpb))); t.notes = [];
+      for(const b of keep){ const r = (() => { let m = rootAt(b); while(m > 43) m -= 12; while(m < 31) m += 12; return m; })(), T = b * bpb;
+        t.notes.push({t:T, d:1.4, m:r, v:0.9}); t.notes.push({t:T + 1.5, d:0.9, m:r, v:0.8});
+        t.notes.push(b % 2 ? {t:T + 2.75, d:1.1, m:r + 7, v:0.85, slide:-7} : {t:T + 2.75, d:1.1, m:r, v:0.85}); } }
+    // hi-hat rolls: a triplet roll every second bar, a fast 32nd roll into each chorus
+    if(drum) for(const sec of mains) for(let b = sec.b0; b < sec.b0 + sec.n; b++){ if(!playing(b)) continue; const T = b * bpb;
+      const intoB = secs_.some(x => x.type === 'B' && x.b0 === b + 1);
+      if(intoB){ for(let k = 0; k < 8; k++) addHit(T + 3 + k * 0.125, 's:el:hat', 0.45 + 0.5 * k / 8); }
+      else if(b % 2 === 1){ for(let k = 0; k < 6; k++) addHit(T + 2.5 + k / 6 * 0.5, 's:el:hat', 0.5 + 0.3 * k / 6); }
+      if(R() < 0.3) addHit(T + 3.75, 's:el:snare', 0.5); }
+  }
+  if(st === 'edm'){
+    song.feel = 0.25;
+    const drops = secs_.filter(x => x.type === 'B'), sweep = [[0, 1400]];
+    for(const d of drops){ const a = Math.max(0, (d.b0 - 2) * bpb), b = d.b0 * bpb, e = (d.b0 + d.n) * bpb; sweep.push([a, 1400], [b, 14000], [e - 0.01, 14000], [e, 1400]); }
+    set(/^Chords/, {pump:{amt:0.75, every:1, rel:0.6}, chorus:0.4, sweep}, 0.85);
+    set(/^Bass/, {pump:{amt:0.8, every:1, rel:0.55}, drive:0.3}, 0.5);
+    set(/^Arpeggio/, {pump:{amt:0.6, every:1}, delay:{beats:0.75, fb:0.3, mix:0.2}, sweep}, 0.6);
+    set(/^(Melody|Second melody|Answer)/, {delay:{beats:0.75, fb:0.35, mix:0.25}, pump:{amt:0.35, every:1}}, 0.95);
+    // in the drop the bass plays driving off-beat eighths; the chords play rhythmic stabs
+    for(const t of tr(/^Bass/)) for(const d of drops){ const a = d.b0 * bpb, e = (d.b0 + d.n) * bpb; t.notes = t.notes.filter(n => n.t < a || n.t >= e);
+      for(let b = d.b0; b < d.b0 + d.n; b++){ let r = rootAt(b); while(r > 45) r -= 12; while(r < 33) r += 12; for(let k = 0; k < 8; k++) t.notes.push({t:b * bpb + k * 0.5 + 0.25, d:0.3, m:r, v:0.8}); } }
+    for(const t of tr(/^Chords/)) for(const d of drops){ const a = d.b0 * bpb, e = (d.b0 + d.n) * bpb, inD = t.notes.filter(n => n.t >= a && n.t < e); t.notes = t.notes.filter(n => n.t < a || n.t >= e);
+      for(let b = d.b0; b < d.b0 + d.n; b++){ const ch = inD.filter(n => Math.floor(n.t / bpb) === b && n.t - b * bpb < 0.2); const ms = [...new Set(ch.map(n => n.m))];
+        for(const k of [0, 0.75, 1.5, 2.5, 3.25]) ms.forEach(m => t.notes.push({t:b * bpb + k, d:0.5, m, v:0.78})); } }
+    // build-up before each drop: snare roll that speeds up, a riser, then a crash and an impact on the drop
+    const riser = {id:tid(), type:'inst', inst:'s:swell', name:'Riser', notes:[], vol:0.9, pan:0, verb:0.35}, imp = {id:tid(), type:'inst', inst:'s:boom', name:'Drop impact', notes:[], vol:0.7, pan:0, verb:0.3};
+    for(const d of drops){ if(d.b0 < 2) continue; const a = (d.b0 - 2) * bpb, b = d.b0 * bpb;
+      riser.notes.push({t:a, d:b - a, m:60, v:0.8}); imp.notes.push({t:b, d:2, m:36, v:0.8});
+      if(drum){ drum.off = [...new Set([...(drum.off || []), d.b0 - 1])].sort((x, y) => x - y);
+        for(let k = 0; k < 8; k++) addHit(a + k * 0.5, 's:el:snare', 0.35 + 0.2 * k / 8);
+        for(let k = 0; k < 16; k++) addHit(a + bpb + k * 0.25, 's:el:snare', 0.5 + 0.5 * k / 16);
+        addHit(b, 's:el:crash', 1); } }
+    if(riser.notes.length) song.tracks.push(riser, imp);
+  }
+  if(st === 'bolly'){
+    song.feel = 0.45;
+    set(/^Chords/, {pump:{amt:0.3, every:1}, chorus:0.3}, 0.5); set(/^Bass/, {drive:0.2}, 0.7);
+    set(/^(Melody ·|Second melody|Answer)/, {delay:{beats:0.75, fb:0.28, mix:0.16}});
+    for(const t of tr(/^Bass/)){ const keep = new Set(t.notes.map(n => Math.floor(n.t / bpb))); t.notes = [];
+      for(const b of keep){ let r = rootAt(b); while(r > 45) r -= 12; while(r < 33) r += 12; [[0, 1.4], [1.5, 0.9], [3, 0.9]].forEach(([x, d]) => t.notes.push({t:b * bpb + x, d, m:r, v:0.85})); } }
+    if(drum) for(const sec of secs_) if(sec.type === 'B' && sec.b0 > 0) addHit(sec.b0 * bpb, 's:el:crash', 0.8);
+  }
+  // 808 slides: a note marked `slide` glides up into its pitch
+  for(const t of tr(/^Bass/)) for(const n of t.notes) if(n.slide){ n.g = {from:n.slide, slide:0.12}; delete n.slide; }
+  if(drum) drum.hits.sort((a, b) => a.t - b.t);
+}
 // repeat or delete bars (all tracks move together)
 function editBars(song, a, b, mode, times = 1){
   const bpb = beatsPerBar(song), k = spb(song), A = (a - 1) * bpb, B = b * bpb, L = B - A;
