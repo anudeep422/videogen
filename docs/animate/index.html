@@ -166,7 +166,7 @@
 
     <h2 id="soundSec">Sound</h2>
     <button id="aGen" style="width:100%;background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600;margin-bottom:4px">🎼 Generate music (real instruments)</button>
-    <a href="../studio/" style="display:block;text-align:center;color:var(--acc);font-size:12px;margin:2px 0 6px">🎹 Instrument Studio — compose with real instruments</a>
+    <a href="../studio/" onclick="this.href='../studio/?len=' + Math.round((typeof P === 'object' && P && P.duration) || 0)" style="display:block;text-align:center;color:var(--acc);font-size:12px;margin:2px 0 6px">🎹 Instrument Studio — compose with real instruments</a>
     <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button></div>
     <input id="fAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>
     <div id="clips" class="layers" style="margin-top:6px"></div>

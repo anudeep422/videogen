@@ -68,6 +68,37 @@
   .mx.master{border-color:var(--acc)}
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--acc2);color:#04140c;font-weight:700;padding:9px 16px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
+  /* simple mode: the first screen - choose a mood, make music, like / next / download */
+  #simple{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;display:none}
+  #simple.show{display:block}
+  #simple .sh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+  #simple .sh h2{margin:0;font-size:17px;flex:1;color:var(--acc)}
+  #simple .sw{padding:14px;max-width:520px;margin:0 auto;padding-bottom:150px}
+  #simple h4{margin:6px 0 10px;font-size:12.5px;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+  #simple .moods{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #simple .mood{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-weight:700;font-size:15px;color:var(--text)}
+  #simple .mood .e{font-size:28px;display:block;margin-bottom:2px;line-height:1.2}
+  #simple .mood.on{background:var(--acc);border-color:var(--acc);color:#1a1300}
+  #simple details summary{color:var(--dim);margin:12px 2px;cursor:pointer}
+  #simple .len{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;text-align:left;color:var(--text);font:inherit}
+  #simple .len b{font-size:18px} #simple .len small{color:var(--dim)}
+  #simple .lens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #simple .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 14px 10px;background:linear-gradient(transparent,var(--bg) 22%);z-index:2}
+  #simple .foot>div{max-width:520px;margin:0 auto}
+  #simple .make{width:100%;background:var(--acc2);color:#04140c;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:16px}
+  #simple .adv{display:block;width:100%;background:none;border:0;color:var(--dim);margin-top:6px;font-size:14px;white-space:normal}
+  #simple .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+  #simple .card .t{font-size:13px;color:var(--dim)} #simple .card .n{font-size:20px;font-weight:700;margin:4px 0 2px}
+  #simple canvas{width:100%;height:70px;margin:14px 0 8px;display:block}
+  #simple .bar2{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden} #simple .bar2 i{display:block;height:100%;width:0;background:var(--acc)}
+  #simple .time{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:6px}
+  #simple .pp{width:76px;height:76px;border-radius:50%;background:var(--acc2);border:0;color:#04140c;font-size:30px;font-weight:700;margin:14px auto 2px;display:flex;align-items:center;justify-content:center}
+  #simple .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  #simple .big{border-radius:14px;padding:12px 6px;text-align:center;font-weight:700;font-size:16px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+  #simple .big .e{font-size:24px;display:block}
+  #simple .big.like{border-color:var(--acc2)} #simple .big.like.on{background:var(--acc2);color:#04140c} #simple .big.next{border-color:var(--acc)}
+  #simple .two.small .big{font-size:14px;padding:11px 6px;background:var(--panel2)}
+  #simple .hint2{color:var(--dim);font-size:12.5px;text-align:center;margin-top:12px}
   #busy{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px}
   #busy.show{display:flex} #busy .pb{width:220px;height:8px;background:#333;border-radius:4px;overflow:hidden} #busy .pb i{display:block;height:100%;background:var(--acc);width:0}
   .item{display:flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 9px;margin:4px 0}
@@ -76,12 +107,37 @@
 </style>
 </head>
 <body>
+<div id="simple">
+  <div id="smChoose">
+    <div class="sh"><a href="../" style="text-decoration:none;font-size:18px" title="VideoGen home">🏠</a><h2>🎵 Make music</h2></div>
+    <div class="sw">
+      <h4>What is the video for?</h4><div class="moods" id="smMoods"></div>
+      <details id="smMore"><summary>More moods</summary><div class="moods" id="smMoods2"></div></details>
+      <h4>How long?</h4>
+      <button class="len" id="smLen"><div><b id="smLenTxt">1 min</b><br><small id="smLenSub">tap to change</small></div><div style="font-size:22px">⏱️</div></button>
+      <div class="lens" id="smLens" style="display:none"></div>
+    </div>
+    <div class="foot"><div><button class="make" id="smMake">🎵 Make music</button><button class="adv" id="smAdv">🎛️ Advanced (tracks, mixer, instruments)</button></div></div>
+  </div>
+  <div id="smResult" style="display:none">
+    <div class="sh"><h2>🎵 Your music</h2><button id="smBack">← Back</button></div>
+    <div class="sw">
+      <div class="card"><div class="t" id="smInfo"></div><div class="n" id="smTitle"></div>
+        <canvas id="smWave"></canvas><div class="bar2"><i id="smProg"></i></div><div class="time"><span id="smPos">0:00</span><span id="smDur">0:00</span></div>
+        <button class="pp" id="smPlay">▶</button></div>
+      <div class="two"><button class="big like" id="smLike"><span class="e">👍</span>I like it</button><button class="big next" id="smNext"><span class="e">🔄</span>Next tune</button></div>
+      <div class="two small"><button class="big" id="smAnim">🎬 Use in video</button><button class="big" id="smDl">⬇ Download</button></div>
+      <div class="hint2">Every tune is new and made only for you.<br>👍 and 🔄 teach the app what you like.</div>
+      <button class="adv" id="smAdv2" style="margin-top:14px">🎛️ Change it in Advanced (tracks, mixer, instruments)</button>
+    </div>
+  </div>
+</div>
 <header>
   <a href="../" style="text-decoration:none;font-size:18px" title="VideoGen home">🏠</a>
   <h1>🎹 <span>Instrument</span> Studio · <span id="songName" style="color:var(--text);font-weight:400"></span></h1>
   <button id="undo" title="Undo">↶</button><button id="redo" title="Redo">↷</button>
   <button id="labBtn" title="Sound Lab (tune instruments)">🔬</button>
-  <button id="menuBtn">☰</button>
+  <button id="simpleBtn" title="Simple mode">🎵 Simple</button><button id="menuBtn">☰</button>
 </header>
 <div class="bar">
   <button id="home" title="Go to start">⏮</button>
@@ -1006,6 +1062,60 @@ $('oneTap').onclick = oneTapSheet;
 $('nextTune').onclick = () => { autoLearnOnNext(); OT.seed = (OT.seed || 1) + 1; makeOneTap(); };
 function syncNextTune(){ $('nextTune').textContent = '🎲 Next' + (song && song.mood ? ` (${(OT.seed || 1) + 1})` : ''); }
 
+// ------------------------------------------------------------ simple mode (first screen)
+// choose a mood -> Make music -> like / next tune / use in video / download. Advanced = the full Studio below.
+const SM_TOP = ['devotional', 'spiritual', 'meditation', 'aarti', 'happy', 'sad', 'cinematic', 'lofi'];
+const smEmoji = k => (S.MOODS[k].name.match(/^\S+/) || [''])[0], smName = k => S.MOODS[k].name.replace(/^\S+\s/, '').split(' / ')[0].replace(/\s*\(.*\)$/, '');
+const SM = {from:null};
+function smSeeds(){ try{ return JSON.parse(localStorage.getItem('vg_simple_seeds') || '{}'); }catch(e){ return {}; } }
+function smNextSeed(mood){ const all = smSeeds(), n = (all[mood] || 0) + 1; all[mood] = n; try{ localStorage.setItem('vg_simple_seeds', JSON.stringify(all)); }catch(e){} return n; }   // never the same tune twice
+const smFmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const smLenLabel = s => s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : '');
+function smRender(){
+  const btn = k => `<button class="mood${k === OT.mood ? ' on' : ''}" data-sm="${k}"><span class="e">${smEmoji(k)}</span>${esc(smName(k))}</button>`;
+  $('smMoods').innerHTML = SM_TOP.filter(k => S.MOODS[k]).map(btn).join('');
+  const rest = Object.keys(S.MOODS).filter(k => !SM_TOP.includes(k) && k !== 'custom'); $('smMoods2').innerHTML = rest.map(btn).join('');
+  $('smMore').querySelector('summary').textContent = `More moods (${rest.length})`; if(!SM_TOP.includes(OT.mood)) $('smMore').open = true;
+  $('simple').querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { OT.mood = b.dataset.sm; $('simple').querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('on', x === b)); });
+  $('smLenTxt').textContent = smLenLabel(OT.seconds); $('smLenSub').textContent = SM.from === OT.seconds ? 'from your video · tap to change' : 'tap to change';
+  $('smLens').innerHTML = [15, 30, 45, 60, 90, 120, 180, 300].map(n => `<button data-sl="${n}" class="${n === OT.seconds ? 'on' : ''}">${smLenLabel(n)}</button>`).join('') + `<input id="smSec" type="number" min="8" max="900" value="${OT.seconds}" style="width:76px" title="Exact seconds">`;
+  $('smLens').querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { OT.seconds = +b.dataset.sl; smRender(); $('smLens').style.display = 'flex'; });
+  $('smSec').onchange = () => { OT.seconds = Math.max(8, Math.min(900, Math.round(+$('smSec').value || 60))); smRender(); $('smLens').style.display = 'flex'; };
+}
+function smShow(view){ $('simple').classList.add('show'); $('smChoose').style.display = view === 'result' ? 'none' : ''; $('smResult').style.display = view === 'result' ? '' : 'none';
+  try{ localStorage.setItem('vg_mode', 'simple'); }catch(e){} if(view !== 'result') smRender(); else smInfo(); $('simple').scrollTop = 0; }
+function smHide(){ $('simple').classList.remove('show'); try{ localStorage.setItem('vg_mode', 'adv'); }catch(e){} renderAll(); }
+function smInfo(){ if(!song) return; const M = S.MOODS[song.mood] || {}, mel = song.tracks.find(t => /^Melody/.test(t.name || '')), dr = song.tracks.find(t => t.type === 'drum');
+  const inst = [mel && S.INSTRUMENTS[mel.inst] && S.INSTRUMENTS[mel.inst].label.split(' (')[0], dr && (S.RHYTHMS[dr.rhythm] ? S.RHYTHMS[dr.rhythm].name.split(' (')[0] : 'drums')].filter(Boolean).join(' + ');
+  $('smInfo').textContent = [M.name, S.SCALES[song.scale] ? 'Raga ' + S.SCALES[song.scale].name.split(' (')[0] : '', inst].filter(Boolean).join(' · ');
+  $('smTitle').textContent = `Tune ${song.seed || 1} — new for you`; $('smDur').textContent = smFmt(S.songSeconds(song)); $('smLike').classList.toggle('on', song.rated === 'up'); smWave(); }
+function smWave(){   // a picture of the song: how busy and loud each moment is
+  const c = $('smWave'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1; c.width = Math.max(1, r.width * dpr); c.height = 70 * dpr; const g = c.getContext('2d'), N = 48, k = S.spb(song), dur = S.songSeconds(song), e = new Float32Array(N);
+  for(const t of song.tracks) if(t.notes) for(const n of t.notes){ const i = Math.min(N - 1, Math.floor(n.t * k / dur * N)); if(i >= 0) e[i] += (n.v ?? 0.8) * (t.vol ?? 0.8); }
+  for(const t of song.tracks) if(t.type === 'drum') for(let i = 0; i < N; i++) e[i] += 1.5 * (t.vol ?? 0.7);
+  const mx = Math.max(...e) || 1, w = c.width / N, p = player.playing ? player.position() / dur : (player.pos || 0) / dur; g.clearRect(0, 0, c.width, c.height);
+  for(let i = 0; i < N; i++){ const h = Math.max(4 * dpr, (0.15 + 0.85 * Math.sqrt(e[i] / mx)) * c.height * 0.95); g.fillStyle = i / N <= p ? '#f0a830' : '#5a4a2a'; g.beginPath(); g.roundRect(i * w + w * 0.2, (c.height - h) / 2, w * 0.6, h, 3 * dpr); g.fill(); } }
+function smTick(){ if(!$('simple').classList.contains('show') || $('smResult').style.display === 'none') return;
+  const dur = S.songSeconds(song), pos = player.playing ? player.position() : (player.pos || 0); $('smProg').style.width = Math.min(100, pos / dur * 100) + '%'; $('smPos').textContent = smFmt(pos);
+  $('smPlay').textContent = player.playing ? '❚❚' : '▶'; smWave(); requestAnimationFrame(smTick); }
+async function smMake(next){
+  if(next && song && song.mood){ autoLearnOnNext(); if(!song.rated) learnFrom(-0.5, true); }   // 🔄 Next = this one was not the one
+  player.stop(); syncPlay(); pushUndo();
+  const seed = smNextSeed(OT.mood); OT.seed = seed; try{ localStorage.setItem('vg_studio_onetap', JSON.stringify(OT)); }catch(e){}
+  const opts = {taste:tasteOn() ? loadTaste() : null, mood:OT.mood, seconds:OT.seconds, seed};
+  try{ const s = S.compose(opts); s.made = {...opts, taste:undefined}; loadSong(s); PR.sx = 0; PR.sy = -1; }
+  catch(e){ logProblem('simple mode (' + OT.mood + ', tune ' + seed + '): ' + e.message); return restoreGood(); }
+  lastGood = JSON.stringify(song); player.pos = 0; smShow('result');
+  try{ await togglePlay(); }catch(e){ logProblem('playing: ' + e.message); } requestAnimationFrame(smTick);
+}
+$('smMake').onclick = () => smMake(false); $('smNext').onclick = () => smMake(true);
+$('smLen').onclick = () => { $('smLens').style.display = $('smLens').style.display === 'none' ? 'flex' : 'none'; };
+$('smPlay').onclick = async () => { await togglePlay(); requestAnimationFrame(smTick); };
+$('smLike').onclick = () => { learnFrom(1); $('smLike').classList.toggle('on', song.rated === 'up'); };
+$('smAnim').onclick = () => menu('anim'); $('smDl').onclick = () => menu('m4a');
+$('smBack').onclick = () => { player.stop(); syncPlay(); smShow('choose'); };
+$('smAdv').onclick = smHide; $('smAdv2').onclick = smHide; $('simpleBtn').onclick = () => { player.stop(); syncPlay(); smShow('choose'); };
+
 // ------------------------------------------------------------ example songs
 const DEMOS = {
   orchestra:{name:'Morning orchestra', make(){ const s = {v:1, name:'Morning orchestra', bpm:84, key:'D', scale:'major', bars:8, meter:4, tracks:[]};
@@ -1047,7 +1157,9 @@ function renderAll(){ syncTop(); renderTracks(); renderEditor(); if(window.syncN
   const q = new URLSearchParams(location.search).get('demo');
   if(q && DEMOS[q]) s = DEMOS[q].make();
   loadSong(s && s.tracks ? s : DEMOS.bhajan.make());
-  if(!s) setTimeout(oneTapSheet, 400);
+  const qs = new URLSearchParams(location.search), len = Math.round(+qs.get('len') || 0);
+  if(len >= 3){ OT.seconds = Math.max(8, Math.min(900, len)); SM.from = OT.seconds; }
+  if(!q && (qs.has('simple') || len >= 3 || localStorage.getItem('vg_mode') !== 'adv')) smShow('choose');
 })();
 </script>
 <script src="lab.js"></script>

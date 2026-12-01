@@ -233,7 +233,22 @@ async def main():
 
             # ---------------- studio
             print('STUDIO'); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto(f'http://localhost:{PORT}/studio/'); await pg.wait_for_timeout(2000)
+            await pg.goto(f'http://localhost:{PORT}/studio/?len=84'); await pg.wait_for_timeout(2000)
+            # simple mode: the first screen. Length from the video, Make music plays, Next tune is always new, 👍 saved, Advanced opens the full Studio
+            check(await pg.is_visible('#smMake') and await pg.evaluate("document.querySelectorAll('#smMoods [data-sm]').length") == 8, 'Simple mode is the first screen with 8 big moods')
+            check('1 min 24 s' in await pg.inner_text('#smLenTxt') and 'from your video' in await pg.inner_text('#smLenSub'), 'Simple mode takes the length from the video')
+            await pg.evaluate("localStorage.removeItem('vg_simple_seeds'); localStorage.removeItem('vg_taste')")
+            await pg.click('[data-sm="devotional"]'); await pg.click('#smMake'); await pg.wait_for_function('player.playing', timeout=60000)
+            a1 = await pg.evaluate("[song.mood, song.seconds, song.seed, document.getElementById('smResult').style.display, JSON.stringify(song.tracks.map(t => (t.notes || []).slice(0, 6).map(n => n.m)))]")
+            check(a1[0] == 'devotional' and a1[1] == 84 and a1[3] == '', f'Make music plays a {a1[1]} s {a1[0]} song and shows Your music')
+            await pg.click('#smNext'); await pg.wait_for_function('song.seed === 2', timeout=60000)
+            a2 = await pg.evaluate("[song.seed, JSON.stringify(song.tracks.map(t => (t.notes || []).slice(0, 6).map(n => n.m))), localStorage.getItem('vg_simple_seeds')]")
+            check(a2[0] == 2 and a2[1] != a1[4], f'Next tune makes a new tune (tune {a2[0]})')
+            await pg.evaluate("player.playing && togglePlay()"); await pg.click('#smLike'); await pg.wait_for_timeout(200)
+            check(await pg.evaluate("JSON.parse(localStorage.getItem('vg_taste')||'{}').likes") == 1, 'Simple mode 👍 is saved')
+            await pg.click('#smBack'); await pg.wait_for_timeout(200); check(await pg.is_visible('#smMake'), 'Back returns to choosing a mood')
+            await pg.click('#smAdv'); await pg.wait_for_timeout(300); check(not await pg.is_visible('#simple') and await pg.is_visible('#oneTap'), 'Advanced opens the full Studio')
+            await pg.evaluate("localStorage.removeItem('vg_simple_seeds'); localStorage.removeItem('vg_taste')")
             r = await pg.evaluate(STUDIO_JS)
             for m, d, pk in r['moods']: check(isinstance(d, (int, float)) and abs(d - 40) < 0.6 and 0.5 < pk < 1.0, f'mood {m}: {d}s, peak {pk}')
             for what, ok in r['rules']: check(ok, what)
