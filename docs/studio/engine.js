@@ -229,7 +229,8 @@ function sampleFor(inst, m, v, short, alt){
 }
 // synth notes and strokes rendered once and cached as AudioBuffers
 const synCache = new Map();
-function toBuf(x){ const b = new AudioBuffer({length:Math.max(1, x.length), numberOfChannels:1, sampleRate:SR}); b.copyToChannel(x, 0); return b; }
+function toBuf(x){ if(Array.isArray(x)){ const b = new AudioBuffer({length:Math.max(1, x[0].length), numberOfChannels:2, sampleRate:SR}); b.copyToChannel(x[0], 0); b.copyToChannel(x[1], 1); return b; }   // stereo (electronic synths)
+  const b = new AudioBuffer({length:Math.max(1, x.length), numberOfChannels:1, sampleRate:SR}); b.copyToChannel(x, 0); return b; }
 // ---- singing bowls, crystal bowl, gong and chimes: partials (frequency ratio, loudness, ring time) with gentle beating
 const BOWLS = {
   bowl_tibetan:{len:9, p:[[1, 1, 9], [2.71, 0.55, 5], [5.12, 0.3, 2.8], [8.26, 0.15, 1.6], [12.2, 0.07, 1]], click:0.25},
@@ -1566,6 +1567,6 @@ function editBars(song, a, b, mode, times = 1){
   }
   song.bars = Math.max(1, song.bars + shift / bpb); delete song.sections; delete song.seconds;
 }
-window.VG_STUDIO = {editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
+window.VG_STUDIO = {renderChunk, editBars, setClipLoader, clipLoad, clipBufs, ambLoad, MOODS, compose, sections,SR, KEYS, SCALES, SWARA, NAMES, noteName, INSTRUMENTS, KITS, RHYTHMS, velOf, load, fetchBuf, prepare, events, graph, mixAll, mixTrack, level, preview, previewHit,
   clearSynth:() => synCache.clear(), healSong, tuneVariety, HEAL_LOG, failed, swaraReady, SWARA_DRUM, MASTER, MASTER_MOOD, masterOf, tasteLearn, tasteSummary, songKeys, melMetrics, addMyInst, removeMyInst, notesFromRecording, judge, JUDGE, ROOMS, ROOM_MOOD, roomOf, FORMS, FEELS, buildMood, Player, render, renderPieces, wavBlob, m4aBlob, auto, scaleMidis, beatsPerBar, totalBeats, spb, songSeconds, rootOf, hz};
 })();

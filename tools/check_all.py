@@ -152,7 +152,7 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`upgraded code-made instruments make clean sound at low, middle and high notes (${bad} problems)`, bad === 0]); }
   // electronic sounds (electro.js): clean at low/mid/high notes, drums clean, track effects work, pumping dips on the beat, old moods have no effects
   { const E = window.VG_ELECTRO; let bad = [];
-    for(const id of Object.keys(E.INST)) for(const f of [55, 220, 880]){ const x = E.note(id, f, 0.8, {vel:0.9}); let pk = 0, nf = 0; for(const v of x){ if(!isFinite(v)) nf++; pk = Math.max(pk, Math.abs(v)); } if(nf || pk < 0.05 || pk > 1.01) bad.push(id + '@' + f); }
+    for(const id of Object.keys(E.INST)) for(const f of [55, 220, 880]){ const r0 = E.note(id, f, 0.8, {vel:0.9}), x = Array.isArray(r0) ? [...r0[0], ...r0[1]] : r0; let pk = 0, nf = 0; for(const v of x){ if(!isFinite(v)) nf++; pk = Math.max(pk, Math.abs(v)); } if(nf || pk < 0.05 || pk > 1.01) bad.push(id + '@' + f); }
     for(const [row] of E.DRUMS){ const x = E.stroke(row.slice(3)); let pk = 0, nf = 0; for(const v of x){ if(!isFinite(v)) nf++; pk = Math.max(pk, Math.abs(v)); } if(nf || pk < 0.05 || pk > 1.01) bad.push(row); }
     out.rules.push([`electronic instruments and drums make clean sound (${bad.join(', ') || 'all ' + (Object.keys(E.INST).length + E.DRUMS.length) + ' clean'})`, !bad.length]);
     out.rules.push(['electronic instruments and drum kit are in the Studio lists', Object.keys(E.INST).every(id => S.INSTRUMENTS['s:' + id]) && S.KITS.electro && S.KITS.electro.rows.length === E.DRUMS.length]);
