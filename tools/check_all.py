@@ -54,6 +54,17 @@ STUDIO_JS = r"""async () => {
       for(const x of N) if(Math.abs(x.t % bpb) < 0.01){ const b = Math.floor(x.t / bpb), pcs = new Set(harm.flatMap(t => t.notes.filter(y => Math.floor(y.t / bpb) === b).map(y => y.m % 12))); if(pcs.size){ cn++; if(pcs.has(x.m % 12)) ct++; } } }
     const five = M.scales.every(k => S.SCALES[k].s.length <= 5), smooth = iv / n <= (M.mstyle === 'epic' || five ? 4.2 : 3.6), few = leaps / n <= 0.13, fit = !cn || ['romantic'].includes(M.mstyle) || ct / cn >= 0.65;
     out.rules.push([`${m}: melody smooth (${(iv / n).toFixed(1)}), few big jumps (${(100 * leaps / n).toFixed(0)}%), on the chord (${cn ? (100 * ct / cn).toFixed(0) : '-'}%)`, smooth && few && fit]); }
+  // tunes breathe (a rest or held note every 2 bars), each 4-bar phrase ends on a long note, choruses have a high point in the middle
+  { let pk = 0, pkn = 0;
+    for(const m of Object.keys(S.MOODS)){ if(['custom', 'bowls', 'vedic'].includes(m)) continue; let w = 0, wb = 0, ph = 0, phl = 0;
+      for(const seed of [1, 2, 3]){ const s = S.compose({mood:m, seconds:60, seed}), bpb = s.meter, secOf = t => s.sections.find(x => t >= x.b0 * bpb && t < (x.b0 + x.n) * bpb) || {};
+        const mel = s.tracks.filter(t => /^(Melody ·|Melody 2|Answer|Second)/.test(t.name)).flatMap(t => /^Second/.test(t.name) ? t.notes.filter(n => secOf(n.t).type === 'A') : t.notes).sort((a, b) => a.t - b.t);
+        for(const sec of s.sections.filter(x => /^[ABC]$/.test(x.type))){ const a = sec.b0 * bpb, b = (sec.b0 + sec.n) * bpb, N = mel.filter(x => x.t >= a && x.t < b); if(N.length < 3) continue;
+          for(let k = a; k < b; k += 2 * bpb){ w++; if(N.some(x => { const e = x.t + x.d; if(e < k || e > k + 2 * bpb) return false; const nx = mel.find(y => y.t > x.t + 1e-6); return (nx ? nx.t - e : 1) >= 0.25 || x.d >= 1.5; })) wb++; }
+          for(let k = a + 4 * bpb; k <= b; k += 4 * bpb){ const L = N.filter(x => x.t < k).pop(); if(L){ ph++; if(L.d >= 1.4) phl++; } }
+          if(sec.type === 'B' && !['sad', 'romantic'].includes(m)){ pkn++; const top = Math.max(...N.map(x => x.m)), T = N.filter(x => x.m === top), tp = (T[0].t - a) / (b - a); if(T.length <= 2 && tp > 0.2 && tp < 0.85) pk++; } } }
+      out.rules.push([`${m}: tune breathes (${Math.round(100 * wb / w)}% of 2-bar spans) and phrases end on a long note (${Math.round(100 * phl / Math.max(1, ph))}%)`, wb / w >= 0.7 && phl / Math.max(1, ph) >= 0.5]); }
+    out.rules.push([`choruses reach a high point in the middle (${Math.round(100 * pk / pkn)}% of choruses)`, pk / pkn >= 0.5]); }
   // the feel of each mood: room, playing style, tabla, and no Indian instruments in Western moods
   const ROOM_WANT = {spiritual:'temple', devotional:'temple', meditation:'temple', aarti:'temple', kids:'studio', motivational:'studio', happy:'studio', cinematic:'bighall', orchestra:'bighall', church:'bighall', sad:'hall', romantic:'hall'};
   const HF_WANT = {spiritual:'gentle', meditation:'gentle', calm:'gentle', kids:'bouncy', motivational:'bright', sad:'tender', devotional:'bhakti', folk:'bhakti', cinematic:'grand'};

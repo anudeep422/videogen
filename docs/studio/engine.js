@@ -932,7 +932,16 @@ function judge(song, notes, sec, bpb){
   s += last === 0 ? 2.5 : last === 7 ? 1.2 : last === 4 || last === 3 ? 0.4 : -1;   // ending comes home
   let shape = 0; for(let i = 2; i < N.length; i++){ const a = N[i - 1].m - N[i - 2].m, b = N[i].m - N[i - 1].m; if(Math.abs(a) > 4 && Math.sign(a) !== Math.sign(b) && b) shape++; }
   s += (shape / k) * 2;                               // a jump is followed by a step back (good melody shape)
-  return s + tasteMel(N);                             // plus: closer to the tunes you liked
+  // breathing: every 2 bars should have a short rest or a held note, like a singer taking a breath
+  const span = nb * bpb, win = 2 * bpb, wins = Math.max(1, Math.ceil(span / win)), bw = new Set();
+  for(let i = 0; i < N.length; i++){ const nx = N[i + 1], gap = nx ? nx.t - (N[i].t + N[i].d) : 1; if(gap >= 0.25 || N[i].d >= 1.5) bw.add(Math.min(wins - 1, Math.floor((N[i].t + N[i].d) / win))); }
+  s += (bw.size / wins) * 2 - (bw.size < wins / 2 ? 1.5 : 0);
+  s += N[N.length - 1].d >= 1.4 ? 1 : N[N.length - 1].d < 0.9 ? -1 : 0;   // the phrase ends on a long note
+  // a high point: the top note is reached only once or twice, and in the chorus it comes in the middle, not at the start
+  const top = Math.max(...N.map(x => x.m)), tops = N.filter(x => x.m === top), tp = tops[0].t / span;
+  s += tops.length <= 2 ? 0.8 : -Math.min(2, (tops.length - 2) * 0.4);
+  if(sec.type === 'B') s += tp > 0.2 && tp < 0.85 ? 1.2 : -0.5;
+  return s + tasteMel(N) * 1.5;                       // plus: closer to the tunes you liked (weighted so taste still counts next to the rules above)
 }
 function auto(song, tr, kind, seed = 1, bars, opts = {}){
   const I = INSTRUMENTS[tr.inst] || {range:[48, 84]}, R = rng(seed * 7919 + kind.length), bpb = beatsPerBar(song), nb = bars || song.bars, out = [];
@@ -954,9 +963,11 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
         rh.forEach((d, i) => {
           if(bar % 4 === 0 && i === 0){ const tg = home + steps[0], oct = scaleLen; const c = [tg, tg - oct, tg + oct].filter(j => j >= 0 && j < pool.length); idx = bar === 0 || !c.length ? cl(tg) : c.reduce((a, b) => Math.abs(b - idx) < Math.abs(a - idx) ? b : a); }
           else idx = cl(idx + steps[i]);
+          if(i === 0 && opts.sec === 'B' && bar % 8 === 2 && scaleLen >= 7) idx = cl(idx + 2);   // the chorus lifts to its high point (5-note scales already leap far, so not there)
           if(i === 0 || d >= 2) idx = snap(idx, bar);
           if(pos === 3 && i === last) idx = (bar % 8 === 7 || bar === nb - 1) ? home : snap(idx, bar);   // phrase ends: home at the end of 8 bars
-          out.push({t, d:d * leg, m:pool[idx], v:i === 0 ? 0.85 : d >= 2 ? 0.78 : 0.7}); t += d;
+          const br = i !== last || d < 1 ? 0 : pos === 1 ? Math.min(0.5, Math.max(0.25, d * 0.2)) : pos === 3 ? Math.min(0.4, Math.max(0, d * leg - 1.6)) : 0;   // a breath before the next half phrase
+          out.push({t, d:d * leg - br, m:pool[idx], v:i === 0 ? 0.85 : d >= 2 ? 0.78 : 0.7}); t += d;
         });
       }
       return out;
@@ -971,13 +982,14 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
       if(pos === 3){ rh = bpb === 3 ? [1, 2] : R.pick([[1, 1, 2], [2, 2], [1.5, 0.5, 2], [1, 3]]); steps = null; }
       else if(pos === 1 && eight === 5){ rh = R.pick(RH); steps = rh.map(() => R.pick(STEP)); }
       else { rh = hookR[pos === 1 ? 1 : 0]; steps = hookS[pos === 1 ? 1 : 0]; }
-      if(pos === 0) idx = cl(start + (eight === 4 && R() < 0.5 ? seq : 0)); if(pos === 2) idx = cl(start + seq);
+      if(pos === 0) idx = cl(start + (eight === 4 && R() < 0.5 ? seq : 0)); if(pos === 2) idx = cl(start + seq + (opts.sec === 'B' && eight === 2 ? Math.max(2, 3 - seq) : 0));   // the chorus climbs to its high point
       const goal = cl(home + (eight === 3 && pool.length > 4 ? R.pick([2, -2, 4]) : 0));
       rh.forEach((d, i) => {
         if(steps){ if(i > 0) idx = cl(idx + steps[i]); }
         else { const left = rh.length - 1 - i; idx = left === 0 ? goal : cl(idx + Math.sign(goal - idx) * Math.min(2, Math.abs(goal - idx))); }
         if(i === 0 || d >= 2) idx = snap(idx, bar);
-        if(!(R() < 0.06 && i > 0 && i < rh.length - 1)) out.push({t, d:d * 0.95, m:pool[idx], v:i === 0 ? 0.86 : 0.72 + (d >= 1.5 ? 0.06 : 0)});
+        const br = i !== rh.length - 1 || d < 1 ? 0 : pos === 1 ? Math.min(0.5, Math.max(0.25, d * 0.2)) : pos === 3 ? Math.min(0.4, Math.max(0, d * 0.95 - 1.6)) : 0;   // breathe at the end of each half phrase
+        if(!(R() < 0.06 && i > 0 && i < rh.length - 1)) out.push({t, d:d * 0.95 - br, m:pool[idx], v:i === 0 ? 0.86 : 0.72 + (d >= 1.5 ? 0.06 : 0)});
         t += d;
       });
     }
@@ -1011,17 +1023,18 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
       const cands = [0, 1, 2].map(() => phrasePitches(R.pick(list), map, sa)).filter(c => c.length);
       if(!cands.length) break;
       let ph = cands.reduce((b, c) => Math.abs(c[0] - last) < Math.abs(b[0] - last) ? c : b, cands[0]);
+      if(opts.sec === 'B' && t > total * 0.3 && t < total * 0.75) ph = cands.reduce((b, c) => Math.max(...c) > Math.max(...b) ? c : b, cands[0]);   // the chorus reaches its high point in the middle
       if(opts.style === 'motif' && motif && R() < 0.5){ const pool = scaleMidis(song, lo - 12, hi + 12), st = R() < 0.5 ? 1 : -1; ph = motif.map(m => { const i = pool.indexOf(m); return i >= 0 ? pool[Math.max(0, Math.min(pool.length - 1, i + st))] : m; }); }
       else if(!motif) motif = ph.slice();
       if(Math.abs(ph[0] - last) > 7) ph = ph.map(m => m + (ph[0] > last ? -12 : 12) * (Math.abs(ph[0] - last) > 9 ? 1 : 0));
       ph = ph.map(m => { while(m < lo) m += 12; while(m > hi) m -= 12; return m; });
-      for(let i = 0; i < ph.length && t < nextCad - 0.25; i++){
+      for(let i = 0; i < ph.length && t < nextCad - 2.25; i++){
         const lastOne = i === ph.length - 1, d = lastOne ? R.pick(opts.style === 'lively' ? [1, 1, 1.5] : [1, 1, 1.5, 2]) : R.pick(opts.style === 'flow' ? [1, 1, 0.5, 1.5] : opts.style === 'lively' ? [0.5, 0.5, 0.25, 0.25, 0.5] : [0.5, 0.5, 0.5, 1, 0.5]);
-        const dd = Math.min(d, nextCad - t); out.push({t, d:dd * 0.95, m:ph[i], v:i === 0 ? 0.82 : 0.7 + R() * 0.1}); last = ph[i]; t += dd; }
+        const dd = Math.min(d, nextCad - 2 - t); out.push({t, d:dd * 0.95, m:ph[i], v:i === 0 ? 0.82 : 0.7 + R() * 0.1}); last = ph[i]; t += dd; }
       if(R() < 0.3) t += 0.5;
-      if(t >= nextCad - 1.01){   // cadence: long Sa (or Pa) to end the 4-bar phrase
-        const land = cadN % 2 === 1 && map.P !== undefined ? sa + 7 : sa; const lt = Math.max(t, nextCad - 1.5);
-        if(lt < nextCad){ out.push({t:lt, d:(nextCad - lt) * 0.95, m:land, v:0.78}); last = land; }
+      if(t >= nextCad - 2.51){   // cadence: a long Sa (or Pa) ends the 4-bar phrase, then a short breath
+        const land = cadN % 2 === 1 && map.P !== undefined ? sa + 7 : sa; const lt = Math.min(t, nextCad - 2);
+        if(lt < nextCad){ out.push({t:lt, d:Math.max(1.5, (nextCad - lt) - 0.45), m:land, v:0.78}); last = land; }
         t = nextCad; nextCad = Math.min(total, nextCad + 4 * bpb); cadN++; }
     }
     if(out.length){ const e = out[out.length - 1]; e.m = sa; }
