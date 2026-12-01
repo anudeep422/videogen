@@ -896,7 +896,28 @@
   "verb": 0.3
  },
  "spiritual": {
-  "alts": {},
+  "alts": {
+   "drone": [
+    "r:sw_tanpura",
+    "r:reedorgan",
+    "r:bowedpad",
+    "r:wineglass",
+    "r:halopad"
+   ],
+   "melody": [
+    "r:shakuhachi",
+    "r:panflute",
+    "r:sitar_rec",
+    "r:sw_santoor",
+    "r:folkharp",
+    "r:sw_sitar"
+   ],
+   "pad": [
+    "r:warmpad",
+    "r:newage",
+    "r:choirpad"
+   ]
+  },
   "bpm": [
    58,
    66
@@ -911,11 +932,10 @@
   "master": "gentle",
   "mstyle": null,
   "parts": {
-   "arp": "r:harp",
-   "counter": "r:choir",
    "drone": "r:sw_tanpura",
-   "melody": "r:sw_bansuri",
-   "pad": "r:warmpad"
+   "melody": "r:shakuhachi",
+   "pad": "r:warmpad",
+   "sparkle": "s:chimes"
   },
   "rhythm": null,
   "rhythm2": null,
@@ -924,7 +944,10 @@
    "revati",
    "mayamalavagowla",
    "kalyani",
-   "mohanam"
+   "mohanam",
+   "hindolam",
+   "madhyamavati",
+   "shivaranjani"
   ],
   "verb": 0.5
  },

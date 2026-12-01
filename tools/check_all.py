@@ -180,6 +180,17 @@ STUDIO_JS = r"""async () => {
     const bp = S.compose({mood:'bollypop', seconds:60, seed}), mel = bp.tracks.find(t => /^Melody ·/.test(t.name)), drs = bp.tracks.filter(t => t.type === 'drum').map(t => t.kit);
     out.rules.push([`bollypop tune ${seed}: recorded Indian/real lead (${mel && mel.inst}), modern beat + dholak, 808 bass`, mel && /^r:/.test(mel.inst) && drs.includes('electro') && drs.includes('folk') && bp.tracks.some(t => t.inst === 's:e808')]); }
   for(const m of ['lofi', 'trap', 'edm', 'bollypop']){ const s = S.compose({mood:m, seconds:60, seed:1}); out.rules.push([`${m}: no film swells, electronic kit, room ${S.roomOf(s)}, mastering ${S.masterOf(s)}`, !s.tracks.some(t => /^Swells/.test(t.name)) && s.tracks.some(t => t.kit === 'electro')]); }
+  // spiritual (owner, 2026-12-01): calm, long notes, not the same tune or the same drone every time, no harsh flute
+  { const tunes = [1, 2, 3, 4, 5, 6].map(seed => S.compose({mood:'spiritual', seconds:60, seed})), drones = new Set(), leads = new Set(), firsts = new Set(); let short = 0, all = 0, out_ = 0;
+    for(const s of tunes){ const dr = s.tracks.find(t => /^Drone/.test(t.name)), mel = s.tracks.find(t => /^Melody ·/.test(t.name)), sc = S.SCALES[s.scale].s, root = S.KEYS[s.key];
+      drones.add((dr && dr.inst) + '/' + s.droneTune); leads.add(mel && mel.inst);
+      const main = mel.notes.filter(n => s.sections.some(x => /^[ABC]$/.test(x.type) && n.t >= x.b0 * s.meter && n.t < (x.b0 + x.n) * s.meter));
+      firsts.add(main.slice(0, 8).map(n => (n.m - root + 120) % 12 + ':' + n.d.toFixed(1)).join(' ')); main.forEach(n => { all++; if(n.d < 0.9) short++; if(!sc.includes(((n.m - root) % 12 + 12) % 12)) out_++; }); }
+    out.rules.push([`spiritual: calm long notes (${Math.round(100 * short / all)}% short notes)`, short / all <= 0.3]);
+    out.rules.push([`spiritual: melody stays in the raga (${out_} outside)`, out_ === 0]);
+    out.rules.push([`spiritual: 6 tunes use ${drones.size} different drones and ${leads.size} different leads, ${firsts.size} different openings`, drones.size >= 4 && leads.size >= 4 && firsts.size === 6]);
+    out.rules.push(['spiritual: no Western flute or Swara bansuri as the lead', ![...leads].some(x => /^r:(flute|sw_bansuri)$/.test(x))]);
+    out.rules.push([`spiritual: few instruments (most ${Math.max(...tunes.map(s => s.tracks.length))} tracks)`, tunes.every(s => s.tracks.length <= 5)]); }
   // music judge: picking the best of several versions must give better-scoring tunes than taking the first one
   { const avg = tries => { S.JUDGE.tries = tries; let tot = 0, n = 0;
       for(const m of ['devotional', 'spiritual', 'romantic', 'happy', 'sad', 'kids']) for(const seed of [1, 2]){ const s = S.compose({mood:m, seconds:60, seed}), mel = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes);

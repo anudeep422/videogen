@@ -1129,9 +1129,34 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
       if(bpb >= 4 && R() < 0.5){ out.push({t:bar * bpb, d:bpb / 2 - 0.05, m, v:0.55}); const m2 = ch.reduce((b, x) => x !== m && Math.abs(x - m) < Math.abs(b - m) ? x : b, ch[1] ?? m); out.push({t:bar * bpb + bpb / 2, d:bpb / 2 - 0.05, m:m2, v:0.5}); prev = m2; }
       else out.push({t:bar * bpb, d:bpb - 0.05, m, v:0.55}); }
   } else if(kind === 'drone'){
-    const sa = fit([r], [lo, hi])[0], pa = (SCALES[song.scale] || SCALES.major).s.includes(7) ? sa - 5 : sa - 7;
-    const pat = [pa < lo ? pa + 12 : pa, sa + 12 <= hi ? sa + 12 : sa, sa + 12 <= hi ? sa + 12 : sa, sa];
-    for(let bar = 0; bar < nb; bar++) pat.forEach((m, i) => out.push({t:bar * bpb + i * bpb / 4, d:bpb * 1.2, m, v:i === 3 ? 0.75 : 0.6}));
+    const sc = (SCALES[song.scale] || SCALES.major).s, sa = fit([r], [lo, hi])[0], tun = opts.droneTune;
+    // the second string: Pa (usual), Ma (ragas without Pa, or for a softer colour) or Ni, tuned below Sa
+    const pa = tun === 'ma' && sc.includes(5) ? sa - 7 : tun === 'ni' && (sc.includes(11) || sc.includes(10)) ? sa - (sc.includes(11) ? 1 : 2) : sc.includes(7) ? sa - 5 : sa - 7;
+    if(I.sustain && tun){   // shruti box, pads, singing glasses: Sa and the second note held, breathing in every 4 bars
+      for(let bar = 0; bar < nb; bar += 4){ const n = Math.min(4, nb - bar) * bpb; out.push({t:bar * bpb, d:n - 0.1, m:sa, v:0.55}); out.push({t:bar * bpb + 0.5, d:n - 0.6, m:pa < lo ? pa + 12 : pa, v:0.42}); }
+    } else {
+      const pat = [pa < lo ? pa + 12 : pa, sa + 12 <= hi ? sa + 12 : sa, sa + 12 <= hi ? sa + 12 : sa, sa], slow = tun && opts.droneSlow ? 2 : 1;   // slow: one cycle over two bars
+      for(let bar = 0; bar < nb; bar += slow) pat.forEach((m, i) => { const t = bar * bpb + i * bpb * slow / 4; if(t < nb * bpb) out.push({t, d:bpb * 1.2 * slow, m, v:i === 3 ? 0.75 : 0.6}); });
+    }
+  } else if(kind === 'calm'){   // calm raga melody: a short tune of long notes that comes back (a little changed), with breathing space
+    const sc = (SCALES[song.scale] || SCALES.major).s; let sa = r; while(sa < lo + 4) sa += 12; while(sa > Math.min(hi - 12, 76)) sa -= 12;   // Sa in the lower-middle of the instrument
+    const pool = scaleMidis(song, sa - 6, sa + 13), h = pool.indexOf(sa), cl = i => Math.max(0, Math.min(pool.length - 1, i)), n5 = sc.length <= 5;
+    const pa = pool.findIndex(m => m - sa === 7), land = [h, pa >= 0 ? pa : h + (n5 ? 3 : 4)];
+    // contours: steps in the raga from where the phrase starts (gentle: mostly neighbours)
+    const SHAPES2 = [[0, 1, 2, 1], [0, 1, 0, -1], [2, 1, 0, 1], [0, -1, 0, 1, 2], [1, 2, 3, 2], [3, 2, 1, 0], [0, 2, 1], [2, 3, 2, 1], [0, 1, 2, 3, 2], [-1, 0, 1, 0]];
+    const RHY = bpb === 3 ? [[2, 1, 3], [1, 2, 3], [3, 1, 2]] : [[2, 1, 1, 3], [3, 1, 2, 1], [1, 1, 2, 3], [2, 2, 3], [1.5, 0.5, 2, 3], [3, 1, 3], [2, 1, 4], [1, 2, 1, 3]];
+    const pick = a => a[R() * a.length | 0], motif = {sh:pick(SHAPES2), rh:pick(RHY), st:h + pick([0, 1, 2, -1, 3])}, alt = {sh:pick(SHAPES2), rh:pick(RHY)};
+    const lift = opts.sec === 'B' ? (n5 ? 1 : 2) : opts.sec === 'C' ? -1 : 0;
+    const phrase = (t0, sh, rh, st, endOn) => { let t = t0; const span = 2 * bpb - 1; let k = 0;   // 2 bars, the last beat left for breath
+      const tot = rh.reduce((a, b) => a + b, 0), sc2 = span / tot;
+      rh.forEach((d0, i) => { const d = d0 * sc2, last = i === rh.length - 1; let idx = cl(st + lift + sh[Math.min(i, sh.length - 1)]); if(last && endOn != null) idx = endOn;
+        out.push({t, d:d * (last ? 0.92 : 0.97), m:pool[idx], v:i === 0 ? 0.72 : last ? 0.68 : 0.62}); t += d; k++; }); };
+    for(let bar = 0; bar + 1 < nb; bar += 4){
+      const p = (bar / 4) | 0, back = p % 2 === 0;   // phrases 1, 3, 5…: the tune itself; 2, 4…: an answer that ends home
+      phrase(bar * bpb, motif.sh, motif.rh, motif.st, null);
+      if(bar + 3 < nb) phrase((bar + 2) * bpb, back ? motif.sh.map((x, i) => i === 0 ? x + 1 : x) : alt.sh, back ? motif.rh : alt.rh, back ? motif.st : motif.st - 1, land[back ? 1 : 0] + (back ? 0 : 0));
+    }
+    if(out.length){ const e = out[out.length - 1]; e.m = pool[h]; }
   }
   return out;
 }
@@ -1177,8 +1202,10 @@ function phrasePitches(ph, map, sa){ return ph.split(' ').map(tok => { const l =
 // ---------------------------------------------------------------- one-tap songs with sections, fitted to a length in seconds
 // roles: melody, counter (chorus only), pad (chords), bass, arp, drone; rhythm (+ rhythm2 in chorus)
 const MOODS = {
-  spiritual:{indian:true, name:'🕉️ Spiritual / Upanishad', scales:['revati', 'mayamalavagowla', 'kalyani', 'mohanam'], bpm:[58, 66], keys:['C#', 'D', 'C'],
-    parts:{melody:'r:sw_bansuri', drone:'r:sw_tanpura', pad:'r:warmpad', arp:'r:harp', counter:'r:choir'}, verb:0.5},
+  // calm: one gentle lead (a different one each tune), a different drone each tune, a soft pad, slow raga tunes of long notes
+  spiritual:{indian:true, calm:true, melodyKind:'calm', name:'🕉️ Spiritual / Upanishad', scales:['revati', 'mayamalavagowla', 'kalyani', 'mohanam', 'hindolam', 'madhyamavati', 'shivaranjani'], bpm:[58, 66], keys:['C#', 'D', 'C'],
+    alts:{melody:['r:shakuhachi', 'r:panflute', 'r:sitar_rec', 'r:sw_santoor', 'r:folkharp', 'r:sw_sitar'], drone:['r:sw_tanpura', 'r:reedorgan', 'r:bowedpad', 'r:wineglass', 'r:halopad'], pad:['r:warmpad', 'r:newage', 'r:choirpad']},
+    parts:{melody:'r:shakuhachi', drone:'r:sw_tanpura', pad:'r:warmpad', sparkle:'s:chimes'}, verb:0.5},
   devotional:{indian:true, name:'🙏 Devotional / bhajan', scales:['mohanam', 'abheri', 'kharaharapriya', 'shivaranjani'], bpm:[88, 100], keys:['C#', 'D', 'C'],
     parts:{melody:'s:harmonium', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'keherwa', rhythm2:'bhajan', verb:0.3},
   carnatic:{indian:true, name:'🪕 Carnatic veena', scales:['hamsadhwani', 'kalyani', 'mayamalavagowla', 'mohanam', 'kharaharapriya'], bpm:[80, 92], keys:['D', 'E', 'C'],
@@ -1372,7 +1399,7 @@ function compose_(o){
     arr.intro = new Set([...R3.pick(M.indian ? [['pad'], ['arp'], ['counter'], ['pad', 'arp'], ['arp', 'pad'], ['sparkle', 'pad']] : [['pad'], ['arp'], ['pad', 'arp'], ['arp', 'pad'], ['counter', 'pad'], ['arp', 'bass']]), 'drone', 'bowls', 'hum']);
     arr.introOrder = [...arr.intro];
     if(!arr.build) for(const role of ['bass', 'arp', 'counter', 'pad', 'sparkle']){ const r = R3(); arr.enter[role] = Math.min(Math.max(0, mains.length - 1), r < 0.5 ? 0 : r < 0.8 ? 1 : 2); }
-    mains.forEach((sec, k) => { if(!arr.build && k > 0 && sec.type === 'A' && R3() < 0.65){ const cand = ['arp', 'pad', 'counter', 'sparkle'].filter(r => (arr.enter[r] ?? 0) < k); if(cand.length) arr.rest.set(sec, R3.pick(cand)); } });
+    mains.forEach((sec, k) => { if(!arr.build && k > 0 && sec.type === 'A' && R3() < (M.calm ? 1 : 0.65)){ const cand = ['arp', 'pad', 'counter', 'sparkle'].filter(r => (arr.enter[r] ?? 0) < k && (!M.calm || (M.parts && M.parts[r]))); if(cand.length) arr.rest.set(sec, R3.pick(cand)); } });
     arr.lateDrums = R3() < 0.4;   // drums join halfway through the first verse
     if(!M.form){   // how the song opens changes from tune to tune: slow alap, drone, the tune itself, another instrument, or the rhythm alone
       introMode = tPick(R3, M.indian ? ['alap', 'drone', 'melody', 'counter', 'rhythm'] : ['band', 'melody', 'counter', 'rhythm'], x => 'intro:' + x, o.mood);
@@ -1391,7 +1418,7 @@ function compose_(o){
   const parts = {...M.parts};
   // every tune number uses different instruments (from ones that suit the mood); a second lead takes over in later rounds
   const calmMood = (M.bpm || [80])[0] < 84, alt = {};
-  for(const role of o.mood === 'build' ? [] : ['melody', 'counter', 'pad', 'arp', 'bass']){ const cur = parts[role]; if(!cur) continue;   // "Build my music" keeps exactly your instruments
+  for(const role of o.mood === 'build' ? [] : ['melody', 'counter', 'pad', 'arp', 'bass', ...(M.alts && M.alts.drone ? ['drone'] : [])]){ const cur = parts[role]; if(!cur) continue;   // "Build my music" keeps exactly your instruments
     const indianInst = x => /^(s:(bansuri|veena|sitar|harmonium|santoor)|r:(sitar_rec|shehnai|sw_sitar|sw_bansuri|sw_santoor|sw_tanpura))$/.test(x), keep = x => M.indian || /^s:|^r:sw_/.test(cur) || !indianInst(x);
     // Western moods never get Indian instruments; pick the list that gives the most fitting choices
     const fam = M.alts && M.alts[role] ? M.alts[role] : (calmMood && FAMILY_CALM[role] || FAMILY[role] || []).filter(f => f.includes(cur)).map(f => f.filter(keep)).sort((a, b) => b.length - a.length)[0]; if(!fam) continue;
@@ -1403,7 +1430,7 @@ function compose_(o){
       const ok = pool.filter(x => sc(x) > -2.5); if(ok.length > 1) pool = ok; }
     // Advance each role by one compatible instrument per tune number. Role offsets
     // keep melody, pad and bass from cycling through the same combination.
-    const roleShift = {melody:0, counter:2, pad:4, arp:1, bass:3};
+    const roleShift = {melody:0, counter:2, pad:4, arp:1, bass:3, drone:2};
     const tune = Math.max(1, Math.floor(+o.seed || 1));
     const k = pool.length > 1 ? ((tune - 1 + roleShift[role]) % pool.length) : 0;
     parts[role] = pool[k];
@@ -1435,7 +1462,8 @@ function compose_(o){
       // verses get a new melody each round (3 versions), the chorus keeps its tune but changes every second round
       const sd = (sec.type === 'B' ? seedB + (sec.round % 3) * 2027 + sec.occ * 331 : sec.type === 'C' ? seedC + sec.round * 503 : seedA + sec.round * 1013 + sec.occ * 211);   // the chorus returns now and then; everything else is new
       const shift = role === 'melody' && sec.type === 'B' ? 5 : role === 'counter' ? 7 : 0;
-      const mk = j => auto(song, tr, kind, sd + j * 7907 + (role === 'counter' ? 17 : 0) + (role === 'melody' && sec.type === 'B' ? 7 : 0), sec.n, {shift, style:role === 'melody' ? style : 'balanced', mstyle:role === 'melody' ? M.mstyle : null, sec:/^[ABC]$/.test(sec.type) ? sec.type : 'A'});
+      if(role === 'drone' && M.calm && !song.droneTune){ const sc0 = (SCALES[song.scale] || SCALES.major).s, ok = ['pa', ...(sc0.includes(5) ? ['ma'] : []), ...(sc0.includes(11) || sc0.includes(10) ? ['ni'] : [])]; const R4 = rng(seedA + 991); song.droneTune = R4.pick(ok); song.droneSlow = R4() < 0.5; }
+      const mk = j => auto(song, tr, kind, sd + j * 7907 + (role === 'counter' ? 17 : 0) + (role === 'melody' && sec.type === 'B' ? 7 : 0), sec.n, {shift, style:role === 'melody' ? style : 'balanced', mstyle:role === 'melody' ? M.mstyle : null, sec:/^[ABC]$/.test(sec.type) ? sec.type : 'A', droneTune:song.droneTune, droneSlow:song.droneSlow});
       // music judge: for the tune itself, write several versions, score each, keep the best one
       let notes = mk(0);
       if(role === 'melody' && /^[ABC]$/.test(sec.type) && !/^(chant|hum|drone)$/.test(kind) && !plainMood){
@@ -1480,7 +1508,7 @@ function compose_(o){
     }
   }
   // richness: doubled melody, soft pad, swarmandal shimmer, risers and impacts, crescendos into the chorus
-  const plain = ['solo', 'custom', 'bowls', 'meditation', 'vedic'].includes(o.mood) || M.form === 'meditation';
+  const plain = ['solo', 'custom', 'bowls', 'meditation', 'vedic'].includes(o.mood) || M.form === 'meditation' || M.calm;
   // instruments take turns: in verses the lead plays the first half of each phrase and another instrument answers;
   // in an instrumental break the second instrument takes the tune
   { const melT = song.tracks.find(t => /^Melody ·/.test(t.name)), cT = song.tracks.find(t => /^Second melody/.test(t.name));
@@ -1559,6 +1587,7 @@ function compose_(o){
   }
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
   if(M.electro) electroize(song, M, rng(seedA + 4049), secs_, o);
+  if(M.calm) for(const t of song.tracks){ if(/^Chords/.test(t.name)) t.vol = 0.36; if(/^Chimes/.test(t.name)) t.vol = 0.22; if(/^Drone/.test(t.name) && INSTRUMENTS[t.inst] && INSTRUMENTS[t.inst].sustain) t.vol = 0.4; }   // calm: the lead is in front, the rest is a soft cushion
   delete song._used;
   { const r0 = (bpm0 - M.bpm[0]) / Math.max(1, M.bpm[1] - M.bpm[0]), mel = song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second melody|Answer)/.test(t.name)).flatMap(t => t.notes);
     song.feat = {raga:scale, insts:[...new Set(song.tracks.filter(t => t.type === 'inst').map(t => t.inst))], style, shape:shape.join(''), intro:introMode, speed:r0 < 0.34 ? 'slow' : r0 > 0.66 ? 'fast' : 'mid', mel:melMetrics(mel)}; }
