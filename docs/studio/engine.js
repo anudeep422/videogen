@@ -471,19 +471,19 @@ function impulse(ctx, room = 'classic'){
 }
 // mastering per mood: calm moods are kept soft and open, devotional warm, happy moods punchy, film moods wide and big
 const MASTER = {
-  gentle:{label:'Gentle (calm, open)',  mud:-1.5, low:1.0, air:1.5, drive:1.1, glueT:-24, glueR:1.6, width:1.12, post:1.08},
-  warm:  {label:'Warm (devotional, songs)', mud:-2.0, low:1.6, air:2.0, drive:1.3, glueT:-21, glueR:2.0, width:1.2, post:1.14},
-  punchy:{label:'Punchy (happy, upbeat)', mud:-2.5, low:2.4, air:3.0, drive:1.6, glueT:-18, glueR:2.8, width:1.28, post:1.22},
-  grand: {label:'Grand (film, orchestra)', mud:-2.0, low:2.2, air:2.6, drive:1.4, glueT:-19, glueR:2.4, width:1.4, post:1.18},
+  gentle:{label:'Gentle (calm, open)',  mud:-1.2, low:0.2, air:0.8, drive:0.8, glueT:-30, glueR:1.35, width:1.06, post:0.96},
+  warm:  {label:'Warm (devotional, songs)', mud:-1.6, low:0.6, air:1.0, drive:0.9, glueT:-27, glueR:1.55, width:1.10, post:0.98},
+  punchy:{label:'Punchy (happy, upbeat)', mud:-2.0, low:1.0, air:1.6, drive:1.1, glueT:-23, glueR:1.9, width:1.16, post:1.00},
+  grand: {label:'Grand (film, orchestra)', mud:-1.8, low:0.9, air:1.4, drive:1.0, glueT:-25, glueR:1.8, width:1.22, post:0.98},
 };
 const MASTER_MOOD = {spiritual:'gentle', meditation:'gentle', calm:'gentle', bowls:'gentle', solo:'gentle', vedic:'gentle', zen:'gentle', carnatic:'gentle', hindustani:'gentle', church:'gentle',
   devotional:'warm', aarti:'warm', romantic:'warm', sad:'warm', folk:'warm', desert:'warm', spanish:'warm', cowboy:'warm', western:'warm', blues:'warm', jazz:'warm', custom:'gentle',
   happy:'punchy', motivational:'punchy', kids:'punchy', festival:'punchy', wedding:'punchy', africa:'punchy', cinematic:'grand', orchestra:'grand', hybrid:'grand'};
 const masterOf = song => MASTER[song.mastering] ? song.mastering : MASTER_MOOD[song.mood] || song.autoMaster || 'warm';
 function graph(ctx, song){
-  const master = ctx.createGain(); master.gain.value = song.master ?? 0.9;
+  const master = ctx.createGain(); master.gain.value = song.master ?? 0.76;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
-  const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, roomOf(song)); const verbOut = ctx.createGain(); verbOut.gain.value = 0.7;
+  const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, roomOf(song)); const verbOut = ctx.createGain(); verbOut.gain.value = 0.48;
   verb.connect(verbOut); verbOut.connect(master);
   const meter = ctx.createAnalyser(); meter.fftSize = 512;
   if(song.polish === false){ master.connect(comp); comp.connect(ctx.destination); comp.connect(meter); }
@@ -494,7 +494,7 @@ function graph(ctx, song){
     const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 110; low.gain.value = P.low;
     const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = P.air;
     const sat = ctx.createWaveShaper(); const n = 2048, cv = new Float32Array(n); for(let i = 0; i < n; i++){ const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(P.drive * x) / Math.tanh(P.drive); } sat.curve = cv; sat.oversample = ctx instanceof OfflineAudioContext ? '2x' : 'none';   // lighter while playing live
-    const pre = ctx.createGain(); pre.gain.value = 0.8;
+    const pre = ctx.createGain(); pre.gain.value = 0.72;
     const glue = ctx.createDynamicsCompressor(); glue.threshold.value = P.glueT; glue.ratio.value = P.glueR; glue.knee.value = 8; glue.attack.value = 0.025; glue.release.value = 0.3;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.knee.value = 0; lim.attack.value = 0.002; lim.release.value = 0.08;
     const post = ctx.createGain(); post.gain.value = P.post;
@@ -519,12 +519,12 @@ function trackNode(G, song, tr){
 }
 function mixTrack(G, song, tr){
   const n = G.tracks[tr.id]; if(!n) return;
-  n.vol.gain.value = audible(song, tr) ? (tr.vol ?? 0.8) : 0;
+  n.vol.gain.value = audible(song, tr) ? (tr.vol ?? 0.68) : 0;
   if(n.pan.pan) n.pan.pan.value = tr.pan || 0;
-  n.send.gain.value = tr.verb ?? 0.25;
+  n.send.gain.value = tr.verb ?? 0.16;
   if(n.bass) n.bass.gain.value = tr.bass || 0;
   if(n.treble) n.treble.gain.value = tr.treble || 0;
-  if(G.master) G.master.gain.value = song.master ?? 0.9;
+  if(G.master) G.master.gain.value = song.master ?? 0.76;
 }
 // loudness 0..1 of an analyser right now (peak of the last few milliseconds)
 const _lv = new Float32Array(512);
@@ -1177,7 +1177,7 @@ const MOODS = {
     parts:{melody:'r:sw_bansuri', counter:'r:sw_sitar', pad:'r:violins', bass:'r:cellos', arp:'r:harp', drone:'r:sw_tanpura'}, rhythm:'tabla_soft', verb:0.48},
 };
 const ROLE_NAME = {bowls:'Singing bowls', hum:'Rubbed bowl (hum)', sparkle:'Chimes', melody:'Melody', counter:'Second melody', pad:'Chords', bass:'Bass', arp:'Arpeggio', drone:'Drone'};
-const ROLE_VOL = {bowls:0.6, hum:0.45, sparkle:0.32, melody:0.78, counter:0.62, pad:0.55, bass:0.7, arp:0.56, drone:0.45};
+const ROLE_VOL = {bowls:0.42, hum:0.32, sparkle:0.24, melody:0.72, counter:0.40, pad:0.34, bass:0.42, arp:0.36, drone:0.30};
 const ROLE_PAN = {bowls:-0.2, hum:0, sparkle:0.4, melody:0, counter:0.3, pad:-0.25, bass:0, arp:0.35, drone:-0.15};
 let idn = 0; const tid = () => 'g' + Date.now().toString(36) + (idn++);
 const SHAPES = [['A', 'B', 'A', 'B', 'C', 'B'], ['A', 'A', 'B', 'A', 'B', 'A'], ['A', 'B', 'B', 'C', 'B', 'B'], ['A', 'C', 'A', 'B', 'A', 'B'], ['A', 'B', 'C', 'A', 'B', 'B']];
