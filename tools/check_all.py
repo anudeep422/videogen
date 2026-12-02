@@ -8,6 +8,7 @@ Checks, in a headless Chrome:
            - music rules: bright moods start on the home chord, Indian moods have no film
              swells or booms, booms only in big moods, every melody note is inside the raga
            - tune numbers give different music; one tap, raga remake, mixer, smooth play, saving
+           - opening a MIDI file (tempo, 6/8, key and raga, instruments, drums)
   Animator - the page loads; every template, library item, character action, face and effect
              draws without errors; motion path and word-by-word subtitles work
   Home     - loads, offline file list is valid
@@ -373,6 +374,20 @@ async def main():
             st2 = await pg.evaluate("[OT.mood, song.scale, JSON.stringify(song.tracks.map(t=>t.notes&&t.notes.slice(0,6).map(n=>n.m)))]")
             check(st2[0] == 'build' and st2[1] == 'mohanam' and st2[2] != first, 'Next gives a new tune with my same choices')
             await pg.evaluate("player.playing && togglePlay(); closeSheet()")
+            # open MIDI file: tempo, 6/8, key + raga tag, track name picks the tanpura, General MIDI number picks the horn, drums become hits, right length
+            r = await pg.evaluate("""async () => { const vlq = n => { const b = [n & 0x7f]; while(n >>= 7) b.unshift((n & 0x7f) | 0x80); return b; };
+                const bytes = s => [...s].map(c => c.charCodeAt(0)), trk = ev => { const d = ev.flat(); return [...bytes('MTrk'), d.length >>> 24 & 255, d.length >>> 16 & 255, d.length >>> 8 & 255, d.length & 255, ...d]; };
+                const tag = bytes('susthira:key=D;scale=kalyani'), nm = bytes('tanpura');
+                const t0 = trk([[0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20], [0, 0xff, 0x58, 4, 6, 3, 24, 8], [0, 0xff, 0x01, tag.length, ...tag], [0, 0xff, 0x2f, 0]]);
+                const t1 = trk([[0, 0xff, 0x03, nm.length, ...nm], [0, 0xc0, 104], [0, 0x90, 50, 90], [...vlq(480), 0x80, 50, 0], [0, 0xff, 0x2f, 0]]);
+                const t2 = trk([[0, 0xc1, 60], [...vlq(480), 0x91, 62, 100], [...vlq(960), 0x81, 62, 0], [0, 0x99, 36, 110], [...vlq(240), 0x89, 36, 0], [0, 0xff, 0x2f, 0]]);
+                const buf = new Uint8Array([...bytes('MThd'), 0, 0, 0, 6, 0, 1, 0, 3, 0x01, 0xe0, ...t0, ...t1, ...t2]).buffer;
+                const s = VG_MIDI.toSong(VG_MIDI.parse(buf), VG_STUDIO, {name:'check'}).song, b = await VG_STUDIO.render(s);
+                const horn = s.tracks.find(t => t.inst === 'r:horn'), drum = s.tracks.find(t => t.type === 'drum'), tan = s.tracks.find(t => /tanpura/.test(t.inst || ''));
+                return [s.bpm, s.meter, s.key, s.scale, !!tan, horn ? horn.notes[0].t : -1, horn ? horn.notes[0].d : -1, drum ? drum.hits[0].row : '', drum ? drum.hits[0].t : -1, +b.duration.toFixed(2)]; }""")
+            check(r[:5] == [240, 6, 'D', 'kalyani', True] and abs(r[5] - 2) < 0.01 and abs(r[6] - 4) < 0.01 and r[7] == 'r:kick' and abs(r[8] - 6) < 0.01 and 3 <= r[9] < 5,
+                  f'Open MIDI file: 6/8, tempo, key + raga, tanpura by name, horn by number, drums as hits, length ({r})')
+            await pg.click('#menuBtn'); await pg.wait_for_timeout(300); check(await pg.is_visible('[data-m="midi"]'), 'menu has "Open MIDI file"'); await pg.evaluate("closeSheet()")
             await pg.evaluate("closeSheet(); player.smooth=false; menu('m4a')"); await pg.wait_for_selector('#rdDl', timeout=180000)
             check(True, 'saving M4A reaches the "music is ready" box')
             check(not errs, 'studio has no errors ' + str(errs[:2])); await pg.close()

@@ -3,7 +3,7 @@
    Sounds, fonts, pictures and libraries: use the saved copy first (they rarely change), save new ones as they are used. */
 const CODE = 'vg-code-v1', MEDIA = 'vg-media-v1';
 const START = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png',
-  './animate/', './animate/index.html', './studio/', './studio/index.html', './studio/electro.js', './studio/engine.js', './studio/lab.js', './studio/samples/manifest.json'];
+  './animate/', './animate/index.html', './studio/', './studio/index.html', './studio/electro.js', './studio/engine.js', './studio/midi.js', './studio/lab.js', './studio/samples/manifest.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CODE).then(c => c.addAll(START).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CODE && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
