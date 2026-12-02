@@ -276,7 +276,15 @@ function audibleUI(t){ const solo = song.tracks.some(x => x.solo); return !t.mut
 // ------------------------------------------------------------ sound picker / add track
 function soundButtons(filter){
   const groups = {}; for(const [id, I] of Object.entries(S.INSTRUMENTS)) (groups[I.group] = groups[I.group] || []).push([id, I]);
-  return Object.entries(groups).map(([g, list]) => `<h4>${g}</h4><div class="opts">${list.map(([id, I]) => `<button data-inst="${id}">${esc(I.label)}</button>`).join('')}</div>`).join('');
+  const body = Object.entries(groups).map(([g, list]) => `<section data-inst-group="${esc(g)}"><h4>${esc(g)}</h4><div class="opts">${list.map(([id, I]) => `<button data-inst="${id}" data-inst-label="${esc((I.label+' '+g).toLowerCase())}">${esc(I.label)}</button>`).join('')}</div></section>`).join('');
+  return `<input id="instSearch" type="search" placeholder="Search instruments… e.g. bansuri, veena, piano" style="width:100%;margin:4px 0 8px;padding:10px" autocomplete="off">` + body;
+}
+function bindInstrumentSearch(box){
+  const input = box.querySelector('#instSearch'); if(!input) return;
+  input.oninput = () => { const q = input.value.trim().toLowerCase(); box.querySelectorAll('[data-inst-group]').forEach(group => {
+    let shown = 0; group.querySelectorAll('[data-inst]').forEach(btn => { const yes = !q || btn.dataset.instLabel.includes(q); btn.style.display = yes ? '' : 'none'; if(yes) shown++; });
+    group.style.display = shown ? '' : 'none';
+  }); };
 }
 function rhythmButtons(){ const by = {}; for(const [id, R] of Object.entries(S.RHYTHMS)) (by[R.kit] = by[R.kit] || []).push([id, R]);
   return Object.entries(by).map(([kit, list]) => `<h4>${S.KITS[kit].label}</h4><div class="opts">${list.map(([id, R]) => `<button data-rh="${id}">${esc(R.name)}</button>`).join('')}</div>`).join(''); }
@@ -291,6 +299,7 @@ function pickSound(t){
   if(t.type === 'drum'){ sheet('Choose rhythm for ' + esc(t.name), rhythmButtons() + `<p class="hint">Changing the rhythm replaces this track's pattern.</p>`, box => box.querySelectorAll('[data-rh]').forEach(b => b.onclick = () => { pushUndo(); setRhythm(t, b.dataset.rh); t.name = S.RHYTHMS[b.dataset.rh].name.split(' (')[0]; closeSheet(); player.G = null; changed(); }));
     return; }
   sheet('Choose instrument for ' + esc(t.name), soundButtons() + `<p class="hint">Tap to hear it. Tap ✓ Use to choose.</p><button id="useInst" class="on" style="margin-top:10px">✓ Use</button>`, box => {
+    bindInstrumentSearch(box);
     let chosen = t.inst; box.querySelectorAll('[data-inst]').forEach(b => { if(b.dataset.inst === chosen) b.classList.add('on');
       b.onclick = async () => { chosen = b.dataset.inst; box.querySelectorAll('[data-inst]').forEach(x => x.classList.toggle('on', x === b)); await hear(chosen); }; });
     $('useInst').onclick = () => { pushUndo(); const oldLabel = S.INSTRUMENTS[t.inst]?.label; if(t.name === oldLabel) t.name = S.INSTRUMENTS[chosen].label; t.inst = chosen; closeSheet(); changed(); };
@@ -306,6 +315,7 @@ function addTrackSheet(){
   sheet('Add a track', `<h4 style="margin-top:0">Your voice</h4><div class="opts"><button data-voice="rec" class="on">🎙️ Record my voice over the music</button><button data-voice="up">📂 Upload an audio file</button></div>
     <h4>Instrument (melody, chords, bass)</h4>` + soundButtons() + `<h4>Rhythm (drums, tabla, mridangam)</h4><div class="opts">${Object.entries(S.RHYTHMS).map(([id, R]) => `<button data-rh="${id}">${esc(R.name)}</button>`).join('')}</div>
     <h4>Nature & place sounds (play through the whole song)</h4>${ambButtons().replace(/data-amb=/g, 'data-addamb=')}`, box => {
+    bindInstrumentSearch(box);
     box.querySelectorAll('[data-voice]').forEach(b => b.onclick = () => { pushUndo(); const t = {id:uid(), type:'audio', name:'My voice', blob:null, start:0, vol:1, pan:0, verb:0.12}; song.tracks.push(t); selId = t.id; closeSheet(); changed();
       if(b.dataset.voice === 'rec') recordVoice(t); else uploadAudio(t); });
     box.querySelectorAll('[data-addamb]').forEach(b => b.onclick = () => { pushUndo(); const id = b.dataset.addamb; const t = {id:uid(), type:'amb', amb:id, name:'Nature · ' + ambInfo(id).name, vol:0.45, pan:0, verb:0}; song.tracks.push(t); selId = t.id; closeSheet(); changed(); hearAmb(id); });
@@ -959,8 +969,15 @@ const OT = (() => { try{ return JSON.parse(localStorage.getItem('vg_studio_oneta
 OT.mood = OT.mood || 'hybrid'; OT.seconds = OT.seconds || 60; OT.key = OT.key || ''; OT.seed = OT.seed || 1;
 function instOptions(sel){ const groups = {}; for(const [id, I] of Object.entries(S.INSTRUMENTS)) (groups[I.group] = groups[I.group] || []).push([id, I]);
   return Object.entries(groups).map(([g, l]) => `<optgroup label="${g}">${l.map(([id, I]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(I.label)}</option>`).join('')}</optgroup>`).join(''); }
-const TOP_MOODS = ['hybrid', 'orchestra', 'spiritual', 'devotional', 'meditation', 'motivational', 'happy', 'sad', 'cinematic', 'kids', 'festival'];   // most used, shown first
-const OT_ROLES = [['melody', 'Melody'], ['counter', 'Second melody'], ['pad', 'Chords / pad'], ['bass', 'Bass'], ['arp', 'Arpeggio / strum'], ['drone', 'Drone'], ['bowls', 'Singing bowls'], ['sparkle', 'Bells / chimes']];
+const MOOD_SECTIONS = [
+  ['🙏 Spiritual & devotional', ['spiritual','devotional','aarti','vedic','meditation','bowls','church']],
+  ['🎼 Indian classical', ['carnatic','hindustani','solo']],
+  ['🎬 Film, cinematic & orchestral', ['hybrid','cinematic','orchestra','motivational']],
+  ['💛 Emotions & atmosphere', ['calm','happy','sad','romantic','zen']],
+  ['🌍 Folk & world traditions', ['folk','wedding','festival','desert','spanish','africa','blues','cowboy','western','jazz','kids']]
+];
+const TOP_MOODS = MOOD_SECTIONS.flatMap(x => x[1]);
+const OT_ROLES = [['melody', 'Lead melody'], ['counter', 'Answer / second melody'], ['pad', 'Harmony / strings'], ['bass', 'Bass'], ['arp', 'Plucked pattern'], ['drone', 'Tanpura / drone'], ['bowls', 'Singing bowls'], ['sparkle', 'Bells / chimes']];
 // show which instrument the chosen mood would use for each part
 function otMoodDefaults(){ const M = S.MOODS[OT.mood] || {}, P = M.parts || {};
   for(const [r] of OT_ROLES){ const el = $('ot_p_' + r); if(el) el.options[0].textContent = 'Mood: ' + (P[r] && S.INSTRUMENTS[P[r]] ? S.INSTRUMENTS[P[r]].label : 'none'); }
@@ -968,8 +985,9 @@ function otMoodDefaults(){ const M = S.MOODS[OT.mood] || {}, P = M.parts || {};
 function oneTapSheet(){
   sheet('✨ Make a full song', `<p class="hint" style="margin-top:0">Choose a style and length. Hybrid Orchestra blends Indian lead instruments (bansuri, sitar, tanpura, tabla) with symphonic strings, harp and cello. Use this automatic composer, or open Build my own to choose every instrument.</p>
     <button id="otBuild" style="width:100%;padding:11px;margin:2px 0 8px;font-weight:700;border-color:var(--acc)">🎼 Or build my own: choose raga + instruments</button>
-    <h4>1 · What is the video for?</h4><div class="opts" id="otMood">${TOP_MOODS.filter(k => S.MOODS[k]).map(k => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${esc(S.MOODS[k].name)}</button>`).join('')}
-      <details style="width:100%"${TOP_MOODS.includes(OT.mood) ? '' : ' open'}><summary class="hint" style="cursor:pointer;margin:6px 0">More styles ▾</summary><div class="opts">${Object.entries(S.MOODS).filter(([k]) => !TOP_MOODS.includes(k)).map(([k, m]) => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div></details></div>
+    <h4>1 · Choose a musical mood / tradition</h4><p class="hint" style="margin:0 0 6px">Start with the feeling or tradition. The composer suggests instruments and rhythm; you can override them below.</p><div id="otMood">
+      ${MOOD_SECTIONS.map(([group, keys]) => { const valid = keys.filter(k => S.MOODS[k]); return valid.length ? `<details class="moodGroup" style="margin:5px 0;border:1px solid var(--line);border-radius:9px;padding:7px" ${valid.includes(OT.mood) ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">${group}</summary><div class="opts" style="margin-top:7px">${valid.map(k => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${esc(S.MOODS[k].name)}</button>`).join('')}</div></details>` : ''; }).join('')}
+      <div class="opts" style="margin-top:6px">${[['custom','🎛️ Custom mix'],['solo','🎵 Solo instrument']].map(([k,l]) => `<button data-mood="${k}" class="${k === OT.mood ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div id="otCustom" style="display:${OT.mood === 'custom' ? 'block' : 'none'};background:#0d0b14;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px">
       <div class="hint" style="margin-bottom:6px">Pick only the instruments you want. Leave "None" for the ones you don't.</div>
       <div class="opts" style="align-items:center">
