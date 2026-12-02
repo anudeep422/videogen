@@ -160,6 +160,7 @@ Open `https://<your-name>.github.io/videogen/studio/`. It works like a small Gar
 - **Lead and Support** instrument choice on the one-tap screen.
 - **🎙️ Voice track**: record your voice or chanting while the music plays (☰ → Record my voice), or upload audio; it is mixed into downloads and the Animator.
 - **🔁 Repeat or remove bars** (☰ menu): make a part of the song repeat, or cut bars, on all tracks together.
+- **🎹 Open MIDI file** (☰ menu): opens a `.mid` file as a song. Each MIDI track becomes a Studio track with the closest real instrument (General MIDI numbers; track names like *tanpura*, *bansuri*, *veena* pick the Indian instruments), drums become drum-kit hits, and tempo, 6/8 time, key and raga are kept. MIDI files from the Susthira music generator open with their raga set (e.g. Yaman → Kalyani). Then change instruments, edit notes, mix and use the music in the Animator. `docs/studio/midi.js`.
 - **Meditation**: "🧘 Meditation (bansuri + tabla)", "🔔 Singing bowls meditation", and "🎛️ My own choice" (pick only the melody, second melody, rhythm, bowls, drone and chimes you want).
 - **Bowls - **Lead and Support** instrument choice on the one-tap screen. bells** (made with code, tuned to your Sa): struck Tibetan bowl, rubbed bowl hum, crystal bowl, gong, wind chimes.
 - **Feel**: Machine, Natural or Loose. Natural adds small timing and loudness changes and accents, like real players.

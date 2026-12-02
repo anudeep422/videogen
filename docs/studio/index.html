@@ -176,6 +176,7 @@
 <script src="../lib/mp4-muxer.js"></script>
 <script src="electro.js"></script>
 <script src="engine.js"></script>
+<script src="midi.js"></script>
 <script>
 'use strict';
 const S = window.VG_STUDIO, $ = id => document.getElementById(id);
@@ -885,6 +886,7 @@ $('menuBtn').onclick = () => {
     <button data-m="anim">🎬 Use this music in the Animator</button>
     <button data-m="json">📦 Save project file</button>
     <button data-m="open">📂 Open project file</button>
+    <button data-m="midi">🎹 Open MIDI file (.mid)</button>
     <button data-m="help">❓ How to use</button></div>
     ${mine.length ? '<h4>My songs</h4>' + mine.map((s, i) => `<div class="item"><span>🎼 ${esc(s.name)}</span><button data-l="${i}">Open</button><button data-d="${i}">✕</button></div>`).join('') : ''}
     <p class="hint" style="margin-top:14px">Real instruments: VSCO 2 Community Edition recordings (public domain) and GeneralUser GS by S. Christian Collins. Indian instruments: made with our own synthesiser. No AI.</p>`, box => {
@@ -925,6 +927,14 @@ async function menu(m){
   if(m === 'json'){ download(new Blob([snapshot()], {type:'application/json'}), fileName('song.json')); closeSheet(); }
   if(m === 'open'){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => { try{ const s = JSON.parse(await inp.files[0].text()); if(!s.tracks) throw 0; closeSheet(); undoStack = []; loadSong(s); toast('Opened'); }catch(e){ toast('This is not a VideoGen song file', true); } }; inp.click(); }
+  if(m === 'midi'){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.mid,.midi,audio/midi,audio/x-midi';
+    inp.onchange = async () => { const f = inp.files[0]; if(!f) return;
+      try{ const r = VG_MIDI.toSong(VG_MIDI.parse(await f.arrayBuffer()), S, {name:f.name.replace(/\.(mid|midi)$/i, '')});
+        if(!r.song.tracks.length) throw new Error('No notes found in this MIDI file');
+        closeSheet(); undoStack = []; loadSong(r.song);
+        toast(`Opened MIDI: ${r.info.tracks} tracks, ${r.info.notes} notes, ${Math.round(r.info.seconds)} s` + (r.info.cut ? ' (cut to 200 bars)' : ''));
+      }catch(e){ console.error(e); toast(e.message || 'Could not open this MIDI file', true); } };
+    inp.click(); }
   if(m === 'help') sheet('How to use', `<ol style="padding-left:18px;margin:0;line-height:1.7">
     <li>Choose <b>Key (Sa)</b>, <b>raga</b>, <b>speed</b> and number of <b>bars</b> at the top.</li>
     <li>Each row is a <b>track</b> (one instrument or one rhythm). Tap the small instrument name to change it. ＋ adds a track.</li>
