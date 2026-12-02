@@ -11,3 +11,7 @@ GeneralUser GS SoundFont 2.0 by S. Christian Collins, licence v2.0: "You may use
 GeneralUser GS without restriction for your own music creation, private or commercial.
 ... Please feel free to use it in your software projects, and to modify the SoundFont
 bank or its packaging to suit your needs." Converted by music/extract_sf2.py.
+
+Instruments from Freesound (freesound.org), CC0 1.0 (public domain), made by music/extract_freesound.py:
+  quena  - "quena scale.wav" (Freesound #569392) by MarleneAyni: a scale played note by note on a
+           reed quena by the uploader, recorded with a Zoom H4N, unprocessed. Notes cut and tuned.

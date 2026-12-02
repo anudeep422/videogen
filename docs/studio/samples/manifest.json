@@ -2703,6 +2703,31 @@
     36,
     62
    ]
+  },
+  "quena": {
+   "label": "Quena (real bamboo flute)",
+   "group": "Indian & world (recorded)",
+   "sustain": true,
+   "layers": {
+    "1": [
+     71,
+     72,
+     74,
+     76,
+     78,
+     79,
+     81,
+     83,
+     84,
+     90,
+     91
+    ]
+   },
+   "range": [
+    64,
+    93
+   ],
+   "src": "Freesound #569392 by MarleneAyni (CC0)"
   }
  },
  "drums": {
