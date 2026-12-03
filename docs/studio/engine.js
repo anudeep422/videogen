@@ -1176,6 +1176,40 @@ const MOODS = {
   hybrid:{alts:{melody:['r:sw_bansuri', 'r:flute', 'r:oboe', 'r:violin', 'r:horn'], counter:['r:sw_sitar', 'r:oboe', 'r:violin'], arp:['r:harp', 'r:sw_santoor', 'r:celesta'], pad:['r:violins', 'r:violas', 'r:cellos']}, mstyle:'romantic', name:'🪈🎻 Hybrid Indian + Orchestra', indian:true, scales:['mohanam', 'kalyani', 'hamsadhwani', 'major', 'minor', 'shivaranjani'], bpm:[78, 94], keys:['D', 'G', 'C'],
     parts:{melody:'r:sw_bansuri', counter:'r:sw_sitar', pad:'r:violins', bass:'r:cellos', arp:'r:harp', drone:'r:sw_tanpura'}, rhythm:'tabla_soft', verb:0.48},
 };
+// Arrangement identities: these settings keep each style musically coherent instead of
+// letting every mood inherit the same random intro, section order and instrument rotation.
+const MOOD_ARRANGEMENTS = {
+  spiritual:{form:'classical', introMode:'alap', fixedParts:true, callAnswer:false, tabla:'soft', rhythmVol:0.28, acc:{chords:'long', bass:'long'}},
+  devotional:{form:'bhajan', introMode:'alap', fixedParts:true, callAnswer:true, tabla:'gentle', rhythmVol:0.48, acc:{chords:'block', bass:'root5'}},
+  carnatic:{form:'classical', introMode:'alap', fixedParts:true, callAnswer:true, tabla:'classical', rhythmVol:0.52, acc:{chords:'broken', bass:'root5'}},
+  hindustani:{form:'classical', introMode:'alap', fixedParts:true, callAnswer:false, tabla:'classical', rhythmVol:0.42, acc:{chords:'long', bass:'root5'}},
+  calm:{form:'meditation', introMode:'drone', fixedParts:true, callAnswer:false, rhythmVol:0.16, acc:{chords:'long', bass:'long'}},
+  happy:{form:'film', introMode:'band', rhythmVol:0.48, acc:{chords:'offbeat', bass:'sync'}},
+  cinematic:{form:'film', introMode:'band', rhythmVol:0.58, acc:{chords:'block', bass:'root5'}},
+  sad:{form:'film', introMode:'melody', rhythmVol:0.20, acc:{chords:'broken', bass:'long'}},
+  motivational:{form:'film', introMode:'band', rhythmVol:0.52, acc:{chords:'offbeat', bass:'octave'}},
+  folk:{form:'film', introMode:'melody', fixedParts:true, rhythmVol:0.50, acc:{chords:'offbeat', bass:'root5'}},
+  romantic:{form:'film', introMode:'melody', rhythmVol:0.30, acc:{chords:'broken', bass:'long'}},
+  aarti:{form:'bhajan', introMode:'alap', fixedParts:true, rhythmVol:0.42, tabla:'gentle', acc:{chords:'block', bass:'root5'}},
+  vedic:{form:'meditation', introMode:'drone', fixedParts:true, callAnswer:false, rhythmVol:0.10, acc:{chords:'long', bass:'long'}},
+  wedding:{form:'film', introMode:'rhythm', fixedParts:true, rhythmVol:0.64, acc:{chords:'block', bass:'root5'}},
+  festival:{form:'film', introMode:'rhythm', rhythmVol:0.66, acc:{chords:'offbeat', bass:'sync'}},
+  zen:{form:'meditation', introMode:'drone', fixedParts:true, callAnswer:false, rhythmVol:0.12, acc:{chords:'long', bass:'long'}},
+  desert:{form:'film', introMode:'melody', rhythmVol:0.48, acc:{chords:'broken', bass:'root5'}},
+  blues:{form:'film', introMode:'melody', rhythmVol:0.44, acc:{chords:'offbeat', bass:'walk'}},
+  spanish:{form:'film', introMode:'melody', rhythmVol:0.42, acc:{chords:'broken', bass:'root5'}},
+  solo:{form:'instrumental', introMode:'alap', fixedParts:true, callAnswer:false, rhythmVol:0.12},
+  cowboy:{form:'film', introMode:'rhythm', rhythmVol:0.48, acc:{chords:'offbeat', bass:'walk'}},
+  western:{form:'film', introMode:'melody', rhythmVol:0.36, acc:{chords:'broken', bass:'long'}},
+  meditation:{form:'meditation', introMode:'drone', fixedParts:true, callAnswer:false, rhythmVol:0.12, tabla:'soft', acc:{chords:'long', bass:'long'}},
+  bowls:{form:'meditation', introMode:'drone', fixedParts:true, callAnswer:false, rhythmVol:0.08, acc:{chords:'long', bass:'long'}},
+  africa:{form:'film', introMode:'rhythm', rhythmVol:0.50, acc:{chords:'offbeat', bass:'sync'}},
+  kids:{form:'film', introMode:'rhythm', rhythmVol:0.52, acc:{chords:'offbeat', bass:'root5'}},
+  church:{form:'classical', introMode:'pad', fixedParts:true, callAnswer:false, rhythmVol:0.10, acc:{chords:'long', bass:'long'}},
+  jazz:{form:'film', introMode:'melody', rhythmVol:0.36, acc:{chords:'offbeat', bass:'walk'}},
+  orchestra:{form:'film', introMode:'band', rhythmVol:0.54, acc:{chords:'block', bass:'root5'}},
+  hybrid:{form:'film', introMode:'alap', fixedParts:true, rhythmVol:0.38, acc:{chords:'broken', bass:'root5'}}
+};
 const ROLE_NAME = {bowls:'Singing bowls', hum:'Rubbed bowl (hum)', sparkle:'Chimes', melody:'Melody', counter:'Second melody', pad:'Chords', bass:'Bass', arp:'Arpeggio', drone:'Drone'};
 const ROLE_VOL = {bowls:0.42, hum:0.32, sparkle:0.24, melody:0.72, counter:0.40, pad:0.34, bass:0.42, arp:0.36, drone:0.30};
 const ROLE_PAN = {bowls:-0.2, hum:0, sparkle:0.4, melody:0, counter:0.3, pad:-0.25, bass:0, arp:0.35, drone:-0.15};
@@ -1269,12 +1303,12 @@ function compose(o){ TASTE = o.taste && o.taste.f ? o.taste : null;
     song.healed = fixes; if(fixes.length) healLog('song: ' + fixes.join('; ')); return song; }
   finally{ TASTE = null; } }
 function compose_(o){
-  const M = o.mood === 'custom' ? customMood(o.custom) : o.mood === 'build' ? buildMood(o.build) : MOODS[o.mood] || MOODS.spiritual, R = rng((o.seed || 1) * 104729 + strHash(o.mood + '|' + JSON.stringify(o.custom || o.build || '') + '|' + (o.lead || '') + (o.support || ''))), meter = 4;
+  const baseMood = o.mood === 'custom' ? customMood(o.custom) : o.mood === 'build' ? buildMood(o.build) : MOODS[o.mood] || MOODS.spiritual, M = {...baseMood, ...(MOOD_ARRANGEMENTS[o.mood] || {})}, R = rng((o.seed || 1) * 104729 + strHash(o.mood + '|' + JSON.stringify(o.custom || o.build || '') + '|' + (o.lead || '') + (o.support || ''))), meter = 4;
   const scale0 = tPick(R, M.scales, x => 'raga:' + x, o.mood), key0 = R.pick(M.keys), scale = SCALES[o.scale] ? o.scale : scale0, key = o.key || key0;   // dice rolled either way, so the rest of the tune stays the same
   const bpmF = Math.max(0, Math.min(1, R() + (TASTE ? 0.12 * Math.max(-2, Math.min(2, tScore('speed:fast', o.mood) - tScore('speed:slow', o.mood))) : 0))), bpm0 = M.bpm[0] + bpmF * (M.bpm[1] - M.bpm[0]), secs = Math.max(8, o.seconds || 60);
   // variety: song shape, melody style and how the song opens change with the tune number
   const shape = M.form ? FORMS[M.form] : tPick(R, SHAPES, x => 'shape:' + x.join(''), o.mood), style = tPick(R, ['balanced', 'flow', 'lively', 'motif'], x => 'style:' + x, o.mood);
-  let introMode = M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? tPick(R, ['alap', 'alap', 'drone', 'melody'], x => 'intro:' + x, o.mood) : tPick(R, ['band', 'melody', 'band'], x => 'intro:' + x, o.mood);
+  let introMode = M.introMode || (M.form === 'classical' ? 'alap' : M.form === 'meditation' ? 'drone' : M.indian ? tPick(R, ['alap', 'alap', 'drone', 'melody'], x => 'intro:' + x, o.mood) : tPick(R, ['band', 'melody', 'band'], x => 'intro:' + x, o.mood));
   // pick bars so the middle is whole 4-bar phrases, then set the tempo so the song lasts exactly `secs`
   let bars = Math.max(4, Math.round(secs / (meter * 60 / bpm0))), best = null;
   for(let n = Math.max(4, bars - 6); n <= bars + 6; n++){ const sc = sections(n, shape); if((sc.some(x => x.n < 4 && /^[ABC]$/.test(x.type)) || sc[sc.length - 1].n > 3) && n >= 6) continue;
@@ -1295,7 +1329,7 @@ function compose_(o){
     C:['counter', 'pad', 'arp', 'drone', 'bass', 'bowls', 'hum', 'sparkle'], outro:['melody', 'pad', 'drone', 'arp', 'bowls', 'hum']}[sec.type].includes(role));
   // arrangement: instruments come and go. Each tune opens with a different group, parts join one by one,
   // and verses rest one part now and then, so the song breathes (the chorus stays full). Own dice, so the tune itself is unchanged.
-  const fixedForm = ['solo', 'custom', 'bowls', 'vedic'].includes(o.mood) || M.form === 'meditation', R3 = rng(seedA + 7717);
+  const fixedForm = !!M.fixedParts || ['solo', 'custom', 'bowls', 'vedic'].includes(o.mood) || M.form === 'meditation', R3 = rng(seedA + 7717);
   const mains = secs_.filter(x => /^[ABC]$/.test(x.type)), arr = {intro:null, enter:{}, rest:new Map(), lateDrums:false};
   if(!fixedForm){
     arr.build = o.mood === 'build';
@@ -1321,7 +1355,7 @@ function compose_(o){
   const parts = {...M.parts};
   // every tune number uses different instruments (from ones that suit the mood); a second lead takes over in later rounds
   const calmMood = (M.bpm || [80])[0] < 84, alt = {};
-  for(const role of o.mood === 'build' ? [] : ['melody', 'counter', 'pad', 'arp', 'bass']){ const cur = parts[role]; if(!cur) continue;   // "Build my music" keeps exactly your instruments
+  for(const role of (o.mood === 'build' || M.fixedParts) ? [] : ['melody', 'counter', 'pad', 'arp', 'bass']){ const cur = parts[role]; if(!cur) continue;   // "Build my music" keeps exactly your instruments
     const indianInst = x => /^(s:(bansuri|veena|sitar|harmonium|santoor)|r:(sitar_rec|shehnai|sw_sitar|sw_bansuri|sw_santoor|sw_tanpura))$/.test(x), keep = x => M.indian || /^s:|^r:sw_/.test(cur) || !indianInst(x);
     // Western moods never get Indian instruments; pick the list that gives the most fitting choices
     const fam = M.alts && M.alts[role] ? M.alts[role] : (calmMood && FAMILY_CALM[role] || FAMILY[role] || []).filter(f => f.includes(cur)).map(f => f.filter(keep)).sort((a, b) => b.length - a.length)[0]; if(!fam) continue;
@@ -1396,8 +1430,9 @@ function compose_(o){
     tr.off = [...new Set(tr.off)].sort((a, b) => a - b);
     if(R2.kit === 'tabla' && THEKA[rhythm]){ tr.bols = true; tr.grid = {}; tr.hits = tablaExpress(tablaHits(rhythm, tr.off, totalBeats(song), meter, M.tabla || TABLA_STYLE[o.mood] || 'full', R), M.tabla || TABLA_STYLE[o.mood] || 'full', THEKA[rhythm]); }   // real bols
     song.tracks.push(tr); };
-  if(rhy1) addDrum(rhy1, 'Rhythm · ' + RHYTHMS[rhy1].name.split(' (')[0], 0.7);
-  if(rhy2) addDrum(rhy2, 'Chorus rhythm · ' + RHYTHMS[rhy2].name.split(' (')[0], 0.5, true);
+  const rhythmLevel = Math.max(0.05, Math.min(0.7, M.rhythmVol ?? 0.7));
+  if(rhy1) addDrum(rhy1, 'Rhythm · ' + RHYTHMS[rhy1].name.split(' (')[0], rhythmLevel);
+  if(rhy2) addDrum(rhy2, 'Chorus rhythm · ' + RHYTHMS[rhy2].name.split(' (')[0], rhythmLevel * 0.72, true);
   // tihai: a phrase played three times, the last stroke landing on beat 1 of the ending
   const outroSec = secs_[secs_.length - 1], tb = outroSec.b0 - 1, main = song.tracks.find(t => t.type === 'drum');
   if(main && M.indian !== false && tb >= secs_[0].n && meter === 4){
