@@ -1472,7 +1472,8 @@ function compose_(o){
     const mel = song.tracks.find(t => t.name.startsWith('Melody')), bpb = meter, choruses = secs_.filter(x => x.type === 'B');
     const DOUBLE = {'r:sw_bansuri':'r:violins', 'r:sw_sitar':'r:violins', 's:bansuri':'r:violins', 'r:flute':'r:violins', 'r:violin':'r:flute', 's:veena':'s:sitar', 's:sitar':'r:violins', 's:harmonium':'r:accordion', 'r:piano':'r:violins',
       'r:shehnai':'r:oboe', 'r:oboe':'r:flute', 'r:marimba':'r:glock', 'r:nylon':'r:violin', 'r:epiano':'r:violins', 'r:panflute':'r:violins', 'r:horn':'r:trumpet', 'r:voice':'r:violins', 'r:sitar_rec':'r:violins'};
-    if(mel && DOUBLE[mel.inst] && INSTRUMENTS[DOUBLE[mel.inst]] && choruses.length){
+    // Indian lead instruments should keep their own timbre; generic violin/accordion doubling often makes them sound synthetic.
+    if(mel && !M.indian && DOUBLE[mel.inst] && INSTRUMENTS[DOUBLE[mel.inst]] && choruses.length){
       const DI = INSTRUMENTS[DOUBLE[mel.inst]], notes = [];
       for(const c of choruses) for(const n of mel.notes) if(n.t >= c.b0 * bpb && n.t < (c.b0 + c.n) * bpb){ let m = n.m; while(m > DI.range[1] - 2) m -= 12; while(m < DI.range[0] + 2) m += 12; notes.push({...n, m, v:n.v * 0.8}); }
       if(notes.length) song.tracks.push({id:tid(), type:'inst', inst:DOUBLE[mel.inst], name:'Melody double · ' + DI.label, notes, vol:0.32, pan:-0.3, verb:Math.min(0.6, M.verb + 0.1)});
@@ -1481,7 +1482,8 @@ function compose_(o){
     if(!hasPad && INSTRUMENTS['r:warmpad']){ const padInst = ['spiritual', 'devotional', 'aarti', 'calm'].includes(o.mood) && INSTRUMENTS['r:choir'] ? 'r:choir' : 'r:warmpad', tr = {id:tid(), type:'inst', inst:padInst, name:'Soft pad · ' + INSTRUMENTS[padInst].label, notes:[], vol:0.22, pan:0.2, verb:0.5};
       for(const c of secs_) if(c.type === 'B' || c.type === 'C') tr.notes.push(...auto(song, tr, 'chords', seedB + 9, c.n).map(x => ({...x, t:x.t + c.b0 * bpb, v:0.45})));
       if(tr.notes.length) song.tracks.push(tr); }
-    if(M.indian && INSTRUMENTS['r:harp']){ const sw = {id:tid(), type:'inst', inst:'r:harp', name:'Swarmandal shimmer · Harp', notes:[], vol:0.3, pan:0.35, verb:0.6}, pool = scaleMidis(song, 62, 86);
+    // Keep the lead exposed in solo and meditative Indian arrangements; avoid an automatic harp shimmer layer.
+    if(M.indian && !['solo', 'custom', 'bowls', 'meditation', 'vedic'].includes(o.mood) && INSTRUMENTS['r:harp']){ const sw = {id:tid(), type:'inst', inst:'r:harp', name:'Swarmandal shimmer · Harp', notes:[], vol:0.3, pan:0.35, verb:0.6}, pool = scaleMidis(song, 62, 86);
       for(const c of secs_) if(c.type === 'B' || c.type === 'outro'){ const up = pool.slice(0, 10); up.forEach((m, i) => sw.notes.push({t:Math.max(0, c.b0 * bpb - 0.9 + i * 0.09), d:1.5, m, v:0.35 + i * 0.03})); }
       if(sw.notes.length) song.tracks.push(sw); }
     const fx = {id:tid(), type:'inst', inst:'s:swell', name:'Swells', notes:[], vol:0.4, pan:0, verb:0.4};
