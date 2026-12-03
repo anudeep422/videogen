@@ -343,6 +343,8 @@ const HF_MOOD = {spiritual:'gentle', calm:'gentle', meditation:'gentle', zen:'ge
   carnatic:'classical', hindustani:'classical', solo:'classical', custom:'classical',
   cinematic:'grand', orchestra:'grand', hybrid:'grand', jazz:'groove', blues:'groove'};
 const VIB_OK = new Set(['fiddle', 'cello1', 'viola1', 'altosax', 'sopsax', 'ehorn', 'recorder', 'shakuhachi', 'whistle', 'piccolo', 'mutetpt', 'sw_bansuri', 'violin', 'violins', 'violas', 'cellos', 'flute', 'oboe', 'clarinet', 'horn', 'trumpet', 'trombone', 'tsax', 'voice', 'choir', 'harmonica', 'ocarina', 'panflute', 'shehnai', 'bansuri', 'accordion']);
+// Wind leads need occasional air between phrases; do not apply this to bowed or keyboard parts.
+const BREATH_OK = new Set(['recorder', 'shakuhachi', 'whistle', 'piccolo', 'flute', 'panflute', 'shehnai', 'bansuri', 'ocarina']);
 function events(song){
   const ev = [], k = spb(song), TB = totalBeats(song), feel = song.feel ?? 0.6, bpb = beatsPerBar(song);
   const accent = t => { const p = ((t % bpb) + bpb) % bpb; return Math.abs(p) < 1e-3 ? 0.08 : Math.abs(p - Math.round(p)) < 1e-3 ? 0.02 : -0.03; };
@@ -375,7 +377,10 @@ function events(song){
         // every note a little different: another nearby recording, a few cents of tuning, a different bow / breath start
         // breathe before a pause (held instruments) and let note lengths vary a little, like a player
         let lenK = 1; if(feel > 0 && lead){ const nx = order.indexOf(i), nn = nx >= 0 && nx + 1 < order.length ? tr.notes[order[nx + 1]] : null;
-          if(GI && GI.sustain && (!nn || nn.t - (n.t + n.d) >= 0.45) && dur > 0.5) lenK = 0.9; else if(!leg.has(i)) lenK = 1 + (hsh(th, i * 37 + 2) - 0.5) * 0.06; }
+          if(GI && GI.sustain && (!nn || nn.t - (n.t + n.d) >= 0.45) && dur > 0.5) lenK = 0.9; else if(!leg.has(i)) lenK = 1 + (hsh(th, i * 37 + 2) - 0.5) * 0.06;
+          // Bansuri/flute/shehnai phrases breathe: release the final held note slightly early at a 4-bar cadence.
+          if(GI && BREATH_OK.has(GI.id) && dur > 0.55 && nn && nn.t >= n.t + n.d - 0.08){ const phraseEnd = Math.round((n.t + n.d) / (4 * bpb)); if(phraseEnd > 0 && Math.abs(n.t + n.d - phraseEnd * 4 * bpb) < 0.16) lenK = Math.min(lenK, 0.88); }
+        }
         const alt = feel > 0 && GI && GI.kind === 'real' && hsh(th, i * 23 + 1) < 0.35, cents = feel > 0 && lead ? (hsh(th, i * 29 + 3) - 0.5) * 8 : 0, atk = GI && GI.sustain && lead ? 0.04 + hsh(th, i * 31 + 5) * 0.1 : 0;
         ev.push({s:Math.max(0, n.t * k + (n.t > 0 ? dt : 0) + ht), dur:dur * lenK, tr, type:'note', m:n.m, v:Math.max(0.12, Math.min(1, ((n.v ?? 0.8) + dv) * hv)), short:dur < 0.3 && !n.long, legato:leg.has(i) && dur >= 0.3, g, seed:(strHash(tr.id || 'x') ^ Math.imul(i + 1, 0x45d9f3b)) >>> 0, alt, cents, atk}); }); }
     else if(tr.type === 'amb'){ ev.push({s:0, dur:TB * k, tr, type:'amb'}); }
