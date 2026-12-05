@@ -121,15 +121,15 @@
 
     <div id="charSec" style="display:none">
       <h2>Character</h2>
+      <div class="row" style="margin-top:8px"><button id="cLoadSampleGLB" style="border-color:var(--acc2)">✨ Load free sample character</button></div>
+      <div class="row"><button id="cImportGLB" style="border-color:var(--acc)">🧩 Import your own 3D model (.glb)</button><input id="cGLBFile" type="file" accept=".glb,model/gltf-binary" hidden></div>
+      <div class="hint">Try the sample without uploading a file. It is a free CC0 rigged character with idle, walk, wave and look-around animations. Your model must be a self-contained GLB up to 2 MB. Imported models are stored in this project.</div>
       <div class="f"><label>Action length</label><select id="cDur"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option></select></div>
       <label class="hint" style="display:block;margin:2px 0 6px"><input type="checkbox" id="cMove" checked> Walk / Run moves the character forward</label>
       <div id="cActs" class="presets"></div>
       <div class="row" style="margin-top:6px"><button id="cTurn">Turn ↔</button><button id="cDelAct">Remove action here</button><button id="cClearAct">Remove all actions</button></div>
       <div class="f"><label>Face</label><select id="cExpr"><option value="happy">😊 Happy</option><option value="sad">😢 Sad</option><option value="surprised">😮 Surprised</option><option value="focus">😤 Serious focus</option><option value="shock">😨 Shock</option><option value="cry">😭 Crying</option><option value="scream">😱 Screaming</option><option value="angry">😠 Angry</option></select></div>
       <div class="f"><label>Drawing style</label><select id="cStyle"><option value="">Cartoon (outlines, big eyes)</option><option value="simple">Simple (flat)</option><option value="pastel">Flat pastel (Canva style)</option></select></div>
-      <div class="row" style="margin-top:8px"><button id="cLoadSampleGLB" style="border-color:var(--acc2)">✨ Load free sample character</button></div>
-      <div class="row"><button id="cImportGLB" style="border-color:var(--acc)">🧩 Import your own 3D model (.glb)</button><input id="cGLBFile" type="file" accept=".glb,model/gltf-binary" hidden></div>
-      <div class="hint">Try the sample without uploading a file. It is a free CC0 rigged character with idle, walk, wave and look-around animations. Your model must be a self-contained GLB up to 2 MB. Imported models are stored in this project.</div>
       <div class="f"><label>Lip sync</label><select id="cLip" title="Mouth moves with a voice recording"><option value="">Off</option></select></div>
       <div class="f"><label>Skin</label><input type="color" id="cSkin"></div>
       <div class="f"><label>Hair</label><input type="color" id="cHair"></div>
