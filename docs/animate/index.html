@@ -1822,7 +1822,19 @@ if(!P || !P.layers) P = newProject();
 upgrade(P);
 P.layers.forEach(L => L.objects.forEach(touch));
 curLayer = Math.min(1, P.layers.length - 1);
-syncCanvasUI(); resize(); fit(); refreshAll(); setTool('brush'); ensureAudio().then(() => { renderClips(); drawTrack(); });
+syncCanvasUI(); resize(); fit(); refreshAll();
+try{
+ const incoming=JSON.parse(localStorage.getItem('videogen_pending_3d_frame')||'null');
+ if(incoming&&incoming.src){
+  localStorage.removeItem('videogen_pending_3d_frame');
+  const fitK=Math.min(1,P.width*.92/incoming.width,P.height*.92/incoming.height);
+  const obj={id:uid(),type:'image',x:P.width/2,y:P.height/2,rotation:0,scaleX:1,scaleY:1,w:incoming.width*fitK,h:incoming.height*fitK,src:incoming.src,opacity:1};
+  const layer=P.layers[Math.max(0,Math.min(curLayer,P.layers.length-1))];
+  layer.objects.push(obj);touch(obj);selId=obj.id;setTool('select');refreshAll();autosave();
+  toast('3D scene frame added as an image layer. You can now animate it on the timeline.');
+ }
+}catch(e){console.warn('Could not import 3D scene frame',e)}
+setTool('brush'); ensureAudio().then(() => { renderClips(); drawTrack(); });
 // music sent from the Music Studio page
 try{ const pm = JSON.parse(localStorage.getItem('videogen_pending_music') || 'null'); if(pm){ localStorage.removeItem('videogen_pending_music');
   const S = VG_MUSICGEN.STYLES[pm.style] || {name:pm.style}; pm.seconds = P.duration;
