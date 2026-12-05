@@ -7,6 +7,7 @@ import {getRiggedModel, renderRiggedModel} from './gltf3d.js';
 
 const D2R = Math.PI / 180;
 const LOOKS3D = {
+  baby3d:    {name:'Newborn Baby (3D)', skin:'#B97A62', hair:'#3B2A22', top:'#F5E7D4', bottom:'#D9BFA7', extra:'#F5E7D4', kind:'baby', size:0.48},
   boy3d:     {name:'Boy (3D)', skin:'#B97A4E', hair:'#1C120C', top:null, bottom:'#E0782B', extra:'#E8C25A', kind:'boy', size:0.82},
   girl3d:    {name:'Girl (3D)', skin:'#B97A4E', hair:'#1C120C', top:'#E25D8C', bottom:'#F2B632', extra:'#7E57C2', kind:'girl', size:0.8},
   grandpa3d: {name:'Grandfather (3D)', skin:'#A86E48', hair:'#EDEDED', top:'#F5F2EA', bottom:'#FFFFFF', extra:'#C9A15A', kind:'grandpa', size:1},
@@ -58,14 +59,14 @@ function limbChain(parent, x, y, z, r1, l1, r2, l2, c1, c2, endR, endCol, endSha
   return {top, mid, end};
 }
 function build(key, look){
-  const L = Object.assign({}, LOOKS3D[key], look || {}); const kid = L.kind === 'boy' || L.kind === 'girl';
+  const L = Object.assign({}, LOOKS3D[key], look || {}); const baby = L.kind === 'baby'; const kid = baby || L.kind === 'boy' || L.kind === 'girl';
   const skin = mat(L.skin, 0.62), hair = mat(L.hair, 0.42), top = mat(L.top || L.skin, L.top ? 0.75 : 0.62), bot = mat(L.bottom, 0.75), dark = mat('#2b1a12', 0.4);
-  const root = new THREE.Group(), legLen = kid ? 1.15 : 1.55, hipY = legLen * 2 + 0.25;
+  const root = new THREE.Group(), legLen = baby ? 0.34 : kid ? 1.15 : 1.55, hipY = baby ? 0.58 : legLen * 2 + 0.25;
   const hips = new THREE.Group(); hips.position.y = hipY; root.add(hips);
   const spine = new THREE.Group(); hips.add(spine);
-  const torsoH = kid ? 1.15 : 1.5, tw = kid ? 0.52 : 0.68;
+  const torsoH = baby ? 0.72 : kid ? 1.15 : 1.5, tw = baby ? 0.43 : kid ? 0.52 : 0.68;
   // torso (bare chest for the boy, clothes for the others)
-  spine.add(mesh(cap(tw, torsoH * 0.55), top, 0, torsoH * 0.5, 0, 1, 1, 0.72));
+  spine.add(mesh(baby ? sph() : cap(tw, torsoH * 0.55), baby ? mat('#E8D6C3', 0.9) : top, 0, torsoH * 0.5, 0, baby ? 0.72 : 1, baby ? 0.66 : 1, 0.72));
   if(L.kind === 'man'){
     const buttonMat = mat('#D7B56D', 0.32, {metalness:0.28});
     for(let i = 0; i < 4; i++) spine.add(mesh(sph(), buttonMat, 0, torsoH * (0.24 + i * 0.17), tw * 0.715, 0.035, 0.035, 0.018));
@@ -84,7 +85,7 @@ function build(key, look){
     if(L.kind === 'girl' || L.kind === 'woman'){ const band = mesh(geo('band', () => new THREE.CylinderGeometry(1, 1, 1, 36, 1, true)), mat(L.extra, 0.6, {side:THREE.DoubleSide}), 0, -len + 0.25, 0, tw * 1.28, 0.16, tw * 0.98); hips.add(band); } }
   // legs (shorts for boy and man)
   const thighCol = L.kind === 'man' ? bot : skin, shinCol = L.kind === 'man' ? bot : skin, footCol = L.kind === 'man' ? mat('#3E2723', 0.5) : skin;
-  const lr = kid ? 0.25 : 0.3;
+  const lr = baby ? 0.12 : kid ? 0.25 : 0.3;
   const legR = limbChain(hips, -0.3, 0, 0, lr, legLen * 0.86, lr * 0.85, legLen * 0.86, mat(L.kind === 'boy' ? L.bottom : thighCol.color.getStyle(), 0.7), shinCol, 0.34, footCol, 'foot');
   const legL = limbChain(hips, 0.3, 0, 0, lr, legLen * 0.86, lr * 0.85, legLen * 0.86, mat(L.kind === 'boy' ? L.bottom : thighCol.color.getStyle(), 0.7), shinCol, 0.34, footCol, 'foot');
   if(['woman', 'grandpa', 'sage'].includes(L.kind)) for(const lg of [legR, legL]){ lg.top.children[0].visible = false; lg.mid.children.forEach((m, i) => { if(i < 2) m.visible = false; }); }
@@ -93,15 +94,15 @@ function build(key, look){
     for(const lg of [legR, legL]){ lg.top.children[0].material = bot; lg.top.children[0].scale.set(1.25, 0.5, 1.25); lg.top.children[0].position.y = -legLen * 0.2;
       lg.top.add(mesh(cap(lr, legLen * 0.5), skin, 0, -legLen * 0.62, 0)); lg.mid.children[0].material = skin; } }
   // arms
-  const ar = kid ? 0.18 : 0.21, al = kid ? 0.72 : 0.92, sleeve = ['girl', 'woman', 'man', 'grandpa'].includes(L.kind) ? top : skin;
+  const ar = baby ? 0.12 : kid ? 0.18 : 0.21, al = baby ? 0.34 : kid ? 0.72 : 0.92, sleeve = ['girl', 'woman', 'man', 'grandpa'].includes(L.kind) ? top : skin;
   const armR = limbChain(spine, -tw - 0.1, torsoH * 0.88, 0, ar, al, ar * 0.9, al * 0.92, sleeve, skin, 0.2, skin);
   const armL = limbChain(spine, tw + 0.1, torsoH * 0.88, 0, ar, al, ar * 0.9, al * 0.92, sleeve, skin, 0.2, skin);
   if(L.kind === 'woman' || L.kind === 'girl'){ for(const a of [armR, armL]){ a.top.children[0].scale.set(1.15, 0.45, 1.15); a.top.children[0].position.y = -al * 0.22; a.top.add(mesh(cap(ar, al * 0.6), skin, 0, -al * 0.62, 0)); } }
   // head
-  const neckG = new THREE.Group(); neckG.position.y = torsoH * 1.02; spine.add(neckG);
-  neckG.add(mesh(cap(kid ? 0.17 : 0.2, 0.25), skin, 0, 0.12, 0));
-  const head = new THREE.Group(); head.position.y = kid ? 0.95 : 0.98; neckG.add(head);
-  const hs = kid ? 0.92 : 0.82;
+  const neckG = new THREE.Group(); neckG.position.y = torsoH * (baby ? 0.9 : 1.02); spine.add(neckG);
+  neckG.add(mesh(cap(baby ? 0.13 : kid ? 0.17 : 0.2, baby ? 0.12 : 0.25), skin, 0, 0.12, 0));
+  const head = new THREE.Group(); head.position.y = baby ? 0.68 : kid ? 0.95 : 0.98; neckG.add(head);
+  const hs = baby ? 1.02 : kid ? 0.92 : 0.82;
   head.add(mesh(sph(), skin, 0, 0, 0, hs, hs * 1.05, hs * 0.95));                       // skull
   head.add(mesh(sph(), skin, 0, -hs * 0.36, hs * 0.08, hs * 0.8, hs * 0.55, hs * 0.72));  // cheeks and chin
   head.add(mesh(sph(), skin, 0, -hs * 0.06, hs * 0.94, hs * 0.13, hs * 0.11, hs * 0.12)); // nose
@@ -120,7 +121,10 @@ function build(key, look){
   const smile = new THREE.Mesh(new THREE.TorusGeometry(hs * 0.16, hs * 0.03, 8, 24, Math.PI), mat('#7a2b22', 0.5)); smile.rotation.z = Math.PI; mouthG.add(smile);
   const open = mesh(sph(), mat('#4a1410', 0.6), 0, -hs * 0.03, 0, hs * 0.14, hs * 0.1, hs * 0.06); open.visible = false; mouthG.add(open);
   // hair
-  if(L.kind === 'boy'){
+  if(L.kind === 'baby'){
+    // Newborn: soft rounded scalp with only a few fine wisps, no adult hairstyle.
+    for(let i = 0; i < 5; i++){ const a = -0.55 + i * 0.27; const wisp = mesh(cap(0.025, 0.12), hair, Math.sin(a) * hs * 0.58, hs * 0.82, Math.cos(a) * hs * 0.28, 1, 1, 1); wisp.rotation.z = a; head.add(wisp); }
+  } else if(L.kind === 'boy'){
     { const capm = mesh(geo('hairBoy', () => new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.45)), hair, 0, hs * 0.06, -hs * 0.06, hs * 1.07, hs * 1.1, hs * 1.05); capm.rotation.x = -0.42; head.add(capm); }
     for(let i = 0; i < 7; i++){ const a = -0.9 + i * 0.3; const tuft = mesh(sph(), hair, Math.sin(a) * hs * 0.72, hs * (0.86 - Math.abs(a) * 0.18), Math.cos(a) * hs * 0.5, hs * 0.24, hs * 0.17, hs * 0.3); tuft.rotation.x = 0.9; head.add(tuft); }
     head.add(mesh(sph(), hair, 0, -hs * 0.1, -hs * 0.55, hs * 0.95, hs * 0.85, hs * 0.6));
@@ -146,7 +150,7 @@ function build(key, look){
     if(L.kind === 'grandpa'){ const glass = mat('#3a2a20', 0.4); for(const s of [-1, 1]){ const r = new THREE.Mesh(new THREE.TorusGeometry(hs * 0.2, hs * 0.025, 8, 28), glass); r.position.set(s * hs * 0.34, hs * 0.1, hs * 0.95); head.add(r); } }
   }
   smile.visible = true;
-  const character = {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, irises, brows, mouth:{smile, open}, skirt, hipY, L};
+  const character = {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, irises, brows, mouth:{smile, open}, skirt, hipY, L, baby};
   character.motionRig = createMotionRig(character);
   return character;
 }
@@ -177,6 +181,16 @@ function applyPose(ch, p, t, act, o){
   // Dedicated full-body actions supplement the shared 2D pose data.
   // Reset hip height every frame so returning from a sit pose is reliable.
   ch.hips.position.y = ch.hipY;
+  if(ch.baby){
+    // A newborn remains gently curled and swaddled; tiny movements are limited to breathing and head turns.
+    ch.root.position.y += Math.sin(t * 1.7) * 0.012;
+    ch.spine.rotation.x = -0.12 + Math.sin(t * 0.8) * 0.018;
+    ch.head.rotation.x = 0.08 + Math.sin(t * 0.9) * 0.035;
+    ch.armR.top.rotation.x = -0.72; ch.armL.top.rotation.x = -0.72;
+    ch.armR.mid.rotation.x = -0.88; ch.armL.mid.rotation.x = -0.88;
+    ch.legR.top.rotation.x = -0.72; ch.legL.top.rotation.x = -0.72;
+    ch.legR.mid.rotation.x = 1.05; ch.legL.mid.rotation.x = 1.05;
+  }
   if(act === 'sit' || act === 'sitting'){
     ch.hips.position.y = ch.hipY - 0.42;
     ch.spine.rotation.x += -0.08;
@@ -298,7 +312,7 @@ if(C){
     c.save(); c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(0, 2, 34, 6, 0, 0, Math.PI * 2); c.fill();
     c.scale(face, 1); c.drawImage(cv, -W / 2 * PX, -508 * PX, W * PX, H * PX); c.restore();
   };
-  C.box = function(o){ const L = C.PRESETS[o.preset]; if(!L || !L.is3d) return box0(o); const kid = /boy|girl/.test(o.preset); return [-55, kid ? -185 : -215, 55, 8]; };
+  C.box = function(o){ const L = C.PRESETS[o.preset]; if(!L || !L.is3d) return box0(o); const kid = /baby|boy|girl/.test(o.preset); return [-55, kid ? -125 : -215, 55, 8]; };
   if(window.VG_LIBRARY) Object.keys(LOOKS3D).reverse().forEach(k => window.VG_LIBRARY.unshift({cat:'3D characters', name:LOOKS3D[k].name, make:() => C.make(k)}));
   window.VG_3D_READY = true; if(window.draw) try{ window.draw(); }catch(e){}
 }
