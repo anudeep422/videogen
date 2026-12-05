@@ -538,7 +538,9 @@ tpl('Movie Maker samples', 'A Little Decent. A Lot Dangerous.', '16:9', () => {
   }
   b.box(W/2, 620, W, 200, '#080A0F', {layer:0});
   b.box(W/2, 525, W, 3, '#344052', {layer:0,op:.6});
-  b.el('Street lamp', 1080, 300, 280, {layer:1});
+  b.box(1080, 215, 9, 300, '#303A49', {layer:0,r:4});
+  b.box(1035, 70, 105, 12, '#303A49', {layer:0,r:5});
+  b.box(1015, 90, 48, 38, '#E5B95B', {layer:0,r:8,op:.72});
   b.box(1045, 440, 130, 170, '#D9A441', {layer:0,op:.08});
   b.box(640, 690, W, 60, '#111722', {layer:0});
   const man=b.char('man',250,590,1.75,[['walk',0,5],['cross-arms',5,15]],{expr:'focus'});
