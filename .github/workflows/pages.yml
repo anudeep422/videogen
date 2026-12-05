@@ -61,3 +61,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Publish original VideoGen cinematic character upgrade to the isolated development preview.
+
+# Publish rigged human GLB import and animation controls in the isolated development preview.
