@@ -17,6 +17,10 @@ export function createMotionRig(character) {
   const {root, spine, head, armR, armL} = character;
   spine.name = 'rig_spine';
   head.name = 'rig_head';
+  armR.top.name = 'rig_arm_upper_r';
+  armL.top.name = 'rig_arm_upper_l';
+  armR.mid.name = 'rig_arm_lower_r';
+  armL.mid.name = 'rig_arm_lower_l';
   armR.end.name = 'rig_hand_r';
   armL.end.name = 'rig_hand_l';
 
@@ -58,6 +62,36 @@ export function createMotionRig(character) {
     jump: makeClip('pro_jump_secondary', 0.8, [
       ['rig_spine.rotation[z]', wave(0, -0.035, 0, 0.025, 0)],
       ['rig_head.rotation[z]', wave(0, 0.025, 0, -0.02, 0)]
+    ]),
+    namaste: makeClip('pro_namaste', 1.4, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.58, -0.58, -0.58, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.58, 0.58, 0.58, 0.12)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -0.42, -0.42, -0.42, 0)],
+      ['rig_arm_lower_l.rotation[x]', wave(0, -0.42, -0.42, -0.42, 0)],
+      ['rig_head.rotation[z]', wave(0, -0.08, -0.12, -0.08, 0)]
+    ]),
+    clap: makeClip('pro_clap', 0.72, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.52, -0.38, -0.52, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.52, 0.38, 0.52, 0.12)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -0.78, -0.62, -0.78, 0)],
+      ['rig_arm_lower_l.rotation[x]', wave(0, -0.78, -0.62, -0.78, 0)]
+    ]),
+    victory: makeClip('pro_victory', 1.5, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -1.05, -1.05, -1.05, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 1.05, 1.05, 1.05, 0.12)],
+      ['rig_arm_upper_r.rotation[x]', wave(0, -0.35, -0.35, -0.35, 0)],
+      ['rig_arm_upper_l.rotation[x]', wave(0, -0.35, -0.35, -0.35, 0)]
+    ]),
+    point: makeClip('pro_point', 1.2, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.72, -0.72, -0.72, -0.12)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -0.18, -0.18, -0.18, 0)],
+      ['rig_hand_r.rotation[z]', wave(0, -0.22, -0.22, -0.22, 0)]
+    ]),
+    bow: makeClip('pro_bow', 1.35, [
+      ['rig_spine.rotation[x]', wave(0, 0.22, 0.22, 0.1, 0)],
+      ['rig_head.rotation[x]', wave(0, 0.16, 0.16, 0.08, 0)],
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.22, -0.22, -0.22, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.22, 0.22, 0.22, 0.12)]
     ])
   };
   const actions = Object.fromEntries(Object.entries(clips).map(([name, clip]) => [name, mixer.clipAction(clip)]));
@@ -71,10 +105,17 @@ export function createMotionRig(character) {
         : actionName === 'dance' ? 'dance'
         : actionName === 'wave' ? 'wave'
         : actionName === 'talk' || actionName === 'speak' ? 'talk'
-        : actionName === 'jump' ? 'jump' : 'idle';
+        : actionName === 'jump' ? 'jump'
+        : actionName === 'namaste' ? 'namaste'
+        : actionName === 'clap' ? 'clap'
+        : actionName === 'victory' ? 'victory'
+        : actionName === 'point' ? 'point'
+        : actionName === 'bow' ? 'bow' : 'idle';
       if (name !== active) {
-        mixer.stopAllAction();
-        actions[name].reset().play();
+        const previous = actions[active];
+        const next = actions[name];
+        next.reset().play();
+        if (previous && previous.isRunning()) next.crossFadeFrom(previous, 0.18, false);
         active = name;
       }
       // Absolute timeline time keeps scrubbing deterministic on mobile and during export.
