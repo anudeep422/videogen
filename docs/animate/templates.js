@@ -554,21 +554,37 @@ tpl('Movie Maker samples', 'A Little Decent. A Lot Dangerous.', '16:9', () => {
 });
 
 
-tpl('Movie Maker samples', 'Little Innocent (3D)', '9:16', () => {
-  const b = Builder('9:16', 12), W = b.W, H = b.H;
+tpl('Movie Maker samples', 'Little Innocent – The Beginning (3D)', '9:16', () => {
+  const b = Builder('9:16', 15), W = b.W, H = b.H;
   b.bg('Purple gradient');
-  // A sweet 3D child notices a tiny glowing surprise, follows it, then reveals a cheeky smile.
-  b.char('boy3d', 540, 1510, 3.7, [['idle', 0, 2.2], ['wave', 2.2, 3.8], ['walk', 3.8, 6.2], ['jump', 6.2, 7.2], ['dance', 7.2, 9.6], ['wave', 10.2, 12]], {expr:'happy'});
-  const glow = b.el('Glow', 540, 820, 210);
-  anim(glow, 'pulse', 0.4, 2.4, W, H);
-  const star = b.el('Sparkles', 540, 650, 150);
-  anim(star, 'fadein', 1.0, 0.7, W, H);
-  anim(star, 'float', 1.7, 4.5, W, H);
-  anim(b.text('LITTLE INNOCENT…', 540, 260, 76, '#FFFFFF'), 'fadein', 0.4, 1.1, W, H);
-  anim(b.text('…OR A LITTLE MISCHIEVOUS?', 540, 390, 42, '#FFE7A8'), 'up', 8.8, 1.0, W, H);
-  b.sfx('sparkle', 1.1, 0.65);
-  b.sfx('pop', 6.2, 0.7);
-  b.music('happy');
+  // Scene 1 — a warm, symbolic womb: soft amber light, slow breathing and a quiet heartbeat-like pulse.
+  b.box(W/2, H/2, W, H, '#241322', {layer:0, op:0.58});
+  const cocoon = b.el('Glow', 540, 850, 1180, {op:0.32, layer:1});
+  anim(cocoon, 'pulse', 0.2, 5.8, W, H);
+  const wombBaby = b.char('baby3d', 540, 1080, 2.35, [['idle', 0, 6.5]], {expr:'sleepy'});
+  wombBaby.rotation = -0.18;
+  wombBaby.show = [0, 6.55];
+  const stars = b.el('Sparkles', 540, 650, 420, {op:0.32});
+  stars.show = [0.8, 6.2];
+  anim(stars, 'fadein', 0.8, 1.4, W, H);
+  anim(b.text('A NEW LIFE…', 540, 300, 76, '#FFF0D9'), 'fadein', 1.0, 1.4, W, H).show = [0.8, 6.3];
+  b.quiet('flute', 0.22);
+  // Scene 2 — a soft golden-white transition; birth is suggested, never shown graphically.
+  const light = b.box(W/2, H/2, W, H, '#FFF4DE', {layer:0, op:0.96});
+  light.show = [6.45, 7.45];
+  anim(light, 'fadein', 6.45, 0.35, W, H);
+  anim(b.text('…INTO THE WORLD', 540, 420, 60, '#FFFFFF'), 'fadein', 7.15, 0.5, W, H).show = [7.1, 8.4];
+  // Scene 3 — the first safe embrace. Mother is behind; newborn is held in the foreground.
+  const mother = b.char('woman3d', 540, 1660, 2.65, [['sit', 7.5, 15], ['idle', 7.5, 15]], {expr:'happy'});
+  mother.show = [7.5, 15];
+  const heldBaby = b.char('baby3d', 540, 1390, 1.65, [['idle', 7.5, 15]], {expr:'sleepy'});
+  heldBaby.show = [7.5, 15];
+  const halo = b.el('Glow', 540, 1130, 700, {op:0.24});
+  halo.show = [7.5, 15];
+  anim(halo, 'pulse', 7.6, 6.8, W, H);
+  anim(b.text('LITTLE INNOCENT', 540, 330, 82, '#FFF4DE'), 'fadein', 9.0, 1.5, W, H).show = [8.9, 15];
+  anim(b.text('The journey of life begins', 540, 430, 40, '#F8D9B4'), 'fadein', 10.5, 1.2, W, H).show = [10.4, 15];
+  b.sfx('sparkle', 9.0, 0.45);
   return b.p;
 });
 
