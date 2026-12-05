@@ -377,6 +377,44 @@ tpl('Spiritual', 'Shloka of the day', '16:9', () => { const b = Builder('16:9', 
   anim(b.text('Your meaning here', 640, 530, 34, '#A04000'), 'fadein', 2.6, 1, W, H);
   return b.p; });
 
+// ================================================================= MOVIE MAKER SAMPLES
+tpl('Movie Maker samples', "A Village Boy's Dream", '16:9', () => {
+  const b=Builder('16:9',60), W=b.W, H=b.H;
+  // Scene 1 · Sunrise in the village
+  const s1=[b.bg('Green fields'),b.el('Sun with rays',1040,150,210),
+    b.el('Village hut',220,500,240),b.el('Grass & flowers',640,690,110),
+    b.char('boy',300,620,1.35,[['idle',0,12]]),
+    b.text("A VILLAGE BOY'S DREAM",640,110,54,'#FFFFFF',{anim:'down',at:1,dur:1.5}),
+    b.text('Every great journey begins with a dream',640,180,27,'#FFF4D6',{anim:'fadein',at:3,dur:1.5})];
+  b.scene(s1,0,12);
+  // Scene 2 · A walk through the fields
+  const s2=[b.bg('Green fields'),b.el('Sun with rays',1060,140,180),
+    b.el('Village hut',1050,490,210),b.el('Grass & flowers',640,690,110),
+    b.char('boy',180,620,1.35,[['walk',12,28]]),
+    b.text('KEEP MOVING FORWARD',640,110,48,'#FFFFFF',{anim:'fadein',at:13,dur:1.2}),
+    b.text('Small steps can take you far',640,180,28,'#FFF4D6',{anim:'left',at:15,dur:1.2})];
+  const walker=s2[4]; key(walker,'x',12,180,'linear');key(walker,'x',28,1050,'linear');
+  b.scene(s2,12,28);
+  // Scene 3 · He pauses and looks to the horizon
+  const s3=[b.bg('Green fields'),b.el('Sun with rays',1010,170,220),
+    b.el('Village hut',180,500,220),b.el('Grass & flowers',640,690,110),
+    b.char('boy',640,620,1.45,[['think',28,36],['point',36,44]]),
+    b.text('DREAM BIG',640,105,62,'#FFFFFF',{anim:'zoomout',at:29,dur:1.4}),
+    b.text('Believe in yourself. Learn every day.',640,180,29,'#FFF4D6',{anim:'fadein',at:32,dur:1.5}),
+    b.text('The future is yours to create.',640,235,27,'#FFF4D6',{anim:'fadein',at:37,dur:1.5})];
+  b.scene(s3,28,44);
+  // Scene 4 · Sunset and a hopeful ending
+  const s4=[b.bg('Saffron glow'),b.el('Village hut',220,510,230),
+    b.el('Sun with rays',1000,500,260),b.char('boy',640,620,1.45,[['victory',44,60]]),
+    b.text('YOUR DREAM STARTS TODAY',640,115,48,'#7B241C',{anim:'down',at:45,dur:1.4}),
+    b.text('Dream it. Work for it. Become it.',640,190,32,'#4A2C0A',{anim:'fadein',at:48,dur:1.5}),
+    b.text('THE END',640,650,30,'#7B241C',{anim:'fadein',at:56,dur:1.5})];
+  b.scene(s4,44,60);
+  [12,28,44].forEach((t,i)=>b.fx(i===1?'wipe':'fade',t-0.55,t+0.55));
+  b.music('flute');
+  return b.p;
+});
+
 // ================================================================= INSURANCE & BUSINESS
 tpl('Insurance & business', '3 reasons to protect your family', '16:9', () => { const b = Builder('16:9', 10), W = b.W, H = b.H;
   b.bg('Clean white');
