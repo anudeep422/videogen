@@ -1945,6 +1945,15 @@ try{
   toast('3D scene frame added as an image layer. You can now animate it on the timeline.');
  }
 }catch(e){console.warn('Could not import 3D scene frame',e)}
+try{
+ const scene3d=JSON.parse(localStorage.getItem('videogen_pending_3d_scene')||'null');
+ if(scene3d&&scene3d.format==='VideoGen3D'){
+  P.videogen3dScene=scene3d;
+  localStorage.removeItem('videogen_pending_3d_scene');
+  autosave();
+  toast('3D scene data attached to this Animator project. The preview image is on the canvas; editable 3D scene data is preserved with the project.');
+ }
+}catch(e){console.warn('Could not attach editable 3D scene data',e)}
 setTool('brush'); ensureAudio().then(() => { renderClips(); drawTrack(); });
 // music sent from the Music Studio page
 try{ const pm = JSON.parse(localStorage.getItem('videogen_pending_music') || 'null'); if(pm){ localStorage.removeItem('videogen_pending_music');
