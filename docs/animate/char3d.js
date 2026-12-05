@@ -223,29 +223,35 @@ function applyPose(ch, p, t, act, o){
   if(act === 'cry') expr = 'cry';
   if(act === 'scream' || act === 'flee') expr = 'scream';
   const fierce = expr === 'angry' || expr === 'focus';
-  const wide = expr === 'surprised' || expr === 'shock' || expr === 'scream';
+  const wide = expr === 'surprised' || expr === 'shock' || expr === 'scream' || expr === 'laugh' || expr === 'love';
   ch.eyes.forEach((eye, i) => {
-    eye.scale.y = 1 - blink * 0.88;
+    const wink = expr === 'wink' && i === 1 ? 0.94 : 0;
+    const sleepy = expr === 'sleepy' ? 0.58 : 0;
+    eye.scale.y = Math.max(0.08, (1 - blink * 0.88) * (1 - wink) * (1 - sleepy));
     eye.scale.x = wide ? 1.13 : fierce ? 0.94 : 1;
   });
   ch.irises.forEach((iris, i) => {
     const side = i === 0 ? -1 : 1;
-    iris.position.x = iris.userData.x0 + Math.sin(t * 0.8 + (o.blinkOff || 0)) * 0.018;
+    iris.position.x = iris.userData.x0 + (expr === 'confused' ? (i === 0 ? -0.045 : 0.035) : Math.sin(t * 0.8 + (o.blinkOff || 0)) * 0.018);
+    iris.scale.setScalar(expr === 'love' ? 1.18 : expr === 'sleepy' ? 0.78 : 1);
     iris.position.y = iris.userData.y0 + Math.sin(t * 0.55 + i * 0.7) * 0.014;
   });
   ch.brows.forEach((brow) => {
     const side = brow.userData.side, y0 = brow.userData.y0;
-    brow.position.y = y0 + (wide ? 0.12 : fierce ? -0.075 : expr === 'sad' || expr === 'cry' ? (side < 0 ? 0.10 : -0.025) : expr === 'happy' ? 0.035 : 0);
+    brow.position.y = y0 + (wide ? 0.12 : fierce ? -0.075 : expr === 'sad' || expr === 'cry' ? (side < 0 ? 0.10 : -0.025) : expr === 'happy' || expr === 'laugh' || expr === 'love' ? 0.035 : expr === 'confused' ? (side < 0 ? 0.10 : -0.06) : expr === 'sleepy' ? -0.035 : 0);
     brow.rotation.z = Math.PI / 2 + side * (fierce ? -0.28 : expr === 'sad' || expr === 'cry' ? 0.22 : 0.12);
   });
   let mouthOpen = p.mouth || 0;
+  if(expr === 'laugh') mouthOpen = Math.max(mouthOpen, 0.48 + 0.22 * Math.abs(Math.sin(t * 7)));
   if(expr === 'surprised' || expr === 'shock') mouthOpen = Math.max(mouthOpen, 0.62);
   if(expr === 'scream') mouthOpen = Math.max(mouthOpen, 0.95);
   ch.mouth.open.visible = mouthOpen > 0.08;
   ch.mouth.smile.visible = mouthOpen <= 0.08;
   ch.mouth.open.scale.y = (ch.mouth.open.userData.sy || (ch.mouth.open.userData.sy = ch.mouth.open.scale.y)) * (0.4 + mouthOpen * 1.6);
-  ch.mouth.open.scale.x = expr === 'scream' ? 1.45 : wide ? 1.18 : 1;
+  ch.mouth.open.scale.x = expr === 'scream' ? 1.45 : expr === 'laugh' ? 1.32 : wide ? 1.18 : 1;
   ch.mouth.smile.rotation.z = expr === 'sad' || expr === 'cry' ? 0 : Math.PI;
+  if(expr === 'confused') ch.head.rotation.z += Math.sin(t * 1.2) * 0.055;
+  if(expr === 'sleepy') ch.head.rotation.x += 0.08;
   ch.mouth.smile.scale.y = expr === 'sad' || expr === 'cry' ? 0.8 : 1;
 }
 
