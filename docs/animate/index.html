@@ -123,7 +123,7 @@
       <h2>Character</h2>
       <div class="row" style="margin-top:8px"><button id="cLoadSampleGLB" style="border-color:var(--acc2)">✨ Load free sample character</button></div>
       <div class="row"><button id="cImportGLB" style="border-color:var(--acc)">🧩 Import your own 3D model (.glb)</button><input id="cGLBFile" type="file" accept=".glb,model/gltf-binary" hidden></div>
-      <div class="hint">Try the sample without uploading a file. It is a free CC0 rigged character with idle, walk, wave and look-around animations. Your model must be a self-contained GLB up to 2 MB. Imported models are stored in this project.</div>
+      <div class="hint">Try the sample without uploading a file. Sample character: Cesium Man (CC BY 4.0; Cesium). Your own model must be a self-contained GLB up to 2 MB.</div>
       <div class="f"><label>Action length</label><select id="cDur"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>10</option></select></div>
       <label class="hint" style="display:block;margin:2px 0 6px"><input type="checkbox" id="cMove" checked> Walk / Run moves the character forward</label>
       <div id="cActs" class="presets"></div>
@@ -1502,16 +1502,16 @@ function sayBubble(){
     const o = selChar(); if(!o) return toast('Select a character first');
     const btn = $('cLoadSampleGLB'); btn.disabled = true; btn.textContent = '⏳ Loading sample…';
     try{
-      const response = await fetch('https://tevy.dev/models/hiker/v1/lod2.glb', {mode:'cors', cache:'force-cache'});
+      const response = await fetch('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb', {mode:'cors', cache:'no-cache'});
       if(!response.ok) throw new Error('Sample download failed (' + response.status + ')');
       const buffer = await response.arrayBuffer();
       if(buffer.byteLength > 2 * 1024 * 1024) throw new Error('Sample is larger than the mobile 2 MB limit');
       const bytes = new Uint8Array(buffer); let binary = '';
       for(let i=0;i<bytes.length;i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i+0x8000, bytes.length)));
-      saveRiggedGLB(o, btoa(binary), 'Hiker sample (CC0)');
+      saveRiggedGLB(o, btoa(binary), 'Cesium Man sample (CC BY 4.0)');
     }catch(err){
       console.error('VideoGen sample character:', err);
-      toast('Could not load sample. Check internet and try again.', true);
+      toast('Sample download failed: ' + (err && err.message ? err.message : 'check internet'), true);
     }finally{
       btn.disabled = false; btn.textContent = '✨ Load free sample character';
     }
