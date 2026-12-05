@@ -2,6 +2,7 @@
 // The body is built from smooth shapes (spheres, capsules, cones) and moved with the same poses as the
 // 2D characters (walk, run, wave, fight…). Each frame is rendered to a small picture and drawn into the scene.
 import * as THREE from '../lib/three.module.min.js';
+import {createMotionRig} from './rig3d.js';
 
 const D2R = Math.PI / 180;
 const LOOKS3D = {
@@ -144,7 +145,9 @@ function build(key, look){
     if(L.kind === 'grandpa'){ const glass = mat('#3a2a20', 0.4); for(const s of [-1, 1]){ const r = new THREE.Mesh(new THREE.TorusGeometry(hs * 0.2, hs * 0.025, 8, 28), glass); r.position.set(s * hs * 0.34, hs * 0.1, hs * 0.95); head.add(r); } }
   }
   smile.visible = true;
-  return {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, irises, brows, mouth:{smile, open}, skirt, hipY, L};
+  const character = {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, irises, brows, mouth:{smile, open}, skirt, hipY, L};
+  character.motionRig = createMotionRig(character);
+  return character;
 }
 
 // ---------------------------------------------------------------- pose (same numbers as the 2D characters)
@@ -256,6 +259,7 @@ export function render3d(o, t){
   const p = window.VG_CHAR.poseAt(o, t), act = window.VG_CHAR.actionAt(o, t);
   if(o.lip && window.VG_CHAR.lip){ const lv = window.VG_CHAR.lip(o, t); if(lv > 0.06) p.mouth = Math.max(p.mouth, Math.min(1, lv * 1.15)); }
   applyPose(ch, p, t, act, o);
+  if(ch.motionRig) ch.motionRig.apply(act, t);
   const turnYaw = act === 'turn-left' ? -0.95 : act === 'turn-right' ? 2.15 : act === 'turn' ? 0.62 + Math.sin(t * 1.15) * 1.05 : 0.62;
   ch.root.rotation.y = turnYaw;   // responsive three-quarter view and authored turns
   renderer.render(scene, camera);
