@@ -1448,10 +1448,10 @@ function buildFightSequence(){
   ];
   pushUndo();
   // Face the fighters toward one another and create enough room for readable poses.
-  const centerX=(Number(first.x)||0 + Number(second.x)||0)/2;
-  const gap=Math.abs((Number(second.x)||0)-(Number(first.x)||0));
+  const x1=Number(first.x)||0, x2=Number(second.x)||0;
+  const centerX=(x1+x2)/2, gap=Math.abs(x2-x1);
   if(gap<230){
-    const dir=(Number(second.x)||0)>=(Number(first.x)||0?1:-1);
+    const dir=x2>=x1?1:-1;
     first.x=Math.max(120,Math.min(P.width-120,centerX-dir*125));
     second.x=Math.max(120,Math.min(P.width-120,centerX+dir*125));
   }
