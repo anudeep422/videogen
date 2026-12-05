@@ -1455,7 +1455,22 @@ function buildFightSequence(){
     if(a==='fall'){ const last=o.actions[o.actions.length-1]; if(last && last.a==='fall') last.stay=true; }
     touch(o);
   }
-  setTime(end); afterEdit(); draw(); toast('Fight sequence added: punch → block → counter-kick → dodge → fall');
+  // Add deterministic, timeline-based action accents at the contact and landing beats.
+  if(window.VG_FX){
+    const layer=P.layers.find(L=>L.objects.includes(first)) || P.layers[curLayer];
+    const addFightFx=(kind,at,x,y,w,h)=>{
+      const fx=VG_FX.make(kind,P.width,P.height); fx.id=uid(); fx.name=VG_FX.KINDS[kind][0];
+      fx.x=x; fx.y=y; fx.w=w; fx.h=h; fx.density=kind==='dust'?0.8:1;
+      const d=VG_FX.KINDS[kind][3]; fx.show=[+snapT(at).toFixed(2),+Math.min(P.duration,snapT(at+d)).toFixed(2)];
+      layer.objects.push(fx); touch(fx);
+    };
+    const midX=(Number(first.x)||0)+(Number(second.x)||0);
+    const hitX=midX/2, hitY=Math.min(Number(first.y)||P.height/2,Number(second.y)||P.height/2)-95;
+    addFightFx('impact',start+0.34,hitX,hitY,190,150);
+    addFightFx('clash',start+1.12,hitX,hitY,210,170);
+    addFightFx('dust',start+1.82,Number(first.x)||hitX,(Number(first.y)||P.height/2)+10,210,125);
+  }
+  setTime(end); afterEdit(); draw(); toast('Fight sequence added with impact, clash and landing effects');
 }
 function syncCharUI(){
   const o = selChar(); $('charSec').style.display = o ? '' : 'none';
