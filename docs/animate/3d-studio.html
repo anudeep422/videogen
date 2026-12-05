@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><button id="village" class="primary" onclick="if(window.__buildAndhraVillage){window.__buildAndhraVillage()}else{this.textContent='3D engine not ready';document.querySelector('#toast').textContent='The 3D engine did not finish loading. Refresh this page.';document.querySelector('#toast').classList.add('show')}">🏡 Build Andhra Village</button><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><a href="./ai-director.html" style="color:var(--gold);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px">🤖 AI Movie Director</a><button id="sendToAnimator" class="primary">🎞 Send frame to Animator</button><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
+<header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><button id="village" class="primary" onclick="if(window.__buildAndhraVillage){window.__buildAndhraVillage()}else{this.textContent='3D engine not ready';document.querySelector('#toast').textContent='The 3D engine did not finish loading. Refresh this page.';document.querySelector('#toast').classList.add('show')}">🏡 Build Andhra Village</button><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><a href="./ai-director.html" style="color:var(--gold);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px">🤖 AI Movie Director</a><button id="film" class="primary">🎬 Create 60s Village Film</button><button id="sendToAnimator" class="primary">🎞 Send frame to Animator</button><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
 <div id="app"><main id="viewport"><canvas id="view"></canvas><div id="hint">Drag to orbit · pinch/scroll to zoom · select objects in the scene list</div><div id="toast"></div></main>
 <aside id="right">
 <div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button><button id="addCharacter">🧍 Human</button></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
@@ -177,6 +177,71 @@ function updateCameraTour(now){if(!cameraTour)return;let elapsed=(now-cameraTour
 let segment=0,local=elapsed;while(segment<tourStops.length-1&&local>tourStops[segment].d){local-=tourStops[segment].d;segment++}
 const a=tourStops[segment],b=tourStops[Math.min(segment+1,tourStops.length-1)],f=Math.min(1,local/a.d),ease=f*f*(3-2*f);
 camera.position.lerpVectors(a.p,b.p,ease);orbit.target.lerpVectors(a.t,b.t,ease);camera.lookAt(orbit.target)}
+
+let filmState=null;
+const filmShots=[
+ {p:[25,20,34],t:[0,2,-8],d:10},
+ {p:[13,12,10],t:[0,3,-13],d:10},
+ {p:[-13,8,0],t:[-3,1,2],d:10},
+ {p:[-18,11,22],t:[-22,1,10],d:10},
+ {p:[31,12,34],t:[25,1,22],d:10},
+ {p:[8,8,18],t:[0,3,-10],d:10}
+];
+function smooth01(v){return v*v*(3-2*v)}
+function updateFilm(now){
+ if(!filmState)return;
+ const elapsed=Math.min(60,(now-filmState.start)/1000);
+ let left=elapsed,idx=0;
+ while(idx<filmShots.length-1&&left>filmShots[idx].d){left-=filmShots[idx].d;idx++}
+ const a=filmShots[idx],b=filmShots[Math.min(idx+1,filmShots.length-1)];
+ const f=smooth01(Math.min(1,left/a.d));
+ camera.position.set(...a.p).lerp(new THREE.Vector3(...b.p),f);
+ orbit.target.set(...a.t).lerp(new THREE.Vector3(...b.t),f);
+ camera.lookAt(orbit.target);
+ const hero=window.__villageHero;
+ if(hero){
+  const walk=elapsed/60;
+  hero.position.set(2+Math.sin(walk*Math.PI*2)*1.2,0,5-walk*13);
+  hero.rotation.y=Math.PI;
+  const r=hero.userData.rig;
+  if(r){const phase=elapsed*5;r.legL.rotation.x=Math.sin(phase)*.48;r.legR.rotation.x=-Math.sin(phase)*.48;r.armL.rotation.x=-r.legL.rotation.x*.8;r.armR.rotation.x=-r.legR.rotation.x*.8;r.head.rotation.x=Math.sin(elapsed*1.2)*.025}
+ }
+ if(elapsed>=60)finishFilm();
+}
+let filmRecorder=null,filmChunks=[];
+function finishFilm(){
+ if(!filmRecorder||filmRecorder.state==='inactive')return;
+ filmRecorder.stop();
+}
+function createVillageFilm(){
+ if(!items.some(o=>o.name==='Village green ground')){toast('Build Andhra Village first');return}
+ if(!canvas.captureStream||!window.MediaRecorder){toast('Video recording is not supported in this browser. Use Chrome.');return}
+ const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+ const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){toast('This browser cannot encode WebM video. Please use Chrome.');return}
+ transform.detach();transform.getHelper().visible=false;grid.visible=false;orbit.enabled=false;
+ renderer.setPixelRatio(1);
+ const stream=canvas.captureStream(24);filmChunks=[];
+ filmRecorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000});
+ filmRecorder.ondataavailable=e=>{if(e.data.size)filmChunks.push(e.data)};
+ filmRecorder.onstop=()=>{
+  const blob=new Blob(filmChunks,{type:mime});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Andhra_Village_Cinematic_Film.webm';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  stream.getTracks().forEach(t=>t.stop());filmState=null;orbit.enabled=true;grid.visible=true;transform.getHelper().visible=true;
+  document.querySelector('#film').textContent='🎬 Create 60s Village Film';
+  document.querySelector('#film').disabled=false;
+  toast('Your 60-second village film is ready. Add music and narration in Animator.');
+ };
+ filmRecorder.onerror=e=>{console.error(e);toast('Video recording failed')};
+ filmState={start:performance.now()};filmRecorder.start(1000);
+ document.querySelector('#film').textContent='Recording 60s…';
+ document.querySelector('#film').disabled=true;
+ toast('Recording cinematic village journey · 60 seconds');
+}
+document.querySelector('#film').onclick=createVillageFilm;
+
 function clearEditorObjects(){items.forEach(o=>scene.remove(o));items=[];select(null);renderList()}
 function directorMesh(geometry,material,name,position,scale,rotation){const o=new THREE.Mesh(geometry,material);o.name=name;o.position.set(...position);if(scale)o.scale.set(...scale);if(rotation)o.rotation.set(...rotation);o.castShadow=true;o.receiveShadow=true;return register(o,name)}
 function buildDirectorLandscape(plan){
@@ -278,7 +343,7 @@ function villageScene(){
  for(let i=0;i<8;i++){const rock=make('rock');rock.name='Pond edge stone';rock.position.set(25+Math.cos(i/8*Math.PI*2)*5,.24,22+Math.sin(i/8*Math.PI*2)*4);rock.scale.setScalar(.35+(i%3)*.12)}
  // one village traveller on the central lane
  const hero=createCharacter();hero.name='Village traveler';hero.position.set(2,0,3);hero.scale.setScalar(1.12);
- const r=hero.userData.rig;r.keyframes=[
+ window.__villageHero=hero;const r=hero.userData.rig;r.keyframes=[
   {pose:r.bones.map(b=>b.rotation.toArray())},
   {pose:r.bones.map((b,i)=>{const v=b.rotation.clone();if(b.name==='LeftShoulder')v.x=-.38;if(b.name==='RightShoulder')v.x=.38;if(b.name==='LeftHip')v.x=.42;if(b.name==='RightHip')v.x=-.42;return v.toArray()})},
   {pose:r.bones.map(b=>b.rotation.toArray())}
@@ -337,7 +402,7 @@ document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(
 document.querySelector('#panel').onclick=()=>document.querySelector('#right').classList.toggle('open');
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(viewport);
-function loop(now){requestAnimationFrame(loop);const t=now/1000;updatePoseTimeline(now);items.forEach(o=>{if(o.userData.rig&&!timelinePlayback)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}if(o.userData.mist){const attr=o.geometry.attributes.position,base=o.userData.mistBase;for(let i=0;i<attr.count;i++){const phase=t*.65+i*.73;attr.array[i*3]=base[i*3]+Math.sin(phase)*.22;attr.array[i*3+1]=base[i*3+1]+(Math.sin(t*.9+i*1.37)+1)*.24;attr.array[i*3+2]=base[i*3+2]+Math.cos(phase*.8)*.18}attr.needsUpdate=true}if(o.userData.ripple){const attr=o.geometry.attributes.position,base=o.userData.rippleBase;for(let i=0;i<attr.count;i++){const x=base[i*3],z=base[i*3+2],r=Math.sqrt(x*x+z*z);attr.array[i*3+1]=Math.sin(r*3.4-t*2.1)*.025+Math.sin(r*6.2-t*1.25)*.009}attr.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.glow)o.userData.glow.intensity=1.45+Math.sin(t*1.6)*.28}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
+function loop(now){requestAnimationFrame(loop);const t=now/1000;updateFilm(now);updatePoseTimeline(now);items.forEach(o=>{if(o.userData.rig&&!timelinePlayback)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}if(o.userData.mist){const attr=o.geometry.attributes.position,base=o.userData.mistBase;for(let i=0;i<attr.count;i++){const phase=t*.65+i*.73;attr.array[i*3]=base[i*3]+Math.sin(phase)*.22;attr.array[i*3+1]=base[i*3+1]+(Math.sin(t*.9+i*1.37)+1)*.24;attr.array[i*3+2]=base[i*3+2]+Math.cos(phase*.8)*.18}attr.needsUpdate=true}if(o.userData.ripple){const attr=o.geometry.attributes.position,base=o.userData.rippleBase;for(let i=0;i<attr.count;i++){const x=base[i*3],z=base[i*3+2],r=Math.sqrt(x*x+z*z);attr.array[i*3+1]=Math.sin(r*3.4-t*2.1)*.025+Math.sin(r*6.2-t*1.25)*.009}attr.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.glow)o.userData.glow.intensity=1.45+Math.sin(t*1.6)*.28}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
 document.querySelector('#status').textContent='WebGL ready · Three.js 0.164 · '+renderer.capabilities.maxTextures+' texture units';
 make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();consumeDirectorPlan();
 importSceneFromAnimator();
