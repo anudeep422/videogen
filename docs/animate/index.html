@@ -1431,6 +1431,32 @@ function addAction(a){
   }
   touch(o); setTime(t1); afterEdit(); draw(); toast(`${a} from ${t0.toFixed(1)}s to ${t1.toFixed(1)}s`);
 }
+function buildFightSequence(){
+  const first = selChar(); if(!first) return toast('Select the first character');
+  const candidates = P.layers.flatMap(L => L.objects).filter(o => o.type === 'char' && o.id !== first.id);
+  if(!candidates.length) return toast('Add a second character to the scene first');
+  const labels = candidates.map((o,i) => `${i+1}. ${(VG_CHAR.PRESETS[o.preset] || {}).name || o.name || 'Character'}`);
+  const choice = prompt('Choose the opponent by number:\n' + labels.join('\n'), '1');
+  if(choice == null) return;
+  const second = candidates[clamp((parseInt(choice,10) || 1)-1,0,candidates.length-1)];
+  const start = snapT(T), end = Math.min(P.duration, start + 2.6);
+  if(end - start < 2.5) return toast('Move the playhead earlier or extend the video length', true);
+  const steps = [
+    [first,'punch',0,0.7], [second,'block',0,0.7],
+    [second,'kick',0.8,1.65], [first,'dodge',0.8,1.65],
+    [first,'fall',1.75,2.55]
+  ];
+  pushUndo();
+  for(const [o,a,from,to] of steps){
+    const t0=snapT(start+from), t1=snapT(Math.min(P.duration,start+to));
+    o.actions=(o.actions||[]).filter(q=>q.t1<=t0+1e-6||q.t0>=t1-1e-6);
+    o.actions.push({a,t0,t1});
+    o.actions.sort((x,y)=>x.t0-y.t0);
+    if(a==='fall'){ const last=o.actions[o.actions.length-1]; if(last && last.a==='fall') last.stay=true; }
+    touch(o);
+  }
+  setTime(end); afterEdit(); draw(); toast('Fight sequence added: punch → block → counter-kick → dodge → fall');
+}
 function syncCharUI(){
   const o = selChar(); $('charSec').style.display = o ? '' : 'none';
   $('charBar').style.display = o && tool === 'select' && !playing ? 'flex' : 'none';
@@ -1455,9 +1481,11 @@ function setActButtons(acts){
   $('charBar').querySelectorAll('[data-say],[data-path]').forEach(b => b.remove());
   $('charBar').insertAdjacentHTML('beforeend', `<button data-path="1" style="flex:0 0 auto;padding:4px 8px;font-size:12px;border-color:var(--acc2)" onclick="event.stopPropagation();startPathMode()">〰️ Path</button>`);
   $('charBar').insertAdjacentHTML('beforeend', `<button data-say="1" style="flex:0 0 auto;padding:4px 8px;font-size:12px;border-color:var(--acc)">💬 Say</button>`);
+  $('charBar').insertAdjacentHTML('beforeend', `<button data-fight="1" style="flex:0 0 auto;padding:4px 8px;font-size:12px;border-color:var(--bad)">🥋 Fight scene</button>`);
   $('charBar').insertAdjacentHTML('beforeend', acts.map(([id, label, icon]) => `<button data-act="${id}" style="flex:0 0 auto;padding:4px 8px;font-size:12px">${icon} ${label}</button>`).join(''));
   document.querySelectorAll('[data-act]').forEach(b => b.onclick = e => { e.stopPropagation(); addAction(b.dataset.act); });
   document.querySelectorAll('[data-say]').forEach(b => b.onclick = e => { e.stopPropagation(); sayBubble(); });
+  document.querySelectorAll('[data-fight]').forEach(b => b.onclick = e => { e.stopPropagation(); buildFightSequence(); });
 }
 // speech bubble above the selected character, shown for a few seconds from now
 function sayBubble(){
