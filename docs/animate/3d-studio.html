@@ -15,7 +15,7 @@
 <header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><button id="village" class="primary" onclick="if(window.__buildAndhraVillage){window.__buildAndhraVillage()}else{this.textContent='3D engine not ready';document.querySelector('#toast').textContent='The 3D engine did not finish loading. Refresh this page.';document.querySelector('#toast').classList.add('show')}">🏡 Build Andhra Village</button><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><a href="./ai-director.html" style="color:var(--gold);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px">🤖 AI Movie Director</a><button id="film" class="primary">🎬 Create 60s Village Film</button><button id="sendToAnimator" class="primary">🎞 Send frame to Animator</button><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
 <div id="app"><main id="viewport"><canvas id="view"></canvas><div id="hint">Drag to orbit · pinch/scroll to zoom · select objects in the scene list</div><div id="toast"></div></main>
 <aside id="right">
-<div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button><button id="addCharacter">🧍 Human</button></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
+<div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button><button id="addCharacter">🧍 Real human</button><button id="importHuman">＋ Import GLB</button><input id="humanFile" type="file" accept=".glb,.gltf" hidden></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
 <div class="section"><h3>Transform selected</h3><div class="grid"><button data-mode="translate" class="active">Move</button><button data-mode="rotate">Rotate</button><button data-mode="scale">Scale</button></div><div class="field"><label>Position X</label><input id="px" type="number" step=".1"></div><div class="field"><label>Position Y</label><input id="py" type="number" step=".1"></div><div class="field"><label>Position Z</label><input id="pz" type="number" step=".1"></div><div class="field"><label>Color</label><input id="color" type="color" value="#8a9b86"></div><button id="delete" style="width:100%">Delete selected object</button></div>
 <div class="section"><h3>Character animation</h3><div class="field"><label>Action</label><select id="action"><option value="idle">Idle / breathe</option><option value="walk">Walk in place</option><option value="run">Run in place</option><option value="punch">Punch</option><option value="bow">Respectful bow</option></select></div><div class="grid"><button id="playAction">▶ Play action</button><button id="stopAction">■ Stop</button></div><p class="muted">Procedural starter rig with head, torso, arms and legs. Select the character before playing an action.</p></div><div class="section"><h3>Keyframe animation</h3><div class="grid"><button id="addKey">＋ Capture pose</button><button id="playTimeline" class="primary">▶ Play timeline</button><button id="clearKeys">Clear keys</button><button id="boneView">Show bones</button></div><input id="timeline" type="range" min="0" max="0" value="0" step="1" style="width:100%;margin:10px 0"><div class="small" id="keyInfo">Select a character, pose it, then capture keyframes.</div></div><div class="section"><h3>Environment</h3><div class="field"><label>Sky</label><select id="sky"><option value="day">Forest daylight</option><option value="dusk">Golden dusk</option><option value="night">Mystic night</option><option value="storm">Storm clouds</option></select></div><div class="field"><label>Fog</label><input id="fog" type="range" min="0" max="0.08" step=".002" value=".018"></div><div class="field"><label>Sun light</label><input id="light" type="range" min="0" max="3" step=".1" value="1.5"></div></div>
 <div class="section"><h3>Camera</h3><div class="grid"><button id="front">Front view</button><button id="top">Top view</button><button id="reset">Reset view</button><button id="frame">Frame selected</button><button id="tour" class="primary">▶ Play opening camera</button><button id="stopTour">■ Stop camera</button></div><p class="muted">Preview the opening journey from clouds to mountains, waterfall, forest and sacred pond.</p></div>
@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const canvas=document.querySelector('#view'), viewport=document.querySelector('#viewport');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(viewport.clientWidth,viewport.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -128,10 +129,30 @@ function createCharacter(){
  const rig={...bones,bones:boneList,skeleton,body,keyframes:[],boneHelper:null,action:'idle',faceEyes};
  root.userData.rig=rig;return register(root,'Forest Traveler');
 }
-document.querySelector('#addCharacter').onclick=createCharacter;
+
+const humanLoader=new GLTFLoader();
+const DEFAULT_HUMAN_URL='https://tevy.dev/models/casual-walker/v1/lod1.glb';
+async function loadHuman(url=DEFAULT_HUMAN_URL,label='Realistic Human'){
+ toast('Loading rigged human model…');
+ try{
+  const gltf=await humanLoader.loadAsync(url);
+  const holder=new THREE.Group();holder.userData.kind='gltf-character';
+  const model=gltf.scene;model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+  model.position.y-=bounds.min.y;model.scale.setScalar(1.8/Math.max(.01,size.y));holder.add(model);
+  holder.userData.mixer=new THREE.AnimationMixer(model);holder.userData.clips=gltf.animations||[];
+  holder.userData.playClip=name=>{const clips=holder.userData.clips;const clip=clips.find(c=>c.name.toLowerCase().includes(name.toLowerCase()))||clips[0];if(!clip)return false;holder.userData.mixer.stopAllAction();holder.userData.mixer.clipAction(clip).reset().play();holder.userData.activeClip=clip.name;return true};
+  holder.userData.editorObject=true;holder.name=label;scene.add(holder);items.push(holder);select(holder);renderList();
+  toast(gltf.animations?.length?'Human loaded · '+gltf.animations.length+' motion clips':'Human loaded · no embedded motion clips');return holder;
+ }catch(err){console.error('Human GLB load failed',err);toast('Could not load model. Check internet or choose another GLB.');return null}
+}
+document.querySelector('#addCharacter').onclick=()=>loadHuman();
+document.querySelector('#importHuman').onclick=()=>document.querySelector('#humanFile').click();
+document.querySelector('#humanFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);await loadHuman(url,f.name);URL.revokeObjectURL(url);e.target.value=''};
+
 let activeAction=null,actionStart=0;
-document.querySelector('#playAction').onclick=()=>{if(!selected?.userData?.rig){toast('Select a human character first');return}activeAction=document.querySelector('#action').value;actionStart=performance.now()/1000;selected.userData.rig.action=activeAction;toast(activeAction+' animation playing')};
-document.querySelector('#stopAction').onclick=()=>{activeAction=null;if(selected?.userData?.rig)resetRig(selected.userData.rig);toast('Animation stopped')};
+document.querySelector('#playAction').onclick=()=>{if(!selected){toast('Select a human character first');return}const action=document.querySelector('#action').value;if(selected.userData.mixer){toast(selected.userData.playClip(action)?'Playing '+selected.userData.activeClip:'No animation clips found');return}if(!selected.userData.rig){toast('No supported animation rig');return}activeAction=action;actionStart=performance.now()/1000;selected.userData.rig.action=activeAction;toast(action+' animation playing')};
+document.querySelector('#stopAction').onclick=()=>{activeAction=null;if(selected?.userData?.mixer)selected.userData.mixer.stopAllAction();if(selected?.userData?.rig)resetRig(selected.userData.rig);toast('Animation stopped')};
 function resetRig(r){for(const b of r.bones)b.rotation.set(0,0,0)}
 function animateRig(r,t){
  const q=t-actionStart;resetRig(r);
@@ -324,7 +345,7 @@ function buildDirectorLandscape(plan){
 function consumeDirectorPlan(){try{const raw=localStorage.getItem('videogen.directorPlan');if(!raw)return;const plan=JSON.parse(raw);if(plan?.format!=='VideoGenProductionPlan')return;buildDirectorLandscape(plan);localStorage.removeItem('videogen.directorPlan')}catch(e){toast('Could not load director scene plan')}}
 function sacredPond(){items.forEach(o=>scene.remove(o));items=[];select(null);make('ground');const pond=make('pond');pond.position.set(0,.05,0);addSacredWater(0,0,2.85,'Sacred Pond rippling water');for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=7+Math.random()*7;treeAt(Math.cos(a)*r,Math.sin(a)*r,.8+Math.random()*.7)}for(let i=0;i<14;i++){const rock=make('rock');rock.position.set((Math.random()-.5)*9,.25,(Math.random()-.5)*7);rock.scale.setScalar(.3+Math.random()*.55)}const glow=new THREE.PointLight(0x55bde9,3,13);glow.position.set(0,2,0);scene.add(glow);camera.position.set(15,11,18);orbit.target.set(0,0,0);document.querySelector('#sky').value='dusk';document.querySelector('#sky').dispatchEvent(new Event('change'));toast('Sacred Pond environment created')}
 
-function villageScene(){
+async function villageScene(){
  const villageButton=document.querySelector('#village');villageButton.textContent='Building village…';villageButton.disabled=true;
  try{
  items.forEach(o=>scene.remove(o));items=[];select(null);
@@ -376,8 +397,8 @@ function villageScene(){
  for(let i=0;i<24;i++){const x=(i-12)*5.4,z=-37-(i%3)*2;const t=make('tree');t.name='Far village tree '+(i+1);t.position.set(x,0,z);t.scale.setScalar(.8+(i%4)*.13)}
  for(let i=0;i<8;i++){const rock=make('rock');rock.name='Pond edge stone';rock.position.set(25+Math.cos(i/8*Math.PI*2)*5,.24,22+Math.sin(i/8*Math.PI*2)*4);rock.scale.setScalar(.35+(i%3)*.12)}
  // one village traveller on the central lane
- const hero=createCharacter();hero.name='Village traveler';hero.position.set(2,0,3);hero.scale.setScalar(1.12);
- window.__villageHero=hero;const r=hero.userData.rig;r.keyframes=[
+ const hero=await loadHuman(DEFAULT_HUMAN_URL,'Village traveler');if(!hero)throw new Error('Could not load village traveler');hero.position.set(2,0,3);
+ window.__villageHero=hero;const r=hero.userData.rig;if(r)r.keyframes=[
   {pose:r.bones.map(b=>b.rotation.toArray())},
   {pose:r.bones.map((b,i)=>{const v=b.rotation.clone();if(b.name==='LeftShoulder')v.x=-.38;if(b.name==='RightShoulder')v.x=.38;if(b.name==='LeftHip')v.x=.42;if(b.name==='RightHip')v.x=-.42;return v.toArray()})},
   {pose:r.bones.map(b=>b.rotation.toArray())}
@@ -436,7 +457,7 @@ document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(
 document.querySelector('#panel').onclick=()=>document.querySelector('#right').classList.toggle('open');
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(viewport);
-function loop(now){requestAnimationFrame(loop);const t=now/1000;updateFilm(now);updatePoseTimeline(now);items.forEach(o=>{if(o.userData.rig&&!timelinePlayback)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}if(o.userData.mist){const attr=o.geometry.attributes.position,base=o.userData.mistBase;for(let i=0;i<attr.count;i++){const phase=t*.65+i*.73;attr.array[i*3]=base[i*3]+Math.sin(phase)*.22;attr.array[i*3+1]=base[i*3+1]+(Math.sin(t*.9+i*1.37)+1)*.24;attr.array[i*3+2]=base[i*3+2]+Math.cos(phase*.8)*.18}attr.needsUpdate=true}if(o.userData.ripple){const attr=o.geometry.attributes.position,base=o.userData.rippleBase;for(let i=0;i<attr.count;i++){const x=base[i*3],z=base[i*3+2],r=Math.sqrt(x*x+z*z);attr.array[i*3+1]=Math.sin(r*3.4-t*2.1)*.025+Math.sin(r*6.2-t*1.25)*.009}attr.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.glow)o.userData.glow.intensity=1.45+Math.sin(t*1.6)*.28}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
+let previousFrame=0;function loop(now){requestAnimationFrame(loop);const clockDelta=previousFrame?Math.max(0,(now-previousFrame)/1000):0;previousFrame=now;const t=now/1000;updateFilm(now);updatePoseTimeline(now);items.forEach(o=>{if(o.userData.mixer)o.userData.mixer.update(Math.min(.05,clockDelta));if(o.userData.rig&&!timelinePlayback)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}if(o.userData.mist){const attr=o.geometry.attributes.position,base=o.userData.mistBase;for(let i=0;i<attr.count;i++){const phase=t*.65+i*.73;attr.array[i*3]=base[i*3]+Math.sin(phase)*.22;attr.array[i*3+1]=base[i*3+1]+(Math.sin(t*.9+i*1.37)+1)*.24;attr.array[i*3+2]=base[i*3+2]+Math.cos(phase*.8)*.18}attr.needsUpdate=true}if(o.userData.ripple){const attr=o.geometry.attributes.position,base=o.userData.rippleBase;for(let i=0;i<attr.count;i++){const x=base[i*3],z=base[i*3+2],r=Math.sqrt(x*x+z*z);attr.array[i*3+1]=Math.sin(r*3.4-t*2.1)*.025+Math.sin(r*6.2-t*1.25)*.009}attr.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.glow)o.userData.glow.intensity=1.45+Math.sin(t*1.6)*.28}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
 document.querySelector('#status').textContent='WebGL ready · Three.js 0.180 · '+renderer.capabilities.maxTextures+' texture units';
 make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();consumeDirectorPlan();
 importSceneFromAnimator();
