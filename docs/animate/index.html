@@ -1447,6 +1447,17 @@ function buildFightSequence(){
     [first,'fall',1.75,2.55]
   ];
   pushUndo();
+  // Face the fighters toward one another and create enough room for readable poses.
+  const centerX=(Number(first.x)||0 + Number(second.x)||0)/2;
+  const gap=Math.abs((Number(second.x)||0)-(Number(first.x)||0));
+  if(gap<230){
+    const dir=(Number(second.x)||0)>=(Number(first.x)||0?1:-1);
+    first.x=Math.max(120,Math.min(P.width-120,centerX-dir*125));
+    second.x=Math.max(120,Math.min(P.width-120,centerX+dir*125));
+  }
+  first.face=(Number(second.x)||0)>=(Number(first.x)||0)?1:-1;
+  second.face=-(first.face);
+  first.autoFace=false; second.autoFace=false;
   for(const [o,a,from,to] of steps){
     const t0=snapT(start+from), t1=snapT(Math.min(P.duration,start+to));
     o.actions=(o.actions||[]).filter(q=>q.t1<=t0+1e-6||q.t0>=t1-1e-6);
@@ -1455,6 +1466,13 @@ function buildFightSequence(){
     if(a==='fall'){ const last=o.actions[o.actions.length-1]; if(last && last.a==='fall') last.stay=true; }
     touch(o);
   }
+  // Add short camera impacts at the punch and landing beats.
+  P.cam=P.cam||{x:P.width/2,y:P.height/2,zoom:1,rotation:0,keys:{},shakes:[]};
+  P.cam.shakes=P.cam.shakes||[];
+  P.cam.shakes.push(
+    {t0:+snapT(start+0.28).toFixed(2),t1:+snapT(Math.min(P.duration,start+0.62)).toFixed(2),amp:13},
+    {t0:+snapT(start+1.82).toFixed(2),t1:+snapT(Math.min(P.duration,start+2.35)).toFixed(2),amp:19}
+  );
   // Add deterministic, timeline-based action accents at the contact and landing beats.
   if(window.VG_FX){
     const layer=P.layers.find(L=>L.objects.includes(first)) || P.layers[curLayer];
@@ -1470,7 +1488,7 @@ function buildFightSequence(){
     addFightFx('clash',start+1.12,hitX,hitY,210,170);
     addFightFx('dust',start+1.82,Number(first.x)||hitX,(Number(first.y)||P.height/2)+10,210,125);
   }
-  setTime(end); afterEdit(); draw(); toast('Fight sequence added with impact, clash and landing effects');
+  setTime(end); afterEdit(); draw(); toast('Fight scene added: fighters face each other, with impact effects and camera shake');
 }
 function syncCharUI(){
   const o = selChar(); $('charSec').style.display = o ? '' : 'none';
