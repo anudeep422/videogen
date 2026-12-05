@@ -575,7 +575,7 @@ tpl('Movie Maker samples', 'Little Innocent – The Beginning (3D)', '9:16', () 
   anim(light, 'fadein', 6.45, 0.35, W, H);
   anim(b.text('…INTO THE WORLD', 540, 420, 60, '#FFFFFF'), 'fadein', 7.15, 0.5, W, H).show = [7.1, 8.4];
   // Scene 3 — the first safe embrace. Mother is behind; newborn is held in the foreground.
-  const mother = b.char('woman3d', 540, 1660, 2.65, [['sit', 7.5, 15], ['idle', 7.5, 15]], {expr:'happy'});
+  const mother = b.char('woman3d', 540, 1660, 2.65, [['sit', 7.5, 15]], {expr:'happy'});
   mother.show = [7.5, 15];
   const heldBaby = b.char('baby3d', 540, 1390, 1.65, [['idle', 7.5, 15]], {expr:'sleepy'});
   heldBaby.show = [7.5, 15];
