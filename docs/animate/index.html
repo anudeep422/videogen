@@ -207,6 +207,7 @@
 <div id="tools">
   <button data-tool="select"><b>👆</b>Select</button>
   <button id="tOne" style="border-color:#e5534b"><b>🎬</b>One-tap video</button>
+  <button id="tMovie" style="border-color:var(--acc)"><b>🎞️</b>Movie Maker</button>
   <button id="tTpl" style="border-color:var(--acc)"><b>🧩</b>Templates</button>
   <button id="tLib" style="border-color:var(--acc)"><b>📚</b>Library</button>
   <button id="tFx" style="border-color:var(--acc)"><b>✨</b>Effects</button>
@@ -317,6 +318,15 @@
     <div id="fxGrid" style="flex:1;overflow:auto;padding:8px 10px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;align-content:start"></div>
   </div>
 </div>
+<div id="movieModal" style="position:fixed;inset:0;background:#000b;display:none;z-index:30;align-items:center;justify-content:center;padding:10px">
+<div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(760px,100%);height:min(760px,94vh);display:flex;flex-direction:column;overflow:hidden">
+<div style="display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)"><b style="font-size:17px">🎞️ Movie Maker</b><span class="hint">Storyboard &amp; scene manager</span><span style="flex:1"></span><button id="movieClose">✕</button></div>
+<div style="padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="movieAdd" style="background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:700">＋ Add scene at playhead</button><button id="movieDuplicate">⧉ Duplicate current scene</button><button id="movieExport">🎬 Export movie</button></div>
+<div class="hint">Build your movie scene by scene. Select a scene to jump to its start, rename it, then add characters, backgrounds, dialogue and music.</div>
+<div id="movieStats" style="padding:9px;background:var(--panel2);border-radius:8px"></div><div id="movieScenes" style="display:flex;flex-direction:column;gap:8px"></div>
+<div style="padding:10px;background:var(--panel2);border-radius:8px"><b>Suggested movie workflow</b><div class="hint" style="margin-top:5px;line-height:1.7">1. Create the opening scene<br>2. Add characters, backgrounds and actions<br>3. Add dialogue with text or voice recording<br>4. Add the next scene at the playhead<br>5. Add music and transitions<br>6. Preview and export your MP4</div></div>
+</div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="../lib/mp4-muxer.js"></script>
@@ -1718,6 +1728,30 @@ try{ const pm = JSON.parse(localStorage.getItem('videogen_pending_music') || 'nu
 try{ const ps = JSON.parse(localStorage.getItem('videogen_pending_studio') || 'null'); if(ps){ localStorage.removeItem('videogen_pending_studio');
   addClip({id:ps.id, name:`🎹 ${ps.name}`, kind:'file', start:0, len:ps.len, volume:0.9}).then(() => toast('Music from the Studio added to your video')); } }catch(e){}
 document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sans"'].map(f => document.fonts.load(f))).then(draw).catch(() => {});
+</script>
+<script>
+(function(){
+ const $m=id=>document.getElementById(id);
+ function bounds(){return [0,...(P.cuts||[]).slice().sort((a,b)=>a-b),P.duration];}
+ function esc(v){return String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+ function render(){
+  const b=bounds(), names=P.movieSceneNames||(P.movieSceneNames={});
+  $m('movieStats').innerHTML='<b>'+(b.length-1)+' scene(s)</b> · '+P.duration.toFixed(1)+' seconds · '+(P.fps||30)+' fps · '+P.width+' × '+P.height;
+  $m('movieScenes').innerHTML=b.slice(0,-1).map((start,i)=>{
+   const end=b[i+1],key=start.toFixed(2),name=names[key]||('Scene '+(i+1)),active=T>=start-0.001&&T<end-0.001;
+   return '<div style="background:var(--panel2);border:1px solid '+(active?'var(--acc)':'var(--line)')+';border-radius:9px;padding:9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="font-size:22px">🎬</div><div style="flex:1;min-width:130px"><b>'+esc(name)+'</b><div class="hint">'+start.toFixed(1)+'s – '+end.toFixed(1)+'s · '+(end-start).toFixed(1)+'s</div></div><button data-mgo="'+start+'">Open</button><button data-mname="'+key+'">Rename</button></div>';
+  }).join('');
+  $m('movieScenes').querySelectorAll('[data-mgo]').forEach(x=>x.onclick=()=>{setTime(+x.dataset.mgo);render();});
+  $m('movieScenes').querySelectorAll('[data-mname]').forEach(x=>x.onclick=()=>{const k=x.dataset.mname;const old=(P.movieSceneNames||{})[k]||'';const n=prompt('Scene name',old);if(n===null)return;P.movieSceneNames=P.movieSceneNames||{};P.movieSceneNames[k]=n.trim()||'Untitled scene';autosave();render();});
+ }
+ $m('tMovie').onclick=()=>{$m('movieModal').style.display='flex';render();};
+ $m('movieClose').onclick=()=>$m('movieModal').style.display='none';
+ $m('movieModal').addEventListener('click',e=>{if(e.target===$m('movieModal'))$m('movieModal').style.display='none';});
+ $m('movieAdd').onclick=()=>{newScene();render();};
+ $m('movieDuplicate').onclick=()=>{duplicateScene();render();};
+ $m('movieExport').onclick=()=>{$m('movieModal').style.display='none';openExport();};
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')$m('movieModal').style.display='none';});
+})();
 </script>
 <script>if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {}));</script>
 </body>
