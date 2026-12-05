@@ -47,7 +47,12 @@ function limbChain(parent, x, y, z, r1, l1, r2, l2, c1, c2, endR, endCol, endSha
   mid.add(mesh(cap(r2, l2), c2, 0, -l2 / 2, 0));
   const end = new THREE.Group(); end.position.set(0, -l2 - r2 * 0.3, 0); mid.add(end);
   if(endShape === 'foot') end.add(mesh(sph(), endCol, 0, -0.04, 0.12, endR * 0.9, endR * 0.55, endR * 1.5));
-  else { end.add(mesh(sph(), endCol, 0, -endR * 0.3, 0, endR, endR * 1.15, endR * 0.75)); end.add(mesh(sph(), endCol, endR * 0.55, -endR * 0.1, endR * 0.35, endR * 0.38, endR * 0.5, endR * 0.38)); }
+  else {
+    end.add(mesh(sph(), endCol, 0, -endR * 0.3, 0, endR, endR * 1.15, endR * 0.75));
+    end.add(mesh(sph(), endCol, endR * 0.55, -endR * 0.1, endR * 0.35, endR * 0.38, endR * 0.5, endR * 0.38));
+    // Three soft fingers give the hand a readable silhouette at animation scale.
+    for(let i = -1; i <= 1; i++) end.add(mesh(cap(endR * 0.17, endR * 0.42), endCol, i * endR * 0.43, -endR * 0.78, endR * 0.18, 1, 1, 1));
+  }
   return {top, mid, end};
 }
 function build(key, look){
@@ -59,6 +64,12 @@ function build(key, look){
   const torsoH = kid ? 1.15 : 1.5, tw = kid ? 0.52 : 0.68;
   // torso (bare chest for the boy, clothes for the others)
   spine.add(mesh(cap(tw, torsoH * 0.55), top, 0, torsoH * 0.5, 0, 1, 1, 0.72));
+  if(L.kind === 'man'){
+    const buttonMat = mat('#D7B56D', 0.32, {metalness:0.28});
+    for(let i = 0; i < 4; i++) spine.add(mesh(sph(), buttonMat, 0, torsoH * (0.24 + i * 0.17), tw * 0.715, 0.035, 0.035, 0.018));
+    const collar = mat('#E8EEF7', 0.72);
+    for(const side of [-1, 1]){ const point = mesh(sph(), collar, side * 0.19, torsoH * 0.91, tw * 0.68, 0.13, 0.055, 0.035); point.rotation.z = side * -0.28; spine.add(point); }
+  }
   if(L.kind === 'boy'){ const neck = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 40), mat('#6D4C41', 0.6)); neck.position.set(0, torsoH * 0.98, 0.06); neck.rotation.x = 1.25; spine.add(neck);
     spine.add(mesh(sph(), mat(L.extra, 0.3), 0, torsoH * 0.7, 0.4, 0.07, 0.14, 0.05)); }
   if(L.kind === 'woman'){ const sash = mesh(cap(0.16, torsoH * 0.9), mat(L.bottom, 0.7), 0.05, torsoH * 0.5, 0.18, 1, 1, 0.5); sash.rotation.z = 0.6; spine.add(sash); }
