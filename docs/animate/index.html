@@ -1114,14 +1114,11 @@ function clipGain(ctx, c, when, from, playEnd){   // gain node with volume + fad
     const voices=(P.audio||[]).filter(q=>q.kind==='voice' && q.id!==c.id && q.start<absEnd && q.start+clipLen(q)>absFrom);
     const active=voices.some(q=>q.start<=absFrom && q.start+clipLen(q)>absFrom);
     g.gain.setValueAtTime(active?duck:v,when);
-    const events=[];
-    voices.forEach(q=>{
-      const a=Math.max(c.start,q.start), b=Math.min(absEnd,q.start+clipLen(q));
-      if(a>absFrom) events.push([a-c.start,duck]);
-      if(b>absFrom) events.push([b-c.start,v]);
-    });
-    events.sort((a,b)=>a[0]-b[0]);
-    for(const [local,target] of events){ const t=at(local); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(target, t+ramp); }
+    const events=[...new Set(voices.flatMap(q=>[Math.max(c.start,q.start),Math.min(absEnd,q.start+clipLen(q))]).filter(t=>t>absFrom&&t<absEnd))].sort((a,b)=>a-b);
+    for(const absTime of events){
+      const target=voices.some(q=>q.start<=absTime+1e-6&&q.start+clipLen(q)>absTime+1e-6)?duck:v;
+      const t=at(absTime-c.start); g.gain.linearRampToValueAtTime(target,t+ramp);
+    }
   }
   return g;
 }
