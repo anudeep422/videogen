@@ -226,13 +226,17 @@ function createVillageFilm(){
  filmRecorder.ondataavailable=e=>{if(e.data.size)filmChunks.push(e.data)};
  filmRecorder.onstop=()=>{
   const blob=new Blob(filmChunks,{type:mime});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='Andhra_Village_Cinematic_Film.webm';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  const url=URL.createObjectURL(blob);
   stream.getTracks().forEach(t=>t.stop());filmState=null;orbit.enabled=true;grid.visible=true;transform.getHelper().visible=true;
   document.querySelector('#film').textContent='🎬 Create 60s Village Film';
   document.querySelector('#film').disabled=false;
-  toast('Your 60-second village film is ready. Add music and narration in Animator.');
+  let panel=document.querySelector('#filmResult');
+  if(!panel){panel=document.createElement('section');panel.id='filmResult';panel.style.cssText='position:fixed;z-index:9999;inset:12px;background:#101a19;color:#fff;border:1px solid #7eaa88;border-radius:14px;padding:16px;overflow:auto;box-shadow:0 12px 50px #000b';document.body.appendChild(panel)}
+  panel.innerHTML='<h2 style="margin:4px 0 12px">🎬 Your village film is ready</h2><p style="font-size:14px;color:#cbd5d1">Preview it here, then tap the download button. Keep this page open until you save it.</p><video controls playsinline style="width:100%;max-height:55vh;background:#000;border-radius:10px"></video><p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a id="filmDownload" style="display:inline-block;background:#b8e2bd;color:#102016;padding:12px 18px;border-radius:9px;font-weight:700;text-decoration:none">⬇ Download village film</a><button id="filmClose" style="padding:12px 18px;border-radius:9px">Close</button></p><p style="font-size:12px;color:#b7c5bd">Format: WebM · 60 seconds · 24 FPS</p>';
+  panel.querySelector('video').src=url;
+  const link=panel.querySelector('#filmDownload');link.href=url;link.download='Andhra_Village_Cinematic_Film.webm';
+  panel.querySelector('#filmClose').onclick=()=>{panel.remove();URL.revokeObjectURL(url)};
+  toast('Film created. Preview it and tap Download village film.');
  };
  filmRecorder.onerror=e=>{console.error(e);toast('Video recording failed')};
  filmState={start:performance.now()};filmRecorder.start(1000);
