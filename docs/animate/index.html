@@ -1739,8 +1739,16 @@ document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sa
   $m('movieStats').innerHTML='<b>'+(b.length-1)+' scene(s)</b> · '+P.duration.toFixed(1)+' seconds · '+(P.fps||30)+' fps · '+P.width+' × '+P.height;
   $m('movieScenes').innerHTML=b.slice(0,-1).map((start,i)=>{
    const end=b[i+1],key=start.toFixed(2),name=names[key]||('Scene '+(i+1)),active=T>=start-0.001&&T<end-0.001;
-   return '<div style="background:var(--panel2);border:1px solid '+(active?'var(--acc)':'var(--line)')+';border-radius:9px;padding:9px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="font-size:22px">🎬</div><div style="flex:1;min-width:130px"><b>'+esc(name)+'</b><div class="hint">'+start.toFixed(1)+'s – '+end.toFixed(1)+'s · '+(end-start).toFixed(1)+'s</div></div><button data-mgo="'+start+'">Open</button><button data-mname="'+key+'">Rename</button></div>';
+   return '<div style="background:var(--panel2);border:1px solid '+(active?'var(--acc)':'var(--line)')+';border-radius:9px;padding:9px;display:grid;grid-template-columns:minmax(110px,180px) 1fr;gap:10px;align-items:center">'
+    +'<canvas data-mthumb="'+start+'" width="240" height="135" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#0d0f14;border-radius:6px"></canvas>'
+    +'<div style="min-width:0"><b>'+esc(name)+'</b><div class="hint">'+start.toFixed(1)+'s – '+end.toFixed(1)+'s · '+(end-start).toFixed(1)+'s</div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px"><button data-mgo="'+start+'">Open scene</button><button data-mname="'+key+'">Rename</button></div></div></div>';
   }).join('');
+  const savedRT=RT,savedFX=FXUI;
+  $m('movieScenes').querySelectorAll('[data-mthumb]').forEach(c=>{
+   const g=c.getContext('2d');g.fillStyle=P.background;g.fillRect(0,0,c.width,c.height);
+   try{renderScene(g,{t:+c.dataset.mthumb,cam:true});}catch(err){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('Preview unavailable',10,20);}
+  });
+  RT=savedRT;FXUI=savedFX;
   $m('movieScenes').querySelectorAll('[data-mgo]').forEach(x=>x.onclick=()=>{setTime(+x.dataset.mgo);render();});
   $m('movieScenes').querySelectorAll('[data-mname]').forEach(x=>x.onclick=()=>{const k=x.dataset.mname;const old=(P.movieSceneNames||{})[k]||'';const n=prompt('Scene name',old);if(n===null)return;P.movieSceneNames=P.movieSceneNames||{};P.movieSceneNames[k]=n.trim()||'Untitled scene';autosave();render();});
  }
