@@ -349,6 +349,16 @@
 <script src="musicgen.js"></script>
 <script src="../studio/engine.js"></script>
 <script>
+window.__VG_STARTUP_ERROR = '';
+window.addEventListener('error', function(e){
+  window.__VG_STARTUP_ERROR = (e.message || 'Script error') + (e.filename ? ' @ ' + e.filename.split('/').pop() : '') + (e.lineno ? ':' + e.lineno : '');
+});
+window.addEventListener('unhandledrejection', function(e){
+  const r=e.reason;
+  window.__VG_STARTUP_ERROR = 'Unhandled promise: ' + (r && r.stack ? r.stack : (r && r.message ? r.message : String(r)));
+});
+</script>
+<script>
 /* ==========================================================================
    VideoGen Animator – Stage 1: vector drawing with layers.
    Everything is stored as editable objects (not pixels) so the next stage can
@@ -1956,7 +1966,7 @@ document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sa
    if(typeof window.VG_OPEN_TEMPLATES==='function') window.VG_OPEN_TEMPLATES();
    else {
     document.getElementById('tplTabs').innerHTML='';
-    document.getElementById('tplGrid').textContent='Animator is still initializing. Close this window and reload once. If this message remains, the editor startup error must be fixed first.';
+    document.getElementById('tplGrid').textContent=window.__VG_STARTUP_ERROR ? ('Animator startup error: ' + window.__VG_STARTUP_ERROR) : 'Animator initialization stopped before the template functions registered. No browser error was captured; checking script load order.';
    }
   }catch(err){
    console.error('Template gallery error',err);
