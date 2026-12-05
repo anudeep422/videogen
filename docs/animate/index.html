@@ -1744,24 +1744,46 @@ $('tfxK').onchange = setTfx; $('tfxD').onchange = setTfx;
 
 // ------------------------------------------------------------------ templates
 let tplCat = null; const tplThumbs = {};
-function tplThumb(t){
+function tplThumb(t, proj){
   if(tplThumbs[t.name]) return tplThumbs[t.name];
-  const proj = t.build(), saved = P; const k = 150 / Math.max(proj.width, proj.height) * 2;
-  const c = document.createElement('canvas'); c.width = Math.round(proj.width * k); c.height = Math.round(proj.height * k);
-  const g = c.getContext('2d'); g.scale(k, k); P = proj; try{ renderScene(g, {t:proj.duration * 0.8}); } finally { P = saved; }
-  return tplThumbs[t.name] = c.toDataURL('image/jpeg', 0.85);
+  try{
+    const saved=P, k=150/Math.max(proj.width,proj.height)*2;
+    const c=document.createElement('canvas'); c.width=Math.round(proj.width*k); c.height=Math.round(proj.height*k);
+    const g=c.getContext('2d'); g.scale(k,k); P=proj;
+    try{ renderScene(g,{t:Math.min(proj.duration*.8,proj.duration)}); } finally { P=saved; }
+    return tplThumbs[t.name]=c.toDataURL('image/jpeg',.82);
+  }catch(e){ console.warn('Template thumbnail failed:',t.name,e); return ''; }
 }
 function openTemplates(){
-  const L = window.VG_TEMPLATES || []; if(!L.length) return toast('Templates did not load', true);
-  const cats = [...new Set(L.map(i => i.cat))]; tplCat = tplCat || cats[0];
-  $('tplTabs').innerHTML = cats.map(c => `<button data-cat="${c}" class="${c === tplCat ? 'on' : ''}">${c} <span class="hint">${L.filter(i => i.cat === c).length}</span></button>`).join('');
-  $('tplTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tplCat = b.dataset.cat; openTemplates(); });
-  $('tplGrid').innerHTML = L.filter(i => i.cat === tplCat).map(t => `<button data-i="${L.indexOf(t)}" style="display:flex;flex-direction:column;gap:5px;padding:7px;align-items:center;white-space:normal;line-height:1.25">
-      <div style="height:110px;display:flex;align-items:center"><img src="${tplThumb(t)}" style="max-width:100%;max-height:110px;border-radius:6px" alt=""></div>
-      <span style="font-size:12px">${t.name}</span><span class="hint">${t.ratio} · ${t.build().duration}s</span></button>`).join('');
-  $('tplGrid').querySelectorAll('button').forEach(b => b.onclick = () => useTemplate(L[+b.dataset.i]));
-  $('tplModal').style.display = 'flex';
+  const L=window.VG_TEMPLATES||[];
+  $('tplModal').style.display='flex';
+  if(!L.length){
+    $('tplTabs').innerHTML='';
+    $('tplGrid').innerHTML='<div style="padding:18px;color:#f2b84b">Templates are not available. Please refresh the page and try again.</div>';
+    return toast('Templates did not load. Refresh and try again.',true);
+  }
+  const cats=[...new Set(L.map(i=>i.cat))]; tplCat=cats.includes(tplCat)?tplCat:cats[0];
+  $('tplTabs').innerHTML=cats.map(c=>'<button data-cat="'+c.replace(/"/g,'&quot;')+'" class="'+(c===tplCat?'on':'')+'">'+c+' <span class="hint">'+L.filter(i=>i.cat===c).length+'</span></button>').join('');
+  $('tplTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tplCat=b.dataset.cat;openTemplates();});
+  $('tplGrid').innerHTML='';
+  L.filter(i=>i.cat===tplCat).forEach(t=>{
+    const index=L.indexOf(t), card=document.createElement('button');
+    card.style.cssText='display:flex;flex-direction:column;gap:5px;padding:7px;align-items:center;white-space:normal;line-height:1.25';
+    try{
+      const proj=t.build(), thumb=tplThumb(t,proj);
+      const preview=document.createElement('div'); preview.style.cssText='height:110px;display:flex;align-items:center';
+      if(thumb){const img=document.createElement('img');img.src=thumb;img.style.cssText='max-width:100%;max-height:110px;border-radius:6px';img.alt='';preview.appendChild(img);}
+      card.appendChild(preview);
+      const name=document.createElement('span');name.style.fontSize='12px';name.textContent=t.name;card.appendChild(name);
+      const meta=document.createElement('span');meta.className='hint';meta.textContent=t.ratio+' · '+proj.duration+'s';card.appendChild(meta);
+    }catch(e){
+      console.error('Template could not be prepared:',t.name,e);
+      const error=document.createElement('span');error.textContent=t.name+' (preview unavailable)';card.appendChild(error);
+    }
+    card.onclick=()=>useTemplate(t); $('tplGrid').appendChild(card);
+  });
 }
+$('tTpl').onclick=()=>{try{openTemplates();}catch(e){console.error('Open templates failed',e);$('tplModal').style.display='flex';$('tplGrid').textContent='Could not load templates: '+e.message;toast('Could not load templates',true);}};
 function useTemplate(t){
   const hasWork = P.layers.some(L => L.objects.length);
   if(hasWork && !confirm(`Open "${t.name}"? It replaces your current drawing. (You can undo, or Save first.)`)) return;
