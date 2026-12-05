@@ -1755,35 +1755,50 @@ function tplThumb(t, proj){
   }catch(e){ console.warn('Template thumbnail failed:',t.name,e); return ''; }
 }
 function openTemplates(){
-  const L=window.VG_TEMPLATES||[];
-  $('tplModal').style.display='flex';
+  const L = Array.isArray(window.VG_TEMPLATES) ? window.VG_TEMPLATES : [];
+  const modal = $('tplModal'), tabs = $('tplTabs'), grid = $('tplGrid');
+  modal.style.display = 'flex';
   if(!L.length){
-    $('tplTabs').innerHTML='';
-    $('tplGrid').innerHTML='<div style="padding:18px;color:#f2b84b">Templates are not available. Please refresh the page and try again.</div>';
-    return toast('Templates did not load. Refresh and try again.',true);
+    tabs.innerHTML = '';
+    grid.innerHTML = '<div style="padding:18px;color:#f2b84b">Templates are not available. Please check that templates.js loaded, then refresh.</div>';
+    return toast('Template library is unavailable. Please refresh and try again.', true);
   }
-  const cats=[...new Set(L.map(i=>i.cat))]; tplCat=cats.includes(tplCat)?tplCat:cats[0];
-  $('tplTabs').innerHTML=cats.map(c=>'<button data-cat="'+c.replace(/"/g,'&quot;')+'" class="'+(c===tplCat?'on':'')+'">'+c+' <span class="hint">'+L.filter(i=>i.cat===c).length+'</span></button>').join('');
-  $('tplTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tplCat=b.dataset.cat;openTemplates();});
-  $('tplGrid').innerHTML='';
-  L.filter(i=>i.cat===tplCat).forEach(t=>{
-    const index=L.indexOf(t), card=document.createElement('button');
-    card.style.cssText='display:flex;flex-direction:column;gap:5px;padding:7px;align-items:center;white-space:normal;line-height:1.25';
-    try{
-      const proj=t.build(), thumb=tplThumb(t,proj);
-      const preview=document.createElement('div'); preview.style.cssText='height:110px;display:flex;align-items:center';
-      if(thumb){const img=document.createElement('img');img.src=thumb;img.style.cssText='max-width:100%;max-height:110px;border-radius:6px';img.alt='';preview.appendChild(img);}
-      card.appendChild(preview);
-      const name=document.createElement('span');name.style.fontSize='12px';name.textContent=t.name;card.appendChild(name);
-      const meta=document.createElement('span');meta.className='hint';meta.textContent=t.ratio+' · '+proj.duration+'s';card.appendChild(meta);
-    }catch(e){
-      console.error('Template could not be prepared:',t.name,e);
-      const error=document.createElement('span');error.textContent=t.name+' (preview unavailable)';card.appendChild(error);
-    }
-    card.onclick=()=>useTemplate(t); $('tplGrid').appendChild(card);
+  const cats = [...new Set(L.map(i => i.cat))];
+  tplCat = cats.includes(tplCat) ? tplCat : cats[0];
+  tabs.innerHTML = cats.map(c =>
+    '<button type="button" data-cat="' + c.replace(/"/g,'&quot;') + '" class="' + (c===tplCat?'on':'') + '">' +
+    c + ' <span class="hint">' + L.filter(i=>i.cat===c).length + '</span></button>'
+  ).join('');
+  tabs.querySelectorAll('button').forEach(b => {
+    b.onclick = () => { tplCat = b.dataset.cat; openTemplates(); };
+  });
+
+  // Keep the mobile gallery lightweight: do not build/render every full project
+  // just to display its card. Build the selected project only after the user taps it.
+  grid.innerHTML = '';
+  L.filter(i => i.cat === tplCat).forEach(t => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.style.cssText = 'display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:82px;padding:12px;align-items:flex-start;white-space:normal;text-align:left;line-height:1.3;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);touch-action:manipulation';
+    const name = document.createElement('span');
+    name.style.cssText = 'font-size:13px;font-weight:600';
+    name.textContent = t.name;
+    const meta = document.createElement('span');
+    meta.className = 'hint';
+    meta.textContent = t.ratio + ' · Tap to open';
+    card.append(name, meta);
+    card.onclick = () => {
+      card.disabled = true;
+      try { useTemplate(t); }
+      catch(e) {
+        console.error('Template could not be opened:', t.name, e);
+        toast('Could not open "' + t.name + '": ' + (e && e.message ? e.message : 'unknown error'), true);
+      } finally { card.disabled = false; }
+    };
+    grid.appendChild(card);
   });
 }
-$('tTpl').onclick=()=>{try{openTemplates();}catch(e){console.error('Open templates failed',e);$('tplModal').style.display='flex';$('tplGrid').textContent='Could not load templates: '+e.message;toast('Could not load templates',true);}};
+$('tTpl').onclick = openTemplates;
 function useTemplate(t){
   const hasWork = P.layers.some(L => L.objects.length);
   if(hasWork && !confirm(`Open "${t.name}"? It replaces your current drawing. (You can undo, or Save first.)`)) return;
