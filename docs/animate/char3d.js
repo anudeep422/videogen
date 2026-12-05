@@ -3,6 +3,7 @@
 // 2D characters (walk, run, wave, fight…). Each frame is rendered to a small picture and drawn into the scene.
 import * as THREE from '../lib/three.module.min.js';
 import {createMotionRig} from './rig3d.js';
+import {getRiggedModel, renderRiggedModel} from './gltf3d.js';
 
 const D2R = Math.PI / 180;
 const LOOKS3D = {
@@ -252,6 +253,14 @@ function applyPose(ch, p, t, act, o){
 const built = {};
 export function render3d(o, t){
   setup();
+  if(o.gltfData){
+    const entry = getRiggedModel(o, () => { if(window.draw) window.draw(); });
+    if(!entry || entry.loading || entry.error || !entry.root) return null;
+    const act = window.VG_CHAR.actionAt(o, t);
+    entry.root.rotation.y = act === 'turn-left' ? -0.95 : act === 'turn-right' ? 2.15 : 0.62;
+    if(renderRiggedModel(entry, scene, renderer, camera, t, act)) return renderer.domElement;
+    return null;
+  }
   const key = o.preset; if(!LOOKS3D[key]) return null;
   const look = o.look ? {skin:o.look.skin, hair:o.look.hair, top:o.look.top, bottom:o.look.bottom} : null, bk = key + JSON.stringify(look || {});
   const ch = built[bk] || (built[bk] = build(key, look));
@@ -273,6 +282,7 @@ export { W as W3D, H as H3D };
 const C = window.VG_CHAR;
 if(C){
   for(const [k, v] of Object.entries(LOOKS3D)) C.PRESETS[k] = {name:v.name, skin:v.skin, hair:v.hair, top:v.top || v.skin, bottom:v.bottom, is3d:true, size:1};
+  C.PRESETS.gltf = {name:'Imported rigged 3D model', is3d:true, size:1};
   const draw0 = C.draw, box0 = C.box, PX = 205 / 455;   // drawing units per picture pixel (an adult is about 205 units tall, like the 2D people)
   C.draw = function(c, o, t){
     const L = C.PRESETS[o.preset]; if(!L || !L.is3d) return draw0(c, o, t);
