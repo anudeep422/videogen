@@ -27,7 +27,7 @@ const PRESETS = {
 const ACTIONS = [
   ['idle', 'Stand', '🧍'], ['walk', 'Walk', '🚶'], ['run', 'Run', '🏃'], ['jump', 'Jump', '🦘'], ['sit', 'Sit', '🪑'], ['wave', 'Wave', '👋'],
   ['namaste', 'Namaste', '🙏'], ['talk', 'Talk', '🗣️'], ['point', 'Point', '👉'], ['clap', 'Clap', '👏'], ['dance', 'Dance', '💃'], ['bow', 'Bow', '🙇'], ['salute', 'Salute', '🫡'], ['think', 'Think', '🤔'], ['shrug', 'Shrug', '🤷'], ['cross-arms', 'Arms crossed', '🙅'],
-  ['fall', 'Fall', '💫'], ['attack', 'Sword attack', '⚔️'], ['thrust', 'Sword thrust', '🗡️'], ['block', 'Block', '🛡️'], ['dodge', 'Dodge', '↩️'],
+  ['fall', 'Fall', '💫'], ['punch', 'Punch', '👊'], ['kick', 'Kick', '🦵'], ['attack', 'Sword attack', '⚔️'], ['thrust', 'Sword thrust', '🗡️'], ['block', 'Block', '🛡️'], ['dodge', 'Dodge', '↩️'],
   ['hit', 'Get hit', '💥'], ['victory', 'Victory', '🏆'], ['shoot', 'Shoot arrow', '🏹'],
   ['cry', 'Cry', '😭'], ['scream', 'Scream', '😱'], ['flee', 'Run away scared', '💨'],
 ];
@@ -68,6 +68,8 @@ function pose(a, lt, t){
     case 'shrug': { const k = 0.5 + 0.5 * Math.sin(t * 2.4); p.shF = 42 + 12 * k; p.shB = -42 - 12 * k; p.elF = 92; p.elB = 92; p.head = 4 * Math.sin(t * 1.2); break; }
     case 'cross-arms': p.shF = 48; p.shB = -48; p.elF = 112; p.elB = 112; p.lean = -2; break;
     case 'fall': { const u = clamp(lt / 0.55, 0, 1), e = u * u; p.rot = -88 * e; p.shF = 6 + 80 * e; p.shB = -6 - 40 * e; p.hipF = 20 * e; p.kneeF = 25 * e; p.mouth = 0.5 * (1 - e); break; }
+    case 'punch': { const ph = (lt % 0.72) / 0.72, reach = ph < 0.42 ? ph / 0.42 : 1 - (ph - 0.42) / 0.58, e = reach * reach * (3 - 2 * reach); p.shF = lerp(42, 94, e); p.elF = lerp(82, 2, e); p.shB = -28; p.elB = 48; p.lean = 5 + 9 * e; p.hipF = 12 + 12 * e; p.hipB = -12; p.kneeF = 12; p.kneeB = 8; p.mouth = e > 0.7 ? 0.35 : 0; break; }
+    case 'kick': { const ph = (lt % 1.05) / 1.05, lift = ph < 0.38 ? ph / 0.38 : 1 - (ph - 0.38) / 0.62, e = Math.max(0, lift), smooth = e * e * (3 - 2 * e); p.shF = 42; p.elF = 58; p.shB = -34; p.elB = 48; p.hipF = lerp(8, 76, smooth); p.kneeF = lerp(12, 8, smooth); p.hipB = -24; p.kneeB = 28; p.lean = -8 + 12 * smooth; p.yOff = -8 * smooth; p.mouth = smooth > 0.65 ? 0.3 : 0; break; }
     case 'attack': { const ph = (lt % 0.9) / 0.9, sw = ph < 0.45 ? ph / 0.45 : 1 - (ph - 0.45) / 0.55, e = sw * sw * (3 - 2 * sw);
       p.shF = lerp(160, 50, e); p.elF = lerp(40, 5, e); p.shB = -20; p.elB = 40; p.lean = 4 + 10 * e; p.hipF = 18; p.hipB = -16; p.kneeF = 14; p.kneeB = 6; p.mouth = e > 0.6 ? 0.6 : 0; break; }
     case 'thrust': { const ph = (lt % 0.8) / 0.8, e = ph < 0.35 ? ph / 0.35 : 1 - (ph - 0.35) / 0.65, k = e * e * (3 - 2 * e);
