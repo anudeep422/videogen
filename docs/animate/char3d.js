@@ -170,6 +170,36 @@ function applyPose(ch, p, t, act, o){
   ch.legR.top.rotation.x = -p.hipF * D2R; ch.legR.mid.rotation.x = p.kneeF * D2R; ch.legR.end.rotation.x = -(p.hipF - p.kneeF) * D2R * 0.5;
   ch.legL.top.rotation.x = -p.hipB * D2R; ch.legL.mid.rotation.x = p.kneeB * D2R; ch.legL.end.rotation.x = -(p.hipB - p.kneeB) * D2R * 0.5;
 
+  // Dedicated full-body actions supplement the shared 2D pose data.
+  // Reset hip height every frame so returning from a sit pose is reliable.
+  ch.hips.position.y = ch.hipY;
+  if(act === 'sit' || act === 'sitting'){
+    ch.hips.position.y = ch.hipY - 0.42;
+    ch.spine.rotation.x += -0.08;
+    ch.legR.top.rotation.x = -1.12; ch.legL.top.rotation.x = -1.12;
+    ch.legR.mid.rotation.x = 1.42; ch.legL.mid.rotation.x = 1.42;
+    ch.legR.end.rotation.x = -0.24; ch.legL.end.rotation.x = -0.24;
+    ch.armR.top.rotation.x = -0.48; ch.armL.top.rotation.x = -0.48;
+    ch.armR.mid.rotation.x = -0.28; ch.armL.mid.rotation.x = -0.28;
+  }
+  if(act === 'point' || act === 'interact' || act === 'pickup' || act === 'pick-up'){
+    const reach = act === 'pickup' || act === 'pick-up' ? 0.72 : 0.48;
+    ch.spine.rotation.x += act === 'pickup' || act === 'pick-up' ? 0.16 : 0.04;
+    ch.armR.top.rotation.x = -reach; ch.armR.top.rotation.y = -0.22;
+    ch.armR.mid.rotation.x = act === 'point' ? -0.08 : -0.62;
+    ch.armL.top.rotation.x = -0.28; ch.armL.mid.rotation.x = -0.42;
+    if(act === 'point') ch.armR.end.rotation.z = -0.18;
+  }
+  if(act === 'hold' || act === 'hold-object'){
+    ch.armR.top.rotation.x = -0.58; ch.armL.top.rotation.x = -0.58;
+    ch.armR.mid.rotation.x = -0.82; ch.armL.mid.rotation.x = -0.82;
+    ch.armR.top.rotation.y = -0.16; ch.armL.top.rotation.y = 0.16;
+  }
+  if(act === 'turn' || act === 'turn-left' || act === 'turn-right'){
+    ch.spine.rotation.y = Math.sin(t * 1.15) * 0.18;
+    ch.head.rotation.y += Math.sin(t * 1.15 + 0.6) * 0.12;
+  }
+
   if(act === 'namaste'){ ch.armR.top.rotation.z = 0.55; ch.armL.top.rotation.z = -0.55; }
   if(act === 'clap'){ ch.armR.top.rotation.z = 0.5; ch.armL.top.rotation.z = -0.5; }
   if(ch.skirt){
@@ -226,7 +256,8 @@ export function render3d(o, t){
   const p = window.VG_CHAR.poseAt(o, t), act = window.VG_CHAR.actionAt(o, t);
   if(o.lip && window.VG_CHAR.lip){ const lv = window.VG_CHAR.lip(o, t); if(lv > 0.06) p.mouth = Math.max(p.mouth, Math.min(1, lv * 1.15)); }
   applyPose(ch, p, t, act, o);
-  ch.root.rotation.y = 0.62;   // three-quarter view, facing right
+  const turnYaw = act === 'turn-left' ? -0.95 : act === 'turn-right' ? 2.15 : act === 'turn' ? 0.62 + Math.sin(t * 1.15) * 1.05 : 0.62;
+  ch.root.rotation.y = turnYaw;   // responsive three-quarter view and authored turns
   renderer.render(scene, camera);
   scene.remove(ch.root);
   return renderer.domElement;
