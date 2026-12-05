@@ -231,6 +231,8 @@ function sendFrameToAnimator(){
   const out=document.createElement('canvas');out.width=Math.max(1,Math.round(source.width*scale));out.height=Math.max(1,Math.round(source.height*scale));
   const ctx=out.getContext('2d');ctx.fillStyle='#18232b';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(source,0,0,out.width,out.height);
   const image=out.toDataURL('image/jpeg',.82);
+  const sceneData={format:'VideoGen3D',version:2,objects:items.map(o=>({name:o.name,type:o.geometry?.type||'Group',kind:o.userData.kind||(o.name.toLowerCase().includes('tree')?'tree':null),keyframes:o.userData.rig?.keyframes||[],position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString?.()||null,visible:o.visible})),camera:{position:camera.position.toArray(),target:orbit.target.toArray()},environment:{sky:document.querySelector('#sky').value,fog:scene.fog.density,light:sun.intensity}};
+  localStorage.setItem('videogen_pending_3d_scene',JSON.stringify(sceneData));
   localStorage.setItem('videogen_pending_3d_frame',JSON.stringify({src:image,width:out.width,height:out.height,name:'VideoGen 3D scene'}));
   location.href='../animate/?from3d=1';
  }catch(e){toast('Could not send frame. Try a simpler scene or lower viewport size.')}
