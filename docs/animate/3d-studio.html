@@ -290,7 +290,7 @@ function villageScene(){
  document.querySelector('#right').classList.remove('open');renderList();toast('Andhra village scene created — select objects to edit');
  }catch(err){console.error('Andhra village builder:',err);toast('Village builder error: '+(err?.message||err));}
 }
-document.querySelector('#village').onclick=villageScene;
+window.videogenBuildVillage=villageScene;document.querySelector('#village').onclick=()=>{try{if(typeof window.videogenBuildVillage!=='function'){toast('3D engine is not ready. Reload the page and try again.');return}window.videogenBuildVillage()}catch(e){console.error(e);toast('Village build failed: '+(e.message||e))}};
 document.querySelector('#demo').onclick=sacredPond;
 function sendFrameToAnimator(){
  try{
@@ -340,5 +340,19 @@ function loop(now){requestAnimationFrame(loop);const t=now/1000;updatePoseTimeli
 document.querySelector('#status').textContent='WebGL ready · Three.js 0.164 · '+renderer.capabilities.maxTextures+' texture units';
 make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();consumeDirectorPlan();
 importSceneFromAnimator();
+</script>
+<script>
+(function(){
+ const btn=document.getElementById('village');
+ if(!btn)return;
+ window.addEventListener('error',function(e){
+  const t=document.getElementById('toast');
+  if(t){t.textContent='3D engine error: '+(e.message||'unknown error');t.classList.add('show')}
+ });
+ window.addEventListener('unhandledrejection',function(e){
+  const t=document.getElementById('toast');
+  if(t){t.textContent='3D engine error: '+(e.reason?.message||e.reason||'unknown error');t.classList.add('show')}
+ });
+})();
 </script>
 </body></html>
