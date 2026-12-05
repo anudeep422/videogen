@@ -1912,6 +1912,29 @@ document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sa
  window.addEventListener('keydown',e=>{if(e.key==='Escape')$m('movieModal').style.display='none';});
 })();
 </script>
-<script>if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {}));</script>
+<script>if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {}));
+</script>
+<script>
+(function(){
+ const b=document.getElementById('tTpl'), modal=document.getElementById('tplModal');
+ if(!b||!modal)return;
+ b.addEventListener('click',function(e){
+  e.preventDefault(); e.stopPropagation();
+  const list=window.VG_TEMPLATES||[];
+  modal.style.zIndex='20';
+  modal.style.display='flex';
+  if(!list.length){
+   document.getElementById('tplTabs').innerHTML='';
+   document.getElementById('tplGrid').innerHTML='<div style="padding:18px;color:#f2b84b">Template library is still loading or unavailable. Refresh and try again.</div>';
+   return;
+  }
+  try{openTemplates();}
+  catch(err){
+   console.error('Template gallery error',err);
+   document.getElementById('tplGrid').textContent='Could not display templates: '+err.message;
+  }
+ },true);
+})();
+</script>
 </body>
 </html>
