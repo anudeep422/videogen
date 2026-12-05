@@ -377,7 +377,7 @@ function newProject(w = 1280, h = 720){
             {id:uid(), name:'Layer 2', visible:true, locked:false, opacity:1, objects:[]}]};
   upgrade(p); return p;
 }
-let P = null, curLayer = 1, selId = null, tool = 'brush';
+let P = newProject(), curLayer = 1, selId = null, tool = 'brush';
 const style = {stroke:'#1e1e1e', fill:'#f0a830', noFill:false, width:6, opacity:1};
 let view = {zoom:1, ox:0, oy:0};
 let T = 0, RT = 0, FXUI = false, camPreview = false, playing = false, autoKey = true;   // RT = time being drawn (characters use it)
