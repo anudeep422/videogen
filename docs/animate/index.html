@@ -40,9 +40,10 @@
   #bAuto.on{background:#c0392b;border-color:#c0392b;color:#fff}
   .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
   .presets button{padding:5px 2px;font-size:11px}
-  #tools{display:flex;gap:4px;padding:6px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;flex-shrink:0}
-  #tools button{min-width:56px;display:flex;flex-direction:column;align-items:center;padding:4px 6px;font-size:11px}
+  #tools{display:flex;gap:5px;padding:6px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;flex-shrink:0;scrollbar-width:thin;overscroll-behavior-x:contain}
+  #tools button{flex:0 0 76px;width:76px;min-width:76px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;font-size:11px;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere}
   #tools button b{font-size:19px;line-height:1.2;font-weight:400}
+  @media (max-width:480px){#tools{gap:4px;padding:5px 6px}#tools button{flex-basis:72px;width:72px;min-width:72px;font-size:10px;min-height:56px}}
   #side{width:280px;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:10px;flex-shrink:0}
   h2{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:14px 0 6px}
   h2:first-child{margin-top:0}
