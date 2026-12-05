@@ -1,11 +1,14 @@
-# Publishes the web editor (docs/) to GitHub Pages.
-# One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+# Publishes production from main and an isolated development preview.
+# Production files remain at the site root; development files are under /dev-preview/.
 name: Publish editor
 
 on:
   push:
     branches: [main]
-    paths: ['docs/**']
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+      - 'tools/make_offline_list.py'
   workflow_dispatch:
 
 permissions:
@@ -24,12 +27,31 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout production branch
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: production
+
+      - name: Checkout development branch
+        uses: actions/checkout@v5
+        with:
+          ref: music-studio-improvements
+          path: development
+
       - uses: actions/configure-pages@v5
-      - name: List files for offline download
-        run: python3 tools/make_offline_list.py docs
+
+      - name: Assemble production and development preview
+        run: |
+          mkdir -p site/dev-preview
+          cp -a production/docs/. site/
+          cp -a development/docs/. site/dev-preview/
+          python3 production/tools/make_offline_list.py site
+          python3 production/tools/make_offline_list.py site/dev-preview
+
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: docs
+          path: site
+
       - id: deployment
         uses: actions/deploy-pages@v4
