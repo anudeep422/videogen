@@ -238,6 +238,30 @@ function sendFrameToAnimator(){
  }catch(e){toast('Could not send frame. Try a simpler scene or lower viewport size.')}
 }
 document.querySelector('#sendToAnimator').onclick=sendFrameToAnimator;
+function importSceneFromAnimator(){
+ try{
+  const d=JSON.parse(localStorage.getItem('videogen_pending_3d_scene')||'null');
+  if(!d||d.format!=='VideoGen3D')return;
+  items.forEach(o=>scene.remove(o));items=[];select(null);
+  for(const x of (d.objects||[])){
+   let o;
+   if(x.kind==='character'||x.name==='Forest Traveler')o=createCharacter();
+   else{
+    const t=x.type==='SphereGeometry'?'sphere':x.type==='BoxGeometry'?'box':x.type==='CylinderGeometry'?'cylinder':x.type==='ConeGeometry'?'cone':x.type==='PlaneGeometry'?'ground':x.kind==='tree'||/tree/i.test(x.name)?'tree':/pond|water/i.test(x.name)?'pond':'rock';
+    o=make(t);
+   }
+   o.name=x.name||o.name;
+   if(o.userData.rig&&Array.isArray(x.keyframes))o.userData.rig.keyframes=x.keyframes;
+   if(x.position)o.position.fromArray(x.position);if(x.rotation)o.rotation.fromArray(x.rotation);if(x.scale)o.scale.fromArray(x.scale);
+   if(typeof x.visible==='boolean')o.visible=x.visible;
+   if(x.color&&o.material?.color)o.material.color.set('#'+x.color);
+  }
+  if(d.camera?.position){camera.position.fromArray(d.camera.position);orbit.target.fromArray(d.camera.target||[0,1,0])}
+  if(d.environment){if(d.environment.sky){document.querySelector('#sky').value=d.environment.sky;document.querySelector('#sky').dispatchEvent(new Event('change'))}if(Number.isFinite(d.environment.fog)){scene.fog.density=d.environment.fog;document.querySelector('#fog').value=d.environment.fog}if(Number.isFinite(d.environment.light)){sun.intensity=d.environment.light;document.querySelector('#light').value=d.environment.light}}
+  renderList();localStorage.removeItem('videogen_pending_3d_scene');toast('3D scene restored from Animator project');
+ }catch(e){toast('Could not restore 3D scene: '+e.message)}
+}
+
 function save(){const data={format:'VideoGen3D',version:1,objects:items.map(o=>({name:o.name,type:o.geometry?.type||'Group',kind:o.userData.kind|| (o.name.toLowerCase().includes('tree')?'tree':null),keyframes:o.userData.rig?.keyframes||[],position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString?.()||null,visible:o.visible})),camera:{position:camera.position.toArray(),target:orbit.target.toArray()},environment:{sky:document.querySelector('#sky').value,fog:scene.fog.density,light:sun.intensity}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='videogen-3d-scene.json';a.click();URL.revokeObjectURL(a.href);toast('Scene exported')}
 document.querySelector('#save').onclick=save;
 document.querySelector('#load').onclick=()=>document.querySelector('#file').click();
@@ -248,5 +272,6 @@ new ResizeObserver(resize).observe(viewport);
 function loop(now){requestAnimationFrame(loop);const t=now/1000;updatePoseTimeline(now);items.forEach(o=>{if(o.userData.rig&&!timelinePlayback)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}if(o.userData.mist){const attr=o.geometry.attributes.position,base=o.userData.mistBase;for(let i=0;i<attr.count;i++){const phase=t*.65+i*.73;attr.array[i*3]=base[i*3]+Math.sin(phase)*.22;attr.array[i*3+1]=base[i*3+1]+(Math.sin(t*.9+i*1.37)+1)*.24;attr.array[i*3+2]=base[i*3+2]+Math.cos(phase*.8)*.18}attr.needsUpdate=true}if(o.userData.ripple){const attr=o.geometry.attributes.position,base=o.userData.rippleBase;for(let i=0;i<attr.count;i++){const x=base[i*3],z=base[i*3+2],r=Math.sqrt(x*x+z*z);attr.array[i*3+1]=Math.sin(r*3.4-t*2.1)*.025+Math.sin(r*6.2-t*1.25)*.009}attr.needsUpdate=true;o.geometry.computeVertexNormals();if(o.userData.glow)o.userData.glow.intensity=1.45+Math.sin(t*1.6)*.28}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
 document.querySelector('#status').textContent='WebGL ready · Three.js 0.164 · '+renderer.capabilities.maxTextures+' texture units';
 make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();consumeDirectorPlan();
+importSceneFromAnimator();
 </script>
 </body></html>
