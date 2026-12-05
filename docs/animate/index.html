@@ -207,6 +207,7 @@
 <div id="tools">
   <button data-tool="select"><b>👆</b>Select</button>
   <button id="tOne" style="border-color:#e5534b"><b>🎬</b>One-tap video</button>
+  <button id="tShort" style="border-color:#e5534b;background:#3a2430"><b>📱</b>Create Short</button>
   <button id="tMovie" style="border-color:var(--acc)"><b>🎞️</b>Movie Maker</button>
   <button id="tTpl" style="border-color:var(--acc)"><b>🧩</b>Templates</button>
   <button id="tLib" style="border-color:var(--acc)"><b>📚</b>Library</button>
@@ -255,9 +256,9 @@
 </div>
 <div id="oneModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:11;align-items:center;justify-content:center;padding:10px">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden">
-    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:16px">🎬 One-tap video</b><span style="flex:1"></span><button id="oneClose">Close</button></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b id="oneHeading" style="font-size:16px">🎬 One-tap video</b><span style="flex:1"></span><button id="oneClose">Close</button></div>
     <div style="overflow:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px">
-      <span class="hint">Write your title and lines (Telugu or English). The app makes the scenes, the words on screen and the music. You can change anything after.</span>
+      <span id="oneHint" class="hint">Write your title and lines (Telugu or English). The app makes the scenes, the words on screen and the music. You can change anything after.</span>
       <label>Title <input id="oTitle" placeholder="e.g. ఈశావాస్య ఉపనిషత్తు – మంత్రం 1" style="width:100%"></label>
       <label>Small line under the title (optional) <input id="oSub" placeholder="e.g. తెలుగులో అర్థం" style="width:100%"></label>
       <label>Your lines — one sentence per line <textarea id="oLines" rows="8" style="width:100%;background:#12141a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:15px 'Noto Sans','Noto Sans Telugu',sans-serif" placeholder="ఈ జగత్తులో ఉన్నదంతా ఈశ్వరునితో నిండి ఉంది.&#10;త్యాగంతో అనుభవించు.&#10;ఎవరి ధనాన్నీ ఆశించకు."></textarea></label>
@@ -1758,6 +1759,10 @@ $('tplModal').addEventListener('pointerdown', e => { if(e.target.id === 'tplModa
 let ONE = (() => { try{ return JSON.parse(localStorage.getItem('vg_onetap_video')) || null; }catch(e){ return null; } })() || {style:'upanishad', ratio:'16:9', seed:1};
 function openOneTap(){
   const O = window.VG_ONETAP; if(!O) return toast('One-tap video did not load', true);
+  $('oneHeading').textContent = ONE.ratio === '9:16' ? '📱 YouTube Shorts Creator' : '🎬 One-tap video';
+  $('oneHint').textContent = ONE.ratio === '9:16'
+    ? 'Create a vertical 9:16 short. Add a title and short Telugu or English lines; scenes, captions and optional music are generated locally.'
+    : 'Write your title and lines (Telugu or English). The app makes the scenes, the words on screen and the music. You can change anything after.';
   $('oStyle').innerHTML = Object.entries(O.STYLES).map(([k, v]) => `<button data-s="${k}" class="${k === ONE.style ? 'on' : ''}">${v.name}</button>`).join('');
   $('oStyle').querySelectorAll('button').forEach(b => b.onclick = () => { ONE.style = b.dataset.s; $('oStyle').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
   $('oRatio').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.r === ONE.ratio); b.onclick = () => { ONE.ratio = b.dataset.r; $('oRatio').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; });
@@ -1788,7 +1793,9 @@ async function makeOneTap(again){
   }catch(e){ console.error(e); toast('Could not make the video: ' + e.message, true); }
   finally{ $('oMake').disabled = $('oAgain').disabled = false; $('oMsg').textContent = ''; }
 }
-$('tOne').onclick = openOneTap; $('oneClose').onclick = () => $('oneModal').style.display = 'none';
+$('tOne').onclick = openOneTap;
+$('tShort').onclick = () => { ONE.ratio = '9:16'; openOneTap(); };
+$('oneClose').onclick = () => $('oneModal').style.display = 'none';
 $('oMake').onclick = () => makeOneTap(false); $('oAgain').onclick = () => makeOneTap(true);
 if(new URLSearchParams(location.search).get('onetap')) setTimeout(openOneTap, 600);
 
