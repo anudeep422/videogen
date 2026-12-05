@@ -97,7 +97,7 @@ function build(key, look){
   for(const s of [-1, 1]){
     const eg = new THREE.Group(); eg.position.set(s * hs * 0.35, hs * 0.08, hs * 0.8); head.add(eg);
     const white = mesh(sph(), mat('#ffffff', 0.25), 0, 0, 0, hs * 0.24, hs * 0.3, hs * 0.15); eg.add(white);
-    const iris = mesh(sph(), mat('#4a2b17', 0.25), 0, -hs * 0.01, hs * 0.11, hs * 0.13, hs * 0.16, hs * 0.06); eg.add(iris);
+    const iris = mesh(sph(), mat('#4a2b17', 0.25), 0, -hs * 0.01, hs * 0.11, hs * 0.13, hs * 0.16, hs * 0.06); iris.userData.x0 = iris.position.x; iris.userData.y0 = iris.position.y; eg.add(iris);
     iris.add(mesh(sph(), mat('#0d0705', 0.2), 0, 0, 0.6, 0.55, 0.55, 0.5));
     iris.add(mesh(sph(), mat('#ffffff', 0.1, {emissive:new THREE.Color('#ffffff'), emissiveIntensity:0.6}), 0.35, 0.4, 1, 0.28, 0.24, 0.3));
     eyes.push(eg); irises.push(iris);
@@ -185,8 +185,8 @@ function applyPose(ch, p, t, act, o){
   });
   ch.irises.forEach((iris, i) => {
     const side = i === 0 ? -1 : 1;
-    iris.position.x = side * ch.L.size * 0.82 * 0.35 + Math.sin(t * 0.8 + (o.blinkOff || 0)) * 0.018;
-    iris.position.y = -ch.L.size * 0.01 + Math.sin(t * 0.55 + i * 0.7) * 0.014;
+    iris.position.x = iris.userData.x0 + Math.sin(t * 0.8 + (o.blinkOff || 0)) * 0.018;
+    iris.position.y = iris.userData.y0 + Math.sin(t * 0.55 + i * 0.7) * 0.014;
   });
   ch.brows.forEach((brow) => {
     const side = brow.userData.side, y0 = brow.userData.y0;
