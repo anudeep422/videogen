@@ -190,6 +190,13 @@ function applyPose(ch, p, t, act, o){
     ch.armR.mid.rotation.x = -0.88; ch.armL.mid.rotation.x = -0.88;
     ch.legR.top.rotation.x = -0.72; ch.legL.top.rotation.x = -0.72;
     ch.legR.mid.rotation.x = 1.05; ch.legL.mid.rotation.x = 1.05;
+    // Newborn micro-movements: a soft breath, a tiny settling of the head and relaxed hands.
+    const breathWave = Math.sin(t * 1.55 + (o.blinkOff || 0));
+    ch.spine.scale.y = 1 + breathWave * 0.012;
+    ch.armR.top.rotation.z = -0.10 + Math.sin(t * 0.72) * 0.018;
+    ch.armL.top.rotation.z = 0.10 - Math.sin(t * 0.72 + 0.4) * 0.018;
+    ch.armR.end.rotation.z = Math.sin(t * 0.9 + 0.3) * 0.025;
+    ch.armL.end.rotation.z = Math.sin(t * 0.85 + 0.8) * 0.025;
   }
   if(act === 'sit' || act === 'sitting'){
     ch.hips.position.y = ch.hipY - 0.42;
@@ -240,7 +247,7 @@ function applyPose(ch, p, t, act, o){
   const wide = expr === 'surprised' || expr === 'shock' || expr === 'scream' || expr === 'laugh' || expr === 'love';
   ch.eyes.forEach((eye, i) => {
     const wink = expr === 'wink' && i === 1 ? 0.94 : 0;
-    const sleepy = expr === 'sleepy' ? 0.58 : 0;
+    const sleepy = expr === 'sleepy' ? (ch.baby ? 0.94 : 0.58) : 0;
     eye.scale.y = Math.max(0.08, (1 - blink * 0.88) * (1 - wink) * (1 - sleepy));
     eye.scale.x = wide ? 1.13 : fierce ? 0.94 : 1;
   });
