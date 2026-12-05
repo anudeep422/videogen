@@ -1435,12 +1435,29 @@ function buildFightSequence(){
   const first = selChar(); if(!first) return toast('Select the first character');
   const candidates = P.layers.flatMap(L => L.objects).filter(o => o.type === 'char' && o.id !== first.id);
   if(!candidates.length) return toast('Add a second character to the scene first');
-  const labels = candidates.map((o,i) => `${i+1}. ${(VG_CHAR.PRESETS[o.preset] || {}).name || o.name || 'Character'}`);
-  const choice = prompt('Choose the opponent by number:\n' + labels.join('\n'), '1');
-  if(choice == null) return;
-  const second = candidates[clamp((parseInt(choice,10) || 1)-1,0,candidates.length-1)];
   const start = snapT(T), end = Math.min(P.duration, start + 2.6);
   if(end - start < 2.5) return toast('Move the playhead earlier or extend the video length', true);
+  // Use a large tap-friendly picker instead of the browser prompt on mobile.
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;background:#000b;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px';
+  const panel=document.createElement('div');
+  panel.style.cssText='width:min(440px,100%);max-height:80vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px';
+  const heading=document.createElement('b'); heading.textContent='🥋 Choose the opponent';
+  const hint=document.createElement('div'); hint.className='hint'; hint.textContent='Tap the second character for this fight scene.';
+  panel.append(heading,hint);
+  candidates.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.type='button'; b.style.cssText='min-height:48px;text-align:left;padding:12px;font-size:15px';
+    b.textContent='👤 '+((VG_CHAR.PRESETS[o.preset]||{}).name||o.name||('Character '+(i+1)));
+    b.onclick=()=>{overlay.remove(); applyFightSequence(first,o,start);};
+    panel.appendChild(b);
+  });
+  const cancel=document.createElement('button'); cancel.type='button'; cancel.textContent='Cancel';
+  cancel.style.cssText='min-height:44px'; cancel.onclick=()=>overlay.remove(); panel.appendChild(cancel);
+  overlay.appendChild(panel); overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
+  document.body.appendChild(overlay);
+}
+function applyFightSequence(first,second,start){
   const steps = [
     [first,'punch',0,0.7], [second,'block',0,0.7],
     [second,'kick',0.8,1.65], [first,'dodge',0.8,1.65],
@@ -1482,13 +1499,14 @@ function buildFightSequence(){
       const d=VG_FX.KINDS[kind][3]; fx.show=[+snapT(at).toFixed(2),+Math.min(P.duration,snapT(at+d)).toFixed(2)];
       layer.objects.push(fx); touch(fx);
     };
-    const midX=(Number(first.x)||0)+(Number(second.x)||0);
-    const hitX=midX/2, hitY=Math.min(Number(first.y)||P.height/2,Number(second.y)||P.height/2)-95;
+    const hitX=((Number(first.x)||0)+(Number(second.x)||0))/2;
+    const hitY=Math.min(Number(first.y)||P.height/2,Number(second.y)||P.height/2)-95;
     addFightFx('impact',start+0.34,hitX,hitY,190,150);
     addFightFx('clash',start+1.12,hitX,hitY,210,170);
     addFightFx('dust',start+1.82,Number(first.x)||hitX,(Number(first.y)||P.height/2)+10,210,125);
   }
-  setTime(end); afterEdit(); draw(); toast('Fight scene added: fighters face each other, with impact effects and camera shake');
+  setTime(Math.min(P.duration,start+2.6)); afterEdit(); draw();
+  toast('Fight scene added: tap-friendly setup, impacts and camera shake');
 }
 function syncCharUI(){
   const o = selChar(); $('charSec').style.display = o ? '' : 'none';
