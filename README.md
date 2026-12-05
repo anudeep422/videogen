@@ -298,6 +298,6 @@ to the character stage, and play embedded skeletal animation clips on the existi
 containing action names such as `walk`, `run`, `idle`, `talk`, or `dance` are matched automatically;
 otherwise the first embedded clip is used. Static GLB models are also supported.
 
-For mobile project storage, the import control currently limits files to 3 MB. The GLB data is stored
+For mobile project storage, the import control currently limits files to 2 MB. The GLB data is stored
 inside the project object so it travels with the project save. Use self-contained GLB files with embedded
 textures; compressed Draco/Meshopt assets and external .gltf sidecar files are not supported yet.
