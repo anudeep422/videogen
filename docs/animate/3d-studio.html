@@ -226,6 +226,7 @@ function consumeDirectorPlan(){try{const raw=localStorage.getItem('videogen.dire
 function sacredPond(){items.forEach(o=>scene.remove(o));items=[];select(null);make('ground');const pond=make('pond');pond.position.set(0,.05,0);addSacredWater(0,0,2.85,'Sacred Pond rippling water');for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=7+Math.random()*7;treeAt(Math.cos(a)*r,Math.sin(a)*r,.8+Math.random()*.7)}for(let i=0;i<14;i++){const rock=make('rock');rock.position.set((Math.random()-.5)*9,.25,(Math.random()-.5)*7);rock.scale.setScalar(.3+Math.random()*.55)}const glow=new THREE.PointLight(0x55bde9,3,13);glow.position.set(0,2,0);scene.add(glow);camera.position.set(15,11,18);orbit.target.set(0,0,0);document.querySelector('#sky').value='dusk';document.querySelector('#sky').dispatchEvent(new Event('change'));toast('Sacred Pond environment created')}
 
 function villageScene(){
+ try{
  items.forEach(o=>scene.remove(o));items=[];select(null);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat('#668c48'));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.08,0);register(ground,'Village green ground');
  function meshBox(name,w,h,d,color,x,y,z,group){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
@@ -287,6 +288,7 @@ function villageScene(){
  document.querySelector('#sky').value='day';document.querySelector('#sky').dispatchEvent(new Event('change'));
  scene.fog.density=.004;document.querySelector('#fog').value='.004';sun.position.set(-18,28,12);sun.intensity=2.05;document.querySelector('#light').value='2.05';
  document.querySelector('#right').classList.remove('open');renderList();toast('Andhra village scene created — select objects to edit');
+ }catch(err){console.error('Andhra village builder:',err);toast('Village builder error: '+(err?.message||err));}
 }
 document.querySelector('#village').onclick=villageScene;
 document.querySelector('#demo').onclick=sacredPond;
