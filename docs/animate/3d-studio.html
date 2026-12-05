@@ -69,26 +69,31 @@ function createCharacter(){
  bones.kneeR=new THREE.Bone();bones.kneeR.name="RightKnee";bones.kneeR.position.set(0,-.58,0);bones.legR.add(bones.kneeR);
  const boneList=[bones.root,bones.spine,bones.neck,bones.head,bones.armL,bones.elbowL,bones.armR,bones.elbowR,bones.legL,bones.kneeL,bones.legR,bones.kneeR];
  const pieces=[];
- function addSkinPiece(geometry,position,boneIndex,color){
+ function addSkinPiece(geometry,position,boneIndices,color){
   const mesh=new THREE.Mesh(geometry);mesh.position.set(...position);mesh.updateMatrix();
   geometry.applyMatrix4(mesh.matrix);
   const count=geometry.attributes.position.count,colors=new Float32Array(count*3),c=new THREE.Color(color);
   for(let i=0;i<count;i++){colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b}
-  pieces.push({geometry,boneIndex,colors});
+  pieces.push({geometry,boneIndices:Array.isArray(boneIndices)?boneIndices:[boneIndices],colors});
  }
- addSkinPiece(new THREE.CapsuleGeometry(.48,.9,6,12),[0,1.55,0],1,'#344e70');
+ addSkinPiece(new THREE.CapsuleGeometry(.48,.9,6,12),[0,1.55,0],[1,2],'#344e70');
  addSkinPiece(new THREE.SphereGeometry(.39,20,16),[0,2.55,0],3,'#bd896b');
- addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[-.56,1.55,0],4,'#344e70');
- addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[.56,1.55,0],6,'#344e70');
- addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[-.22,.62,0],8,'#24232a');
- addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[.22,.62,0],10,'#24232a');
+ addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[-.56,1.55,0],[4,5],'#344e70');
+ addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[.56,1.55,0],[6,7],'#344e70');
+ addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[-.22,.62,0],[8,9],'#24232a');
+ addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[.22,.62,0],[10,11],'#24232a');
  const positions=[],normals=[],colors=[],skinIndices=[],skinWeights=[],indices=[];let offset=0;
  for(const p of pieces){
   const g=p.geometry,pa=g.attributes.position,na=g.attributes.normal;
+  const candidates=p.boneIndices;
   for(let i=0;i<pa.count;i++){
-   positions.push(pa.getX(i),pa.getY(i),pa.getZ(i));normals.push(na.getX(i),na.getY(i),na.getZ(i));
+   const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);
+   positions.push(x,y,z);normals.push(na.getX(i),na.getY(i),na.getZ(i));
    colors.push(p.colors[i*3],p.colors[i*3+1],p.colors[i*3+2]);
-   skinIndices.push(p.boneIndex,0,0,0);skinWeights.push(1,0,0,0);
+   const distances=candidates.map(bi=>{const bp=boneList[bi].getWorldPosition(new THREE.Vector3());return {bi,d:Math.max(.0001,bp.distanceToSquared(new THREE.Vector3(x,y,z)))}});
+   distances.sort((a,b)=>a.d-b.d);
+   if(distances.length===1){skinIndices.push(distances[0].bi,0,0,0);skinWeights.push(1,0,0,0)}
+   else{const a=1/distances[0].d,b=1/distances[1].d,sum=a+b;skinIndices.push(distances[0].bi,distances[1].bi,0,0);skinWeights.push(a/sum,b/sum,0,0)}
   }
   if(g.index){const ix=g.index;for(let i=0;i<ix.count;i++)indices.push(ix.getX(i)+offset)}
   else for(let i=0;i<pa.count;i+=3)indices.push(offset+i,offset+i+1,offset+i+2);
