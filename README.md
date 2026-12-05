@@ -275,3 +275,16 @@ fonts/                    Noto Sans and Noto Sans Telugu
 ```
 
 Licence: MIT. Fonts: SIL OFL.
+
+
+## 3D Pro Motion Foundation (development branch)
+
+The 3D character renderer now includes a reusable Three.js AnimationMixer clip layer in
+`docs/animate/rig3d.js`. It provides deterministic timeline-driven secondary motion clips
+for idle, walk, run, wave, talk, dance and jump. The clips are integrated with the existing
+3D character renderer and preserve the current procedural characters as a lightweight fallback.
+
+This is the first step toward a full rigged-character pipeline. It does not yet include a
+GLB/GLTF character importer or externally authored production character models; those require
+a matching GLTF loader and properly licensed rigged assets. No external AI service or paid
+asset dependency is introduced.
