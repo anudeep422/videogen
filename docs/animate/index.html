@@ -324,7 +324,7 @@
 <div style="padding:12px;overflow:auto;display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="movieAdd" style="background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:700">＋ Add scene at playhead</button><button id="movieDuplicate">⧉ Duplicate current scene</button><button id="movieExport">🎬 Export movie</button></div>
 <div class="hint">Build your movie scene by scene. Select a scene to jump to its start, rename it, then add characters, backgrounds, dialogue and music.</div>
-<div id="movieStats" style="padding:9px;background:var(--panel2);border-radius:8px"></div><div id="movieScenes" style="display:flex;flex-direction:column;gap:8px"></div>
+<div id="movieStats" style="padding:9px;background:var(--panel2);border-radius:8px"></div><div style="padding:10px;background:var(--panel2);border-radius:9px;display:flex;flex-direction:column;gap:8px"><b>🎬 Scene transition</b><div class="hint">Choose a cut by moving the playhead near a scene boundary, then apply a transition.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="movieTransition" style="flex:1;min-width:130px"><option value="fade">Fade to black</option><option value="flash">White flash</option><option value="wipe">Wipe</option><option value="iris">Circle / iris</option><option value="slide">Color slide</option></select><label class="hint">Duration <input id="movieTransitionDuration" type="number" min="0.2" max="3" step="0.1" value="1" style="width:64px"></label><button id="movieApplyTransition" style="background:var(--acc);color:#1a1300;font-weight:700">Apply transition</button></div><div class="hint" id="movieTransitionHint">No transition selected yet.</div></div><div id="movieScenes" style="display:flex;flex-direction:column;gap:8px"></div>
 <div style="padding:10px;background:var(--panel2);border-radius:8px"><b>Suggested movie workflow</b><div class="hint" style="margin-top:5px;line-height:1.7">1. Create the opening scene<br>2. Add characters, backgrounds and actions<br>3. Add dialogue with text or voice recording<br>4. Add the next scene at the playhead<br>5. Add music and transitions<br>6. Preview and export your MP4</div></div>
 </div></div></div>
 <div class="toast" id="toast"></div>
@@ -1758,6 +1758,18 @@ document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sa
  $m('movieAdd').onclick=()=>{newScene();render();};
  $m('movieDuplicate').onclick=()=>{duplicateScene();render();};
  $m('movieExport').onclick=()=>{$m('movieModal').style.display='none';openExport();};
+ $m('movieApplyTransition').onclick=()=>{
+  const cuts=(P.cuts||[]).slice().sort((a,b)=>a-b);
+  if(!cuts.length){$m('movieTransitionHint').textContent='Add a second scene first so there is a scene boundary.';return;}
+  const cut=cuts.reduce((best,x)=>Math.abs(x-T)<Math.abs(best-T)?x:best,cuts[0]);
+  const gap=Math.abs(cut-T);
+  if(gap>Math.max(0.75,frameT()*3)){$m('movieTransitionHint').textContent='Move the playhead closer to a scene boundary ('+cut.toFixed(1)+'s).';return;}
+  const kind=$m('movieTransition').value,dur=clamp(+$m('movieTransitionDuration').value||1,0.2,3);
+  const start=Math.max(0,cut-dur/2),end=Math.min(P.duration,cut+dur/2);
+  if(end-start<0.15){$m('movieTransitionHint').textContent='Not enough timeline space around this cut.';return;}
+  pushUndo();const tr=VG_FX.make(kind,P.width,P.height);tr.id=uid();tr.name=({fade:'Fade transition',flash:'White flash transition',wipe:'Wipe transition',iris:'Iris transition',slide:'Color slide transition'})[kind];tr.show=[+start.toFixed(3),+end.toFixed(3)];touch(tr);P.layers[P.layers.length-1].objects.push(tr);refreshAll();autosave();render();
+  $m('movieTransitionHint').textContent=tr.name+' applied at '+cut.toFixed(1)+'s ('+(end-start).toFixed(1)+'s). Preview playback to check it.';
+ };
  window.addEventListener('keydown',e=>{if(e.key==='Escape')$m('movieModal').style.display='none';});
 })();
 </script>
