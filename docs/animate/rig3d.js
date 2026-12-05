@@ -92,6 +92,34 @@ export function createMotionRig(character) {
       ['rig_head.rotation[x]', wave(0, 0.16, 0.16, 0.08, 0)],
       ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.22, -0.22, -0.22, -0.12)],
       ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.22, 0.22, 0.22, 0.12)]
+    ]),
+    salute: makeClip('pro_salute', 1.1, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.82, -0.82, -0.82, -0.12)],
+      ['rig_arm_upper_r.rotation[x]', wave(0, -0.45, -0.45, -0.45, 0)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -1.05, -1.05, -1.05, 0)],
+      ['rig_head.rotation[z]', wave(0, -0.035, 0, -0.02, 0)]
+    ]),
+    think: makeClip('pro_think', 2.0, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.68, -0.68, -0.68, -0.12)],
+      ['rig_arm_upper_r.rotation[x]', wave(0, -0.18, -0.18, -0.18, 0)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -1.28, -1.28, -1.28, 0)],
+      ['rig_hand_r.rotation[z]', wave(0, -0.22, -0.22, -0.22, 0)],
+      ['rig_head.rotation[z]', wave(0, 0.13, 0.13, 0.1, 0)]
+    ]),
+    shrug: makeClip('pro_shrug', 1.25, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.55, -0.72, -0.55, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.55, 0.72, 0.55, 0.12)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -0.72, -0.8, -0.72, 0)],
+      ['rig_arm_lower_l.rotation[x]', wave(0, -0.72, -0.8, -0.72, 0)],
+      ['rig_spine.rotation[z]', wave(0, 0.035, -0.035, 0.035, 0)]
+    ]),
+    cross-arms: makeClip('pro_cross_arms', 1.6, [
+      ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.32, -0.32, -0.32, -0.12)],
+      ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.32, 0.32, 0.32, 0.12)],
+      ['rig_arm_upper_r.rotation[x]', wave(0, -0.62, -0.62, -0.62, 0)],
+      ['rig_arm_upper_l.rotation[x]', wave(0, -0.62, -0.62, -0.62, 0)],
+      ['rig_arm_lower_r.rotation[x]', wave(0, -1.0, -1.0, -1.0, 0)],
+      ['rig_arm_lower_l.rotation[x]', wave(0, -1.0, -1.0, -1.0, 0)]
     ])
   };
   const actions = Object.fromEntries(Object.entries(clips).map(([name, clip]) => [name, mixer.clipAction(clip)]));
@@ -110,7 +138,11 @@ export function createMotionRig(character) {
         : actionName === 'clap' ? 'clap'
         : actionName === 'victory' ? 'victory'
         : actionName === 'point' ? 'point'
-        : actionName === 'bow' ? 'bow' : 'idle';
+        : actionName === 'bow' ? 'bow'
+        : actionName === 'salute' ? 'salute'
+        : actionName === 'think' ? 'think'
+        : actionName === 'shrug' ? 'shrug'
+        : actionName === 'cross-arms' ? 'cross-arms' : 'idle';
       if (name !== active) {
         const previous = actions[active];
         const next = actions[name];
