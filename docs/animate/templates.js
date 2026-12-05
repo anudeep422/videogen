@@ -525,6 +525,32 @@ tpl('Greetings', 'Good morning (Reel)', '9:16', () => { const b = Builder('9:16'
   b.music('flute'); b.sfx('birds', 0.4, 0.7);
   return b.p; });
 
+tpl('Movie Maker samples', 'A Little Decent. A Lot Dangerous.', '16:9', () => {
+  const b = Builder('16:9', 15), W = b.W, H = b.H;
+  b.p.background = '#080B12';
+  // Night street: layered skyline, road, pools of light and a distant street lamp.
+  b.box(W/2, H/2, W, H, '#0A101B', {layer:0});
+  b.box(W/2, 300, W, 260, '#111B2A', {layer:0});
+  for(let i=0;i<10;i++){
+    const x=45+i*132, h=150+(i%4)*48;
+    b.box(x, 425-h/2, 92, h, i%2?'#101827':'#151D2B', {layer:0,r:2});
+    for(let j=0;j<3;j++) b.box(x-25+(j%2)*42, 350-h/2+Math.floor(j/2)*38, 7, 12, '#27364A', {layer:0,r:1});
+  }
+  b.box(W/2, 620, W, 200, '#080A0F', {layer:0});
+  b.box(W/2, 525, W, 3, '#344052', {layer:0,op:.6});
+  b.el('Street lamp', 1080, 300, 280, {layer:1});
+  b.box(1045, 440, 130, 170, '#D9A441', {layer:0,op:.08});
+  b.box(640, 690, W, 60, '#111722', {layer:0});
+  const man=b.char('man',250,590,1.75,[['walk',0,5],['cross-arms',5,15]],{expr:'focus'});
+  key(man,'x',0,245,'out'); key(man,'x',5,650,'inout'); key(man,'x',15,650,'hold');
+  // Eyes remain serious; restrained text treatment for a thriller-style reveal.
+  anim(b.text('A LITTLE DECENT.', 790, 265, 58, '#E7EAF0'), 'fadein', 9.2, 1.2, W, H);
+  anim(b.text('A LOT DANGEROUS.', 790, 345, 66, '#D9A441'), 'fadein', 10.6, 1.2, W, H);
+  anim(b.text('NEVER JUDGE THE SILENCE.', 790, 420, 24, '#AAB4C4'), 'fadein', 12.2, 1.0, W, H);
+  b.music('epic');
+  return b.p;
+});
+
 window.VG_TEMPLATES = TPL;
 window.VG_TPL = {Builder, anim, key, setText};
 })();
