@@ -18,7 +18,7 @@
 <div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button><button id="addCharacter">🧍 Human</button></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
 <div class="section"><h3>Transform selected</h3><div class="grid"><button data-mode="translate" class="active">Move</button><button data-mode="rotate">Rotate</button><button data-mode="scale">Scale</button></div><div class="field"><label>Position X</label><input id="px" type="number" step=".1"></div><div class="field"><label>Position Y</label><input id="py" type="number" step=".1"></div><div class="field"><label>Position Z</label><input id="pz" type="number" step=".1"></div><div class="field"><label>Color</label><input id="color" type="color" value="#8a9b86"></div><button id="delete" style="width:100%">Delete selected object</button></div>
 <div class="section"><h3>Character animation</h3><div class="field"><label>Action</label><select id="action"><option value="idle">Idle / breathe</option><option value="walk">Walk in place</option><option value="run">Run in place</option><option value="punch">Punch</option><option value="bow">Respectful bow</option></select></div><div class="grid"><button id="playAction">▶ Play action</button><button id="stopAction">■ Stop</button></div><p class="muted">Procedural starter rig with head, torso, arms and legs. Select the character before playing an action.</p></div><div class="section"><h3>Environment</h3><div class="field"><label>Sky</label><select id="sky"><option value="day">Forest daylight</option><option value="dusk">Golden dusk</option><option value="night">Mystic night</option><option value="storm">Storm clouds</option></select></div><div class="field"><label>Fog</label><input id="fog" type="range" min="0" max="0.08" step=".002" value=".018"></div><div class="field"><label>Sun light</label><input id="light" type="range" min="0" max="3" step=".1" value="1.5"></div></div>
-<div class="section"><h3>Camera</h3><div class="grid"><button id="front">Front view</button><button id="top">Top view</button><button id="reset">Reset view</button><button id="frame">Frame selected</button></div></div>
+<div class="section"><h3>Camera</h3><div class="grid"><button id="front">Front view</button><button id="top">Top view</button><button id="reset">Reset view</button><button id="frame">Frame selected</button><button id="tour" class="primary">▶ Play opening camera</button><button id="stopTour">■ Stop camera</button></div><p class="muted">Preview the opening journey from clouds to mountains, waterfall, forest and sacred pond.</p></div>
 <div class="section"><h3>Engine status</h3><div class="muted" id="status">3D renderer starting…</div><p class="small">Prototype 1 · Browser-based Three.js engine · scene data stays on your device until you export it.</p></div>
 </aside></div>
 <script type="module">
@@ -91,6 +91,23 @@ document.querySelector('#reset').onclick=()=>{camera.position.set(13,10,16);orbi
 document.querySelector('#frame').onclick=()=>{if(!selected)return;orbit.target.copy(selected.position);camera.position.copy(selected.position).add(new THREE.Vector3(7,5,8))};
 document.querySelector('#newScene').onclick=()=>{items.forEach(o=>scene.remove(o));items=[];select(null);renderList();toast('New empty scene')};
 
+
+let cameraTour=null;
+const tourStops=[
+ {p:new THREE.Vector3(0,30,-72),t:new THREE.Vector3(0,19,-48),d:5},
+ {p:new THREE.Vector3(-15,24,-48),t:new THREE.Vector3(0,12,-42),d:5},
+ {p:new THREE.Vector3(5,17,-25),t:new THREE.Vector3(0,7,-15),d:5},
+ {p:new THREE.Vector3(0,10,5),t:new THREE.Vector3(0,3,10),d:5},
+ {p:new THREE.Vector3(0,6,43),t:new THREE.Vector3(0,1,30),d:5}
+];
+function playOpeningTour(){if(!items.some(o=>o.name==='Sacred Pond')){toast('Build the AI Director landscape first');return}cameraTour={start:performance.now(),duration:tourStops.reduce((a,b)=>a+b.d,0)*1000};orbit.enabled=false;toast('Opening camera journey playing')}
+function stopOpeningTour(){cameraTour=null;orbit.enabled=true;toast('Camera journey stopped')}
+document.querySelector('#tour').onclick=playOpeningTour;
+document.querySelector('#stopTour').onclick=stopOpeningTour;
+function updateCameraTour(now){if(!cameraTour)return;let elapsed=(now-cameraTour.start)/1000;if(elapsed>=cameraTour.duration/1000){const last=tourStops[tourStops.length-1];camera.position.copy(last.p);orbit.target.copy(last.t);cameraTour=null;orbit.enabled=true;toast('Opening camera journey complete');return}
+let segment=0,local=elapsed;while(segment<tourStops.length-1&&local>tourStops[segment].d){local-=tourStops[segment].d;segment++}
+const a=tourStops[segment],b=tourStops[Math.min(segment+1,tourStops.length-1)],f=Math.min(1,local/a.d),ease=f*f*(3-2*f);
+camera.position.lerpVectors(a.p,b.p,ease);orbit.target.lerpVectors(a.t,b.t,ease);camera.lookAt(orbit.target)}
 function clearEditorObjects(){items.forEach(o=>scene.remove(o));items=[];select(null);renderList()}
 function directorMesh(geometry,material,name,position,scale,rotation){const o=new THREE.Mesh(geometry,material);o.name=name;o.position.set(...position);if(scale)o.scale.set(...scale);if(rotation)o.rotation.set(...rotation);o.castShadow=true;o.receiveShadow=true;return register(o,name)}
 function buildDirectorLandscape(plan){
@@ -103,7 +120,7 @@ function buildDirectorLandscape(plan){
  // waterfall cliff, falling water ribbon, pool and river
  directorMesh(new THREE.BoxGeometry(17,15,5),mat('#657568'),'Waterfall cliff',[0,7,-18],[1,1,1],[0,0,0]);
  const waterMat=new THREE.MeshStandardMaterial({color:'#70c9dc',roughness:.18,metalness:.12,transparent:true,opacity:.9,side:THREE.DoubleSide});
- const fall=directorMesh(new THREE.PlaneGeometry(6,13,12,20),waterMat,'Waterfall',[0,7,-15],[1,1,1],[0,0,0]);fall.userData.waterfall=true;
+ const fall=directorMesh(new THREE.PlaneGeometry(6,13,24,40),waterMat,'Waterfall',[0,7,-15],[1,1,1],[0,0,0]);fall.userData.waterfall=true;fall.userData.basePositions=fall.geometry.attributes.position.array.slice();
  directorMesh(new THREE.CylinderGeometry(8,9,.35,48),new THREE.MeshStandardMaterial({color:'#3b9eae',roughness:.22,metalness:.15,transparent:true,opacity:.9}),'Waterfall plunge pool',[0,.05,-7],[1,1,.8],[0,0,0]);
  directorMesh(new THREE.BoxGeometry(5,.16,34),new THREE.MeshStandardMaterial({color:'#3b9eae',roughness:.2,metalness:.12,transparent:true,opacity:.85}),'River',[0,.02,11],[1,1,1],[0,0,0]);
  for(let i=0;i<30;i++){const a=i/30*Math.PI*2,r=18+(i%4)*2;const t=make('tree');t.name='Ancient forest tree '+(i+1);t.position.set(Math.cos(a)*r,0,Math.sin(a)*r+8);t.scale.setScalar(.9+(i%4)*.16)}
@@ -122,7 +139,7 @@ document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(
 document.querySelector('#panel').onclick=()=>document.querySelector('#right').classList.toggle('open');
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(viewport);
-function loop(){requestAnimationFrame(loop);const t=performance.now()/1000;items.forEach(o=>{if(o.userData.rig)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall)o.position.x=Math.sin(t*1.8)*.025});orbit.update();renderer.render(scene,camera)}loop();
+function loop(now){requestAnimationFrame(loop);const t=now/1000;items.forEach(o=>{if(o.userData.rig)animateRig(o.userData.rig,t);if(o.userData.cloud)o.position.x+=Math.sin(t*.12+o.position.z)*.0015;if(o.userData.waterfall){const attr=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<attr.count;i++){const x=base[i*3],y=base[i*3+1];attr.array[i*3+2]=base[i*3+2]+Math.sin(y*2.2-t*4+x*1.4)*.055}attr.needsUpdate=true;o.geometry.computeVertexNormals()}});updateCameraTour(now);orbit.update();renderer.render(scene,camera)}loop(0);
 document.querySelector('#status').textContent='WebGL ready · Three.js 0.164 · '+renderer.capabilities.maxTextures+' texture units';
 make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();consumeDirectorPlan();
 </script>
