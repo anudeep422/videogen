@@ -54,24 +54,67 @@ if(!o)return; if(type!=='ground')o.position.set((Math.random()-.5)*3, type==='po
 }
 function createCharacter(){
  const root=new THREE.Group();root.userData.kind='character';
- const skin=mat('#bd896b'),cloth=mat('#344e70'),dark=mat('#24232a'),eye=mat('#17191c');
- function part(parent,geo,material,pos){const m=new THREE.Mesh(geo,material);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
- part(root,new THREE.CapsuleGeometry(.48,.9,5,10),cloth,[0,1.55,0]);
- part(root,new THREE.SphereGeometry(.39,16,12),skin,[0,2.55,0]);
- part(root,new THREE.SphereGeometry(.405,16,10),dark,[0,2.78,-.035]).scale.set(1,.5,1);
- part(root,new THREE.BoxGeometry(.12,.045,.035),eye,[-.14,2.57,.35]);
- part(root,new THREE.BoxGeometry(.12,.045,.035),eye,[.14,2.57,.35]);
- const armL=new THREE.Bone();armL.name="LeftShoulder";armL.position.set(-.56,1.95,0);root.add(armL);part(armL,new THREE.CapsuleGeometry(.13,.62,4,8),cloth,[0,-.4,0]);
- const armR=new THREE.Bone();armR.name="RightShoulder";armR.position.set(.56,1.95,0);root.add(armR);part(armR,new THREE.CapsuleGeometry(.13,.62,4,8),cloth,[0,-.4,0]);
- const legL=new THREE.Bone();legL.name="LeftHip";legL.position.set(-.22,1.05,0);root.add(legL);part(legL,new THREE.CapsuleGeometry(.16,.7,4,8),dark,[0,-.43,0]);
- const legR=new THREE.Bone();legR.name="RightHip";legR.position.set(.22,1.05,0);root.add(legR);part(legR,new THREE.CapsuleGeometry(.16,.7,4,8),dark,[0,-.43,0]);
- const spine=new THREE.Bone();spine.name="Spine";spine.position.set(0,1.05,0);root.add(spine);const neck=new THREE.Bone();neck.name="Neck";neck.position.set(0,1.35,0);spine.add(neck);const headBone=new THREE.Bone();headBone.name="Head";headBone.position.set(0,.15,0);neck.add(headBone);spine.add(armL,armR);armL.position.set(-.56,.9,0);armR.position.set(.56,.9,0);[root.children[1],root.children[2],root.children[3],root.children[4]].forEach((m,i)=>{headBone.add(m);m.position.set(0,[0,.23,.02,.02][i],i>=2?.35:0)});const bones=[spine,neck,headBone,armL,armR,legL,legR];const skeleton=new THREE.Skeleton(bones);skeleton.update();root.userData.rig={armL,armR,legL,legR,head:headBone,spine,neck,bones,skeleton,keyframes:[],boneHelper:null,action:'idle'};return register(root,'Forest Traveler');
+ const bones={};
+ bones.root=new THREE.Bone();bones.root.name="Root";root.add(bones.root);
+ bones.spine=new THREE.Bone();bones.spine.name="Spine";bones.spine.position.set(0,1.05,0);bones.root.add(bones.spine);
+ bones.neck=new THREE.Bone();bones.neck.name="Neck";bones.neck.position.set(0,1.35,0);bones.spine.add(bones.neck);
+ bones.head=new THREE.Bone();bones.head.name="Head";bones.head.position.set(0,.15,0);bones.neck.add(bones.head);
+ bones.armL=new THREE.Bone();bones.armL.name="LeftShoulder";bones.armL.position.set(-.56,.9,0);bones.spine.add(bones.armL);
+ bones.armR=new THREE.Bone();bones.armR.name="RightShoulder";bones.armR.position.set(.56,.9,0);bones.spine.add(bones.armR);
+ bones.elbowL=new THREE.Bone();bones.elbowL.name="LeftElbow";bones.elbowL.position.set(0,-.48,0);bones.armL.add(bones.elbowL);
+ bones.elbowR=new THREE.Bone();bones.elbowR.name="RightElbow";bones.elbowR.position.set(0,-.48,0);bones.armR.add(bones.elbowR);
+ bones.legL=new THREE.Bone();bones.legL.name="LeftHip";bones.legL.position.set(-.22,1.05,0);bones.root.add(bones.legL);
+ bones.legR=new THREE.Bone();bones.legR.name="RightHip";bones.legR.position.set(.22,1.05,0);bones.root.add(bones.legR);
+ bones.kneeL=new THREE.Bone();bones.kneeL.name="LeftKnee";bones.kneeL.position.set(0,-.58,0);bones.legL.add(bones.kneeL);
+ bones.kneeR=new THREE.Bone();bones.kneeR.name="RightKnee";bones.kneeR.position.set(0,-.58,0);bones.legR.add(bones.kneeR);
+ const boneList=[bones.root,bones.spine,bones.neck,bones.head,bones.armL,bones.elbowL,bones.armR,bones.elbowR,bones.legL,bones.kneeL,bones.legR,bones.kneeR];
+ const pieces=[];
+ function addSkinPiece(geometry,position,boneIndex,color){
+  const mesh=new THREE.Mesh(geometry);mesh.position.set(...position);mesh.updateMatrix();
+  geometry.applyMatrix4(mesh.matrix);
+  const count=geometry.attributes.position.count,colors=new Float32Array(count*3),c=new THREE.Color(color);
+  for(let i=0;i<count;i++){colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b}
+  pieces.push({geometry,boneIndex,colors});
+ }
+ addSkinPiece(new THREE.CapsuleGeometry(.48,.9,6,12),[0,1.55,0],1,'#344e70');
+ addSkinPiece(new THREE.SphereGeometry(.39,20,16),[0,2.55,0],3,'#bd896b');
+ addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[-.56,1.55,0],4,'#344e70');
+ addSkinPiece(new THREE.CapsuleGeometry(.13,.62,5,10),[.56,1.55,0],6,'#344e70');
+ addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[-.22,.62,0],8,'#24232a');
+ addSkinPiece(new THREE.CapsuleGeometry(.16,.7,5,10),[.22,.62,0],10,'#24232a');
+ const positions=[],normals=[],colors=[],skinIndices=[],skinWeights=[],indices=[];let offset=0;
+ for(const p of pieces){
+  const g=p.geometry,pa=g.attributes.position,na=g.attributes.normal;
+  for(let i=0;i<pa.count;i++){
+   positions.push(pa.getX(i),pa.getY(i),pa.getZ(i));normals.push(na.getX(i),na.getY(i),na.getZ(i));
+   colors.push(p.colors[i*3],p.colors[i*3+1],p.colors[i*3+2]);
+   skinIndices.push(p.boneIndex,0,0,0);skinWeights.push(1,0,0,0);
+  }
+  if(g.index){const ix=g.index;for(let i=0;i<ix.count;i++)indices.push(ix.getX(i)+offset)}
+  else for(let i=0;i<pa.count;i+=3)indices.push(offset+i,offset+i+1,offset+i+2);
+  offset+=pa.count;
+ }
+ const bodyGeo=new THREE.BufferGeometry();
+ bodyGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ bodyGeo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+ bodyGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ bodyGeo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndices,4));
+ bodyGeo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
+ bodyGeo.setIndex(indices);
+ const bodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82});
+ const body=new THREE.SkinnedMesh(bodyGeo,bodyMat);body.name='Deforming skinned character body';body.castShadow=true;body.receiveShadow=true;
+ root.add(body);const skeleton=new THREE.Skeleton(boneList);body.bind(skeleton);body.normalizeSkinWeights();
+ const skin=mat('#bd896b'),dark=mat('#24232a'),eye=mat('#17191c');
+ const headHair=new THREE.Mesh(new THREE.SphereGeometry(.405,16,10),dark);headHair.position.set(0,.23,-.035);headHair.scale.set(1,.5,1);headHair.castShadow=true;bones.head.add(headHair);
+ for(const x of [-.14,.14]){const e=new THREE.Mesh(new THREE.BoxGeometry(.12,.045,.035),eye);e.position.set(x,.02,.35);bones.head.add(e)}
+ const rig={...bones,bones:boneList,skeleton,body,keyframes:[],boneHelper:null,action:'idle'};
+ root.userData.rig=rig;return register(root,'Forest Traveler');
 }
 document.querySelector('#addCharacter').onclick=createCharacter;
 let activeAction=null,actionStart=0;
 document.querySelector('#playAction').onclick=()=>{if(!selected?.userData?.rig){toast('Select a human character first');return}activeAction=document.querySelector('#action').value;actionStart=performance.now()/1000;selected.userData.rig.action=activeAction;toast(activeAction+' animation playing')};
 document.querySelector('#stopAction').onclick=()=>{activeAction=null;if(selected?.userData?.rig)resetRig(selected.userData.rig);toast('Animation stopped')};
-function resetRig(r){r.armL.rotation.set(0,0,0);r.armR.rotation.set(0,0,0);r.legL.rotation.set(0,0,0);r.legR.rotation.set(0,0,0);r.head.rotation.set(0,0,0)}
+function resetRig(r){for(const b of r.bones)b.rotation.set(0,0,0)}
 function animateRig(r,t){const q=t-actionStart;resetRig(r);if(!activeAction)return;if(activeAction==='idle'){r.head.rotation.x=Math.sin(t*1.4)*.035;r.armL.rotation.x=Math.sin(t*1.8)*.04;r.armR.rotation.x=-Math.sin(t*1.8)*.04}if(activeAction==='walk'||activeAction==='run'){const speed=activeAction==='run'?10:5,amp=activeAction==='run'?.85:.48;r.legL.rotation.x=Math.sin(q*speed)*amp;r.legR.rotation.x=-Math.sin(q*speed)*amp;r.armL.rotation.x=-r.legL.rotation.x*.8;r.armR.rotation.x=-r.legR.rotation.x*.8}if(activeAction==='punch'){const p=Math.min(q/1.2,1);r.armR.rotation.x=-Math.sin(p*Math.PI)*1.9}if(activeAction==='bow'){const p=Math.min(q/1.5,1);r.head.rotation.x=Math.sin(p*Math.PI/2)*.6;r.armL.rotation.x=-.5;r.armR.rotation.x=-.5}if(q>2.2&&activeAction!=='idle')activeAction=null}
 // Bone-pose keyframes for the articulated character rig.
 let timelinePlayback=null;
@@ -82,7 +125,7 @@ function playPoseTimeline(){const r=selectedRig();if(!r||r.keyframes.length<2){t
 document.querySelector('#addKey').onclick=capturePose;document.querySelector('#playTimeline').onclick=playPoseTimeline;
 document.querySelector('#clearKeys').onclick=()=>{const r=selectedRig();if(!r)return;r.keyframes=[];timelinePlayback=null;document.querySelector('#timeline').max=0;document.querySelector('#timeline').value=0;document.querySelector('#keyInfo').textContent='Keyframes cleared'};
 document.querySelector('#timeline').oninput=e=>{const r=selectedRig();timelinePlayback=null;if(r){applyPose(r,+e.target.value);document.querySelector('#keyInfo').textContent='Pose '+(+e.target.value+1)+' / '+r.keyframes.length}};
-document.querySelector('#boneView').onclick=()=>{const r=selectedRig();if(!r){toast('Select a human character first');return}if(r.boneHelper){scene.remove(r.boneHelper);r.boneHelper=null}else{r.boneHelper=new THREE.SkeletonHelper(selected);r.boneHelper.material.color.set('#f3c66b');scene.add(r.boneHelper)}};
+document.querySelector('#boneView').onclick=()=>{const r=selectedRig();if(!r){toast('Select a human character first');return}if(r.boneHelper){scene.remove(r.boneHelper);r.boneHelper=null}else{r.boneHelper=new THREE.SkeletonHelper(r.body);r.boneHelper.material.color.set('#f3c66b');scene.add(r.boneHelper)}};
 function updatePoseTimeline(now){if(!timelinePlayback)return;const {r,start,duration}=timelinePlayback,f=Math.min(1,(now-start)/duration),span=r.keyframes.length-1,p=f*span,lo=Math.floor(p),hi=Math.min(span,lo+1),t=THREE.MathUtils.smoothstep(p-lo,0,1);r.bones.forEach((b,i)=>{const a=r.keyframes[lo].pose[i],z=r.keyframes[hi].pose[i];b.rotation.set(THREE.MathUtils.lerp(a[0],z[0],t),THREE.MathUtils.lerp(a[1],z[1],t),THREE.MathUtils.lerp(a[2],z[2],t))});document.querySelector('#timeline').value=lo;if(f>=1){timelinePlayback=null;toast('Timeline complete')}}
 function addSacredWater(x,z,radius,name='Sacred water surface'){
  const rings=9,segments=64,positions=[],indices=[];
