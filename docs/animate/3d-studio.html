@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151b">
+<title>VideoGen 3D Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10151b;--panel:#19232d;--line:#30404d;--text:#edf4f5;--muted:#9aabb5;--gold:#e6b85c;--green:#71c69b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px system-ui,Segoe UI,sans-serif}button,select,input{font:inherit;color:inherit}button{background:#263542;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:var(--gold);color:#211a0d;border-color:var(--gold);font-weight:700}button.active{border-color:var(--gold);color:var(--gold)}header{height:54px;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#17212a;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}header strong{font-size:16px;margin-right:8px}header .sub{color:var(--muted);font-size:11px}#app{height:calc(100% - 54px);display:grid;grid-template-columns:minmax(0,1fr) 290px}#viewport{position:relative;min-width:0;min-height:0}#view{width:100%;height:100%;display:block;touch-action:none}#hint{position:absolute;left:12px;bottom:12px;background:#101820cc;border:1px solid #ffffff22;border-radius:8px;padding:7px 10px;color:#c6d1d5;font-size:12px;pointer-events:none}#right{overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px}.section{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}.section h3{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:2px 0 9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.grid button{font-size:12px}.field{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:8px;margin:8px 0;color:var(--muted);font-size:12px}.field input,.field select{width:100%;min-width:0;background:#101820;border:1px solid var(--line);border-radius:6px;padding:6px}.objects{display:flex;flex-direction:column;gap:4px}.obj{display:flex;gap:6px;align-items:center;padding:7px;border:1px solid var(--line);border-radius:7px;background:#202d38;font-size:12px}.obj.sel{border-color:var(--gold)}.obj span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.obj button{padding:3px 7px}.muted{color:var(--muted);font-size:12px;line-height:1.45}.toolbar{display:flex;gap:5px;align-items:center}#toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#173c2c;color:#d8ffea;padding:8px 13px;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}#toast.show{opacity:1}.small{font-size:11px;color:var(--muted)}@media(max-width:760px){#app{grid-template-columns:1fr}#right{position:absolute;z-index:4;right:0;top:54px;bottom:0;width:min(310px,88vw);transform:translateX(102%);transition:.2s;box-shadow:-12px 0 30px #0008}#right.open{transform:none}header strong{font-size:14px}header .sub{display:none}button{padding:7px 9px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
+</head>
+<body>
+<header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button class="primary" id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
+<div id="app"><main id="viewport"><canvas id="view"></canvas><div id="hint">Drag to orbit · pinch/scroll to zoom · select objects in the scene list</div><div id="toast"></div></main>
+<aside id="right">
+<div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
+<div class="section"><h3>Transform selected</h3><div class="grid"><button data-mode="translate" class="active">Move</button><button data-mode="rotate">Rotate</button><button data-mode="scale">Scale</button></div><div class="field"><label>Position X</label><input id="px" type="number" step=".1"></div><div class="field"><label>Position Y</label><input id="py" type="number" step=".1"></div><div class="field"><label>Position Z</label><input id="pz" type="number" step=".1"></div><div class="field"><label>Color</label><input id="color" type="color" value="#8a9b86"></div><button id="delete" style="width:100%">Delete selected object</button></div>
+<div class="section"><h3>Environment</h3><div class="field"><label>Sky</label><select id="sky"><option value="day">Forest daylight</option><option value="dusk">Golden dusk</option><option value="night">Mystic night</option><option value="storm">Storm clouds</option></select></div><div class="field"><label>Fog</label><input id="fog" type="range" min="0" max="0.08" step=".002" value=".018"></div><div class="field"><label>Sun light</label><input id="light" type="range" min="0" max="3" step=".1" value="1.5"></div></div>
+<div class="section"><h3>Camera</h3><div class="grid"><button id="front">Front view</button><button id="top">Top view</button><button id="reset">Reset view</button><button id="frame">Frame selected</button></div></div>
+<div class="section"><h3>Engine status</h3><div class="muted" id="status">3D renderer starting…</div><p class="small">Prototype 1 · Browser-based Three.js engine · scene data stays on your device until you export it.</p></div>
+</aside></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+const canvas=document.querySelector('#view'), viewport=document.querySelector('#viewport');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(viewport.clientWidth,viewport.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a9c4c4');scene.fog=new THREE.FogExp2('#a9c4c4',.018);
+const camera=new THREE.PerspectiveCamera(50,viewport.clientWidth/viewport.clientHeight,.1,500);camera.position.set(13,10,16);
+const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=true;orbit.target.set(0,1,0);orbit.maxPolarAngle=Math.PI*.49;
+const hemi=new THREE.HemisphereLight(0xdcecff,0x35432c,1.6);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe3b2,1.5);sun.position.set(10,20,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const grid=new THREE.GridHelper(60,60,0x50635d,0x35433f);grid.position.y=.015;scene.add(grid);
+const transform=new TransformControls(camera,canvas);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);transform.addEventListener('objectChange',()=>syncFields());scene.add(transform.getHelper());
+let items=[],selected=null,serial=0;
+const mat=(color,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+function register(obj,name){obj.name=name||('Object '+(++serial));obj.userData.editorObject=true;scene.add(obj);items.push(obj);select(obj);renderList();return obj}
+function select(o){selected=o||null;transform.detach();if(o){transform.attach(o);document.querySelector('#color').value='#'+o.material?.color?.getHexString?.()||'#ffffff'}renderList();syncFields()}
+function make(type){
+let o;
+if(type==='box')o=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),mat('#9ba7a4'));
+if(type==='sphere')o=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat('#8eaaa0'));
+if(type==='cylinder')o=new THREE.Mesh(new THREE.CylinderGeometry(1,1,2,24),mat('#b0a18b'));
+if(type==='cone')o=new THREE.Mesh(new THREE.ConeGeometry(1,2,24),mat('#8a9b86'));
+if(type==='rock'){o=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat('#777b72'));o.scale.set(1.3,.7,1)}
+if(type==='ground'){o=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat('#536b45'));o.rotation.x=-Math.PI/2;o.position.y=-.05}
+if(type==='pond'){const g=new THREE.CylinderGeometry(3,3,0.16,48);const m=new THREE.MeshStandardMaterial({color:'#247f9b',roughness:.16,metalness:.25,transparent:true,opacity:.9});o=new THREE.Mesh(g,m);o.scale.z=.72;o.position.y=.12}
+if(type==='tree'){o=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,8),mat('#62452d'));trunk.position.y=1.1;trunk.castShadow=true;o.add(trunk);for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05-i*.17,2.1,9),mat(['#315c3d','#3e7048','#527e4c'][i]));crown.position.y=2.2+i*.62;crown.castShadow=true;o.add(crown)}}
+if(!o)return; if(type!=='ground')o.position.set((Math.random()-.5)*3, type==='pond'?.12:type==='tree'?0:1,(Math.random()-.5)*3);return register(o,type[0].toUpperCase()+type.slice(1))
+}
+function treeAt(x,z,s=1){const o=make('tree');o.position.set(x,0,z);o.scale.setScalar(s);return o}
+function renderList(){const box=document.querySelector('#objects');box.innerHTML='';items.forEach(o=>{const row=document.createElement('div');row.className='obj'+(o===selected?' sel':'');const label=document.createElement('span');label.textContent='◈ '+o.name;label.onclick=()=>select(o);row.append(label);const eye=document.createElement('button');eye.textContent=o.visible?'◉':'○';eye.onclick=()=>{o.visible=!o.visible;eye.textContent=o.visible?'◉':'○'};row.append(eye);box.append(row)})}
+function syncFields(){if(!selected)return;['x','y','z'].forEach((k,i)=>document.querySelector('#p'+k).value=selected.position.getComponent(i).toFixed(2));const c=selected.material?.color;if(c)document.querySelector('#color').value='#'+c.getHexString()}
+function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>make(b.dataset.add));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));transform.setMode(b.dataset.mode)});
+['x','y','z'].forEach((k,i)=>document.querySelector('#p'+k).onchange=e=>{if(selected){selected.position.setComponent(i,Number(e.target.value)||0)}});
+document.querySelector('#color').oninput=e=>{if(selected?.material?.color)selected.material.color.set(e.target.value)};
+document.querySelector('#delete').onclick=()=>{if(!selected)return;transform.detach();scene.remove(selected);items=items.filter(x=>x!==selected);selected=null;renderList()};
+document.querySelector('#sky').onchange=e=>{const v=e.target.value;const cfg={day:['#a9c4c4','#a9c4c4',1.5],dusk:['#8a665b','#8a665b',1.1],night:['#101a36','#101a36',.35],storm:['#394550','#394550',.55]}[v];scene.background.set(cfg[0]);scene.fog.color.set(cfg[1]);sun.intensity=cfg[2];hemi.intensity=v==='night'?.4:1.1};
+document.querySelector('#fog').oninput=e=>scene.fog.density=Number(e.target.value);
+document.querySelector('#light').oninput=e=>sun.intensity=Number(e.target.value);
+document.querySelector('#front').onclick=()=>{camera.position.set(0,5,20);orbit.target.set(0,1,0)};
+document.querySelector('#top').onclick=()=>{camera.position.set(0,28,.01);orbit.target.set(0,0,0)};
+document.querySelector('#reset').onclick=()=>{camera.position.set(13,10,16);orbit.target.set(0,1,0)};
+document.querySelector('#frame').onclick=()=>{if(!selected)return;orbit.target.copy(selected.position);camera.position.copy(selected.position).add(new THREE.Vector3(7,5,8))};
+document.querySelector('#newScene').onclick=()=>{items.forEach(o=>scene.remove(o));items=[];select(null);renderList();toast('New empty scene')};
+function sacredPond(){items.forEach(o=>scene.remove(o));items=[];select(null);make('ground');const pond=make('pond');pond.position.set(0,.05,0);for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=7+Math.random()*7;treeAt(Math.cos(a)*r,Math.sin(a)*r,.8+Math.random()*.7)}for(let i=0;i<14;i++){const rock=make('rock');rock.position.set((Math.random()-.5)*9,.25,(Math.random()-.5)*7);rock.scale.setScalar(.3+Math.random()*.55)}const glow=new THREE.PointLight(0x55bde9,3,13);glow.position.set(0,2,0);scene.add(glow);camera.position.set(15,11,18);orbit.target.set(0,0,0);document.querySelector('#sky').value='dusk';document.querySelector('#sky').dispatchEvent(new Event('change'));toast('Sacred Pond environment created')}
+document.querySelector('#demo').onclick=sacredPond;
+function save(){const data={format:'VideoGen3D',version:1,objects:items.map(o=>({name:o.name,type:o.geometry?.type||'Group',position:o.position.toArray(),rotation:o.rotation.toArray(),scale:o.scale.toArray(),color:o.material?.color?.getHexString?.()||null,visible:o.visible})),camera:{position:camera.position.toArray(),target:orbit.target.toArray()},environment:{sky:document.querySelector('#sky').value,fog:scene.fog.density,light:sun.intensity}};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='videogen-3d-scene.json';a.click();URL.revokeObjectURL(a.href);toast('Scene exported')}
+document.querySelector('#save').onclick=save;
+document.querySelector('#load').onclick=()=>document.querySelector('#file').click();
+document.querySelector('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='VideoGen3D')throw Error('Unsupported scene');items.forEach(o=>scene.remove(o));items=[];for(const x of d.objects){let type=x.type==='SphereGeometry'?'sphere':x.type==='BoxGeometry'?'box':x.type==='CylinderGeometry'?'cylinder':x.type==='ConeGeometry'?'cone':x.type==='PlaneGeometry'?'ground':x.name.toLowerCase().includes('tree')?'tree':x.name.toLowerCase().includes('pond')?'pond':'rock';const o=make(type);o.name=x.name;o.position.fromArray(x.position);o.rotation.fromArray(x.rotation);o.scale.fromArray(x.scale);o.visible=x.visible;if(x.color&&o.material?.color)o.material.color.set('#'+x.color)}if(d.camera){camera.position.fromArray(d.camera.position);orbit.target.fromArray(d.camera.target)}renderList();toast('Scene loaded')}catch(err){toast('Could not open scene: '+err.message)}e.target.value=''};
+document.querySelector('#panel').onclick=()=>document.querySelector('#right').classList.toggle('open');
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+new ResizeObserver(resize).observe(viewport);
+function loop(){requestAnimationFrame(loop);orbit.update();renderer.render(scene,camera)}loop();
+document.querySelector('#status').textContent='WebGL ready · Three.js 0.164 · '+renderer.capabilities.maxTextures+' texture units';
+make('ground');make('tree').position.set(-4,0,-3);make('rock').position.set(3,.5,-2);renderList();
+</script>
+</body></html>
