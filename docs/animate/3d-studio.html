@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
 </head>
 <body>
-<header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><a href="./ai-director.html" style="color:var(--gold);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px">🤖 AI Movie Director</a><button id="sendToAnimator" class="primary">🎞 Send frame to Animator</button><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button class="primary" id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
+<header><strong>🎬 VideoGen <span style="color:var(--gold)">3D Studio</span></strong><span class="sub">Scene builder · real-time 3D viewport</span><span style="flex:1"></span><a href="./ai-director.html" style="color:var(--gold);font-size:12px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px">🤖 AI Movie Director</a><button id="sendToAnimator" class="primary">🎞 Send frame to Animator</button><button id="newScene">New</button><button id="save">Save scene</button><button id="load">Open scene</button><button id="panel">☰ Tools</button><button id="village" class="primary">🏡 Build Andhra Village</button><button id="demo">Build Sacred Pond</button><input id="file" type="file" accept=".json" hidden></header>
 <div id="app"><main id="viewport"><canvas id="view"></canvas><div id="hint">Drag to orbit · pinch/scroll to zoom · select objects in the scene list</div><div id="toast"></div></main>
 <aside id="right">
 <div class="section"><h3>Scene objects</h3><div class="grid"><button data-add="box">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button data-add="cone">＋ Cone</button><button data-add="tree">🌲 Tree</button><button data-add="rock">＋ Rock</button><button data-add="pond">💧 Pond</button><button data-add="ground">＋ Ground</button><button id="addCharacter">🧍 Human</button></div><p class="muted">Add 3D objects to build your movie world. Select an object below to edit it.</p><div class="objects" id="objects"></div></div>
@@ -224,6 +224,71 @@ function buildDirectorLandscape(plan){
 }
 function consumeDirectorPlan(){try{const raw=localStorage.getItem('videogen.directorPlan');if(!raw)return;const plan=JSON.parse(raw);if(plan?.format!=='VideoGenProductionPlan')return;buildDirectorLandscape(plan);localStorage.removeItem('videogen.directorPlan')}catch(e){toast('Could not load director scene plan')}}
 function sacredPond(){items.forEach(o=>scene.remove(o));items=[];select(null);make('ground');const pond=make('pond');pond.position.set(0,.05,0);addSacredWater(0,0,2.85,'Sacred Pond rippling water');for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=7+Math.random()*7;treeAt(Math.cos(a)*r,Math.sin(a)*r,.8+Math.random()*.7)}for(let i=0;i<14;i++){const rock=make('rock');rock.position.set((Math.random()-.5)*9,.25,(Math.random()-.5)*7);rock.scale.setScalar(.3+Math.random()*.55)}const glow=new THREE.PointLight(0x55bde9,3,13);glow.position.set(0,2,0);scene.add(glow);camera.position.set(15,11,18);orbit.target.set(0,0,0);document.querySelector('#sky').value='dusk';document.querySelector('#sky').dispatchEvent(new Event('change'));toast('Sacred Pond environment created')}
+
+function villageScene(){
+ items.forEach(o=>scene.remove(o));items=[];select(null);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat('#668c48'));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.08,0);register(ground,'Village green ground');
+ function meshBox(name,w,h,d,color,x,y,z,group){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
+ function roof(name,x,z,color='#a94f32',scale=1){
+  const g=new THREE.Group();const left=new THREE.Mesh(new THREE.BoxGeometry(2.7*scale,.16*scale,2.1*scale),mat(color));left.position.set(-.65*scale,2.35*scale,0);left.rotation.z=-.55;g.add(left);
+  const right=left.clone();right.position.x=.65*scale;right.rotation.z=.55;g.add(right);g.position.set(x,0,z);register(g,name);return g;
+ }
+ function house(x,z,name,wall='#e7cda0',roofColor='#a94f32',scale=1){
+  const g=new THREE.Group();const w=2.6*scale,h=1.8*scale,d=2.3*scale;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(wall));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+  const r1=new THREE.Mesh(new THREE.BoxGeometry(1.8*scale,.16*scale,2.65*scale),mat(roofColor));r1.position.set(-.48*scale,h+.48*scale,0);r1.rotation.z=-.48;g.add(r1);
+  const r2=r1.clone();r2.position.x=.48*scale;r2.rotation.z=.48;g.add(r2);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.55*scale,1.15*scale,.07*scale),mat('#573a2b'));door.position.set(0,.58*scale,d/2+.04);g.add(door);
+  for(const xw of [-.82,.82]){const win=new THREE.Mesh(new THREE.BoxGeometry(.42*scale,.42*scale,.07*scale),mat('#83b8bf'));win.position.set(xw,.95*scale,d/2+.05);g.add(win)}
+  g.position.set(x,0,z);register(g,name);return g;
+ }
+ // ochre village lane and courtyard
+ const lane=new THREE.Mesh(new THREE.PlaneGeometry(5.2,58),mat('#c5a477'));lane.rotation.x=-Math.PI/2;lane.position.set(0,.005,2);register(lane,'Dusty village lane');
+ const courtyard=new THREE.Mesh(new THREE.PlaneGeometry(18,12),mat('#b99a70'));courtyard.rotation.x=-Math.PI/2;courtyard.position.set(0,.012,-12);register(courtyard,'Temple courtyard');
+ house(-7,-9,'Village home 1');house(7,-8,'Village home 2','#e6b98c','#8f4935',.9);
+ house(-8,9,'Village home 3','#d8d0a7','#9c5736',1.1);house(8,11,'Village home 4','#e8d9b8','#a65b3d',.95);
+ // small temple with raised plinth, sanctum and stepped tower
+ const temple=new THREE.Group();
+ const plinth=new THREE.Mesh(new THREE.BoxGeometry(7,.5,6),mat('#9b8062'));plinth.position.y=.25;temple.add(plinth);
+ const sanctum=new THREE.Mesh(new THREE.BoxGeometry(3.6,3,3.5),mat('#d8bd91'));sanctum.position.y=2;temple.add(sanctum);
+ const doorway=new THREE.Mesh(new THREE.BoxGeometry(1.05,2,.12),mat('#51382c'));doorway.position.set(0,1.3,1.82);temple.add(doorway);
+ for(let i=0;i<4;i++){const tier=new THREE.Mesh(new THREE.CylinderGeometry(2.1-i*.38,2.5-i*.38,.65,4),mat(i%2?'#bd7046':'#d5a15e'));tier.position.y=3.7+i*.55;tier.rotation.y=Math.PI/4;temple.add(tier)}
+ const finial=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),mat('#e4bd60'));finial.position.y=6.1;temple.add(finial);
+ temple.position.set(0,0,-13);register(temple,'Village temple');
+ // rice fields in stepped plots
+ for(let row=0;row<3;row++)for(let col=0;col<2;col++){
+  const x=(col?1:-1)*22,z= -10+row*15;
+  const plot=new THREE.Mesh(new THREE.PlaneGeometry(15,11),mat(row%2?'#8ba84d':'#799e43'));plot.rotation.x=-Math.PI/2;plot.position.set(x,.015,z);register(plot,'Paddy field plot');
+  for(let k=0;k<7;k++){const line=new THREE.Mesh(new THREE.BoxGeometry(14,.025,.045),mat('#b4bd62'));line.position.set(x,.05,z-4.5+k*1.5);register(line,'Paddy planting row')}
+ }
+ // pond and water
+ const pondRim=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.5,.38,48),mat('#81745c'));pondRim.position.set(25,.05,22);pondRim.scale.z=.8;register(pondRim,'Village pond bank');
+ const water=new THREE.Mesh(new THREE.CircleGeometry(4.9,48),new THREE.MeshPhysicalMaterial({color:'#328da0',roughness:.16,metalness:.18,clearcoat:1,transparent:true,opacity:.94,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(25,.26,22);register(water,'Village pond water');water.userData.ripple=true;water.userData.rippleBase=water.geometry.attributes.position.array.slice();
+ // coconut palms with curved trunks and leafy fronds
+ for(let i=0;i<16;i++){
+  const x=(i%2?1:-1)*(14+(i%3)*2),z=-23+Math.floor(i/2)*7;
+  const palm=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,5,8),mat('#806044'));trunk.position.y=2.5;palm.add(trunk);
+  for(let j=0;j<7;j++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.23,3.2,5),mat('#2f7544'));leaf.position.set(Math.cos(j/7*Math.PI*2)*1.15,5.15,Math.sin(j/7*Math.PI*2)*1.15);leaf.rotation.z=-Math.cos(j/7*Math.PI*2)*.9;leaf.rotation.x=Math.sin(j/7*Math.PI*2)*.9;palm.add(leaf)}
+  palm.position.set(x,0,z);register(palm,'Coconut palm '+(i+1));
+ }
+ // distant tree line and rocks
+ for(let i=0;i<24;i++){const x=(i-12)*5.4,z=-37-(i%3)*2;const t=make('tree');t.name='Far village tree '+(i+1);t.position.set(x,0,z);t.scale.setScalar(.8+(i%4)*.13)}
+ for(let i=0;i<8;i++){const rock=make('rock');rock.name='Pond edge stone';rock.position.set(25+Math.cos(i/8*Math.PI*2)*5,.24,22+Math.sin(i/8*Math.PI*2)*4);rock.scale.setScalar(.35+(i%3)*.12)}
+ // one village traveller on the central lane
+ const hero=createCharacter();hero.name='Village traveler';hero.position.set(2,0,3);hero.scale.setScalar(1.12);
+ const r=hero.userData.rig;r.keyframes=[
+  {pose:r.bones.map(b=>b.rotation.toArray())},
+  {pose:r.bones.map((b,i)=>{const v=b.rotation.clone();if(b.name==='LeftShoulder')v.x=-.38;if(b.name==='RightShoulder')v.x=.38;if(b.name==='LeftHip')v.x=.42;if(b.name==='RightHip')v.x=-.42;return v.toArray()})},
+  {pose:r.bones.map(b=>b.rotation.toArray())}
+ ];
+ // birds in the morning sky
+ const birds=new THREE.Group();for(let i=0;i<5;i++){const wing=new THREE.Mesh(new THREE.BoxGeometry(.75,.06,.12),mat('#34434a'));wing.position.set(i*.8,Math.sin(i)*.3,0);wing.rotation.z=i%2?.25:-.25;birds.add(wing)}birds.position.set(-7,12,-20);birds.name='Bird flock';birds.userData.cloud=true;register(birds,'Bird flock');
+ camera.position.set(31,24,37);orbit.target.set(0,2,-4);
+ document.querySelector('#sky').value='day';document.querySelector('#sky').dispatchEvent(new Event('change'));
+ scene.fog.density=.004;document.querySelector('#fog').value='.004';sun.position.set(-18,28,12);sun.intensity=2.05;document.querySelector('#light').value='2.05';
+ document.querySelector('#right').classList.remove('open');renderList();toast('Andhra village scene created — select objects to edit');
+}
+document.querySelector('#village').onclick=villageScene;
 document.querySelector('#demo').onclick=sacredPond;
 function sendFrameToAnimator(){
  try{
