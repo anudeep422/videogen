@@ -1787,21 +1787,41 @@ function openTemplates(){
     meta.className = 'hint';
     meta.textContent = t.ratio + ' · Tap to open';
     card.append(name, meta);
-    card.onclick = () => {
+    card.addEventListener('click', () => {
+      if(card.disabled) return;
       card.disabled = true;
-      try { useTemplate(t); }
-      catch(e) {
+      try {
+        const hasWork = P.layers.some(L => L.objects.length);
+        if(hasWork) {
+          let ask = document.getElementById('tplConfirm');
+          if(!ask) {
+            ask = document.createElement('div');
+            ask.id = 'tplConfirm';
+            ask.style.cssText = 'position:absolute;inset:0;z-index:30;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px';
+            ask.innerHTML = '<div style="width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 12px 36px #0009"><b id="tplConfirmTitle" style="display:block;margin-bottom:8px">Open template?</b><div class="hint" style="margin-bottom:14px">This replaces the current project. Your previous work will remain available with Undo.</div><div style="display:flex;gap:8px;justify-content:flex-end"><button id="tplConfirmCancel">Cancel</button><button id="tplConfirmOpen" style="background:var(--acc);color:#1a1300;border-color:var(--acc)">Open template</button></div></div>';
+            $('tplModal').appendChild(ask);
+          }
+          $('tplConfirmTitle').textContent = 'Open "' + t.name + '"?';
+          $('tplConfirmCancel').onclick = () => ask.remove();
+          $('tplConfirmOpen').onclick = () => {
+            ask.remove();
+            try { useTemplate(t, true); }
+            catch(e) { console.error('Template could not be opened:', t.name, e); toast('Could not open "' + t.name + '": ' + (e && e.message ? e.message : 'unknown error'), true); }
+          };
+          return;
+        }
+        useTemplate(t, true);
+      } catch(e) {
         console.error('Template could not be opened:', t.name, e);
         toast('Could not open "' + t.name + '": ' + (e && e.message ? e.message : 'unknown error'), true);
       } finally { card.disabled = false; }
-    };
+    });
     grid.appendChild(card);
   });
 }
 $('tTpl').onclick = openTemplates;
-function useTemplate(t){
-  const hasWork = P.layers.some(L => L.objects.length);
-  if(hasWork && !confirm(`Open "${t.name}"? It replaces your current drawing. (You can undo, or Save first.)`)) return;
+function useTemplate(t, confirmed=false){
+  if(!confirmed && P.layers.some(L => L.objects.length)) return;
   pushUndo(); P = t.build(); P.name = t.name.replace(/[^\w]+/g, '_').toLowerCase(); upgrade(P);
   P.layers.forEach(L => L.objects.forEach(touch)); curLayer = Math.min(2, P.layers.length - 1); selId = null;
   $('tplModal').style.display = 'none'; syncCanvasUI(); fit(); setTime(0); refreshAll(); autosave(); setTool('select'); ensureAudio().then(() => { if(playing){ stopAudio(); startAudio(); } drawTrack(); });
