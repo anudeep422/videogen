@@ -10,7 +10,8 @@ Checks, in a headless Chrome:
            - tune numbers give different music; one tap, raga remake, mixer, smooth play, saving
            - opening a MIDI file (tempo, 6/8, key and raga, instruments, drums)
   Animator - the page loads; every template, library item, character action, face and effect
-             draws without errors; motion path and word-by-word subtitles work
+             draws without errors; motion path and word-by-word subtitles work;
+             every 3D Stage place, light and camera move draws a real picture
   Home     - loads, offline file list is valid
 Exits with code 1 (and prints FAIL lines) if anything is wrong.
 """
@@ -400,6 +401,23 @@ async def main():
             check(not errs, f'all {n} templates load and draw ' + str(errs[:2]))
             n = await pg.evaluate("""() => { document.getElementById('aNew') && 0; P.layers.forEach(l => l.objects = []); let n = 0; for(const it of VG_LIBRARY){ insertLib(it); n++; } setTime(1); draw(); return n; }""")
             check(not errs, f'all {n} library items insert and draw ' + str(errs[:2]))
+            # 3D Stage: every place and light, with 3D characters and every camera move; the picture is not empty,
+            # characters stand in the 3D world (not drawn again as flat pictures), and a portrait (9:16) stage works too
+            r = await pg.evaluate("""() => { const out = {n:0, blank:[], flat:0, err:''}, saved = P;
+                try{ for(const [w, h] of [[1280, 720], [1080, 1920]]){ P = newProject(w, h); P.duration = 12;
+                    const st = VG_STAGE.make('village', 'morning', w, h); st.id = uid(); P.layers[0].objects.push(st);
+                    const a = VG_CHAR.make('boy3d'); a.id = uid(); a.x = w * 0.4; a.y = h * 0.9; a.scaleX = a.scaleY = 1.3; a.actions = [{a:'walk', t0:0, t1:4}]; a.keys = {x:[{t:0, v:w * 0.3, e:'linear'}, {t:4, v:w * 0.5}]}; P.layers[1].objects.push(a);
+                    const g = VG_CHAR.make('sage3d'); g.id = uid(); g.x = w * 0.65; g.y = h * 0.88; g.scaleX = g.scaleY = 1.3; g.face = -1; g.actions = [{a:'talk', t0:0, t1:12}]; P.layers[1].objects.push(g);
+                    st.shots = VG_STAGE.SHOTS.map(([k], i) => ({k, t0:i * 1.2, t1:i * 1.2 + 1.2, who:i % 2 ? a.id : g.id}));
+                    const c = document.createElement('canvas'); c.width = 320; c.height = Math.round(320 * h / w); const x = c.getContext('2d');
+                    for(const pl of Object.keys(VG_STAGE.PLACES)) for(const li of Object.keys(VG_STAGE.LIGHTS)){ st.place = pl; st.light = li;
+                      for(const t of [0.6, 5.5, 11]){ x.setTransform(1, 0, 0, 1, 0, 0); renderFrame(x, t, c.width, c.height);
+                        const d = x.getImageData(0, 0, c.width, c.height).data; let mn = 255, mx = 0; for(let i = 0; i < d.length; i += 40){ const v = d[i] + d[i + 1] + d[i + 2]; mn = Math.min(mn, v); mx = Math.max(mx, v); }
+                        if(mx - mn < 60) out.blank.push(pl + '/' + li + '@' + t); if(!VG_STAGE.covers(a, t)) out.flat++; out.n++; } } } }
+                catch(e){ out.err = e.message; } finally { P = saved; draw(); } return out; }""")
+            check(not errs and not r['err'] and r['n'] > 0, f"3D Stage draws {r['n']} pictures (every place, light and camera move, 16:9 and 9:16) {r['err']} {errs[:2]}")
+            check(not r['blank'], f"3D Stage pictures are not empty {r['blank'][:3]}")
+            check(r['flat'] == 0, f"3D characters stand inside the 3D Stage (not drawn twice) ({r['flat']} wrong)")
             n = await pg.evaluate("""() => { const L = P.layers[curLayer]; let n = 0; const faces = ['happy','sad','surprised','angry','focus','shock','cry','scream'];
                 for(const pr of Object.keys(VG_CHAR.PRESETS)) for(const [a] of VG_CHAR.ACTIONS){ const o = VG_CHAR.make(pr); o.id = uid(); o.expr = faces[n % faces.length]; o.actions = [{a, t0:0, t1:3}]; L.objects.push(o); n++; }
                 for(const k of Object.keys(VG_FX.KINDS)){ const f = VG_FX.make(k, P.width, P.height); f.id = uid(); f.show = [0, 3]; L.objects.push(f); }

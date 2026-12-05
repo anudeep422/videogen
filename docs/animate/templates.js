@@ -53,6 +53,9 @@ function Builder(ratio, duration){
       if(opts.face) o.face = opts.face; if(opts.expr) o.expr = opts.expr; p.layers[opts.layer ?? 1].objects.push(o); return o; },
     fx(kind, t0, t1, opts = {}){ const o = window.VG_FX.make(kind, W, H); o.id = id(); o.name = window.VG_FX.KINDS[kind][0]; o.show = [t0, t1]; Object.assign(o, opts);
       p.layers[2].objects.push(o); return o; },
+    // a whole place in 3D (stage3d.js); camera moves are added later with shots(): [kind, from, to, who]
+    stage(place, light){ if(!window.VG_STAGE) throw new Error('3D Stage did not load'); const o = window.VG_STAGE.make(place, light, W, H); o.id = id(); o.name = '3D ' + place; p.layers[0].objects.push(o); return o; },
+    shots(st, list){ st.shots = list.map(([k, t0, t1, who]) => { const s = {k, t0, t1}; if(who) s.who = who.id; return s; }); return st; },
     scene(list, a, b){ list.forEach(o => { o.show = [a, b]; }); },
     // nature / place sound (ambience.js) from t0 to t1
     amb(sid, t0 = 0, t1 = duration, vol = 0.7){ const a = window.VG_AMB && window.VG_AMB.LIST.find(x => x.id === sid); p.audio.push({id:aid(), name:a ? a.icon + ' ' + a.name : sid, kind:'sfx', synth:'amb:' + sid, start:t0, len:+(t1 - t0).toFixed(2), volume:vol, fadeIn:1, fadeOut:1.5}); },
@@ -486,6 +489,23 @@ tpl('Greetings', 'Good morning (Reel)', '9:16', () => { const b = Builder('9:16'
   anim(b.text('Have a blessed day', 540, 470, 56, '#5D4037'), 'fadein', 2.1, 0.8, W, H);
   b.music('flute'); b.sfx('birds', 0.4, 0.7);
   return b.p; });
+
+// ================================================================= 3D STAGE (whole places in 3D, with camera moves)
+tpl('3D Stage', 'Village morning (3D)', '16:9', () => { const b = Builder('16:9', 14), W = b.W, H = b.H;
+  const st = b.stage('village', 'morning'); b.amb('village', 0, 14, 0.5); b.gen('bansuri', 'mohanam', 0.35);
+  const gp = b.char('grandpa3d', 790, 640, 1.3, [['idle', 0, 4], ['wave', 4, 5.5], ['talk', 6, 11], ['namaste', 12, 14]], {face:-1});
+  const boy = walkAcross(b.char('boy3d', 180, 668, 1.25, [['walk', 0, 4.2], ['namaste', 4.4, 5.8], ['idle', 5.8, 11], ['clap', 11, 12.2], ['namaste', 12.2, 14]]), 180, 600, 0, 4.2);
+  b.shots(st, [['follow', 0.3, 4, boy], ['close', 5.6, 8.4, gp], ['orbit', 8.4, 11.4], ['pull', 11.6, 14]]);
+  anim(b.text('పల్లెటూరి ఉదయం', 640, 90, 58, '#FFF8E1', {anim:'words', at:0.3, dur:1.2}), 'fadeout', 3.2, 0.8, W, H).show = [0, 4];
+  says(b, 640, 100, 860, 100, 'తాతయ్య: రా నాయనా, ఈ రోజు నీకు ఒక కథ చెబుతాను.', 6, 11, 32);
+  return b.p; });
+tpl('3D Stage', 'Temple at night (3D Reel)', '9:16', () => { const b = Builder('9:16', 10), W = b.W, H = b.H;
+  const st = b.stage('temple', 'night'); b.amb('temple', 0, 10, 0.5); b.amb('night', 0, 10, 0.3); b.gen('bansuri', 'hamsadhwani', 0.35);
+  const sg = b.char('sage3d', 540, 1560, 1.9, [['namaste', 0, 2.5], ['talk', 3, 7], ['namaste', 7.5, 10]], {face:1});
+  b.shots(st, [['low', 0, 3.5], ['close', 3.5, 7, sg], ['crane', 7, 10]]);
+  anim(b.text('ఓం నమః శివాయ', 540, 260, 96, '#FFE08A', {anim:'glow', at:0.5, dur:2}), 'fadein', 0.3, 1, W, H);
+  anim(b.text('Om Namah Shivaya', 540, 380, 50, '#FFFFFF'), 'fadein', 1.2, 1, W, H);
+  b.sfx('bell', 0.4, 0.6); return b.p; });
 
 window.VG_TEMPLATES = TPL;
 window.VG_TPL = {Builder, anim, key, setText};

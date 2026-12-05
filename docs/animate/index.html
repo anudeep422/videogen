@@ -134,6 +134,18 @@
       <div class="f"><label>Bottom / saree</label><input type="color" id="cBot"></div>
       <div class="hint">Actions start at the current time. After adding one, the time moves to its end, so you can add the next one straight away.</div>
     </div>
+    <div id="stageSec" style="display:none">
+      <h2>🎬 3D Stage</h2>
+      <div class="f"><label>Place</label><select id="stPlace"></select></div>
+      <div class="f"><label>Light</label><select id="stLight"></select></div>
+      <h2>3D camera moves</h2>
+      <div class="f"><label>Move length</label><select id="stDur"><option value="2">2 s</option><option value="3" selected>3 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option></select></div>
+      <div class="f"><label>Who</label><select id="stWho" title="For Close-up and Follow"></select></div>
+      <div id="stShots" class="presets" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div id="stList" class="layers" style="margin-top:6px"></div>
+      <div class="row"><button id="stClear">Clear camera moves</button></div>
+      <div class="hint">Add people from Library → 3D characters: they stand inside the 3D place with real light and shadows. Camera moves start at the current time and show when you press ▶ Play. Place characters while the camera is on Wide.</div>
+    </div>
     <div id="fxSec" style="display:none">
       <h2>Effect</h2>
       <div class="f"><label>Amount</label><input type="range" id="fxDen" min="10" max="300" value="100"></div>
@@ -318,6 +330,7 @@
 <script src="characters.js"></script>
 <script src="animals.js"></script>
 <script type="module" src="char3d.js"></script>
+<script type="module" src="stage3d.js"></script>
 <script src="effects.js"></script>
 <script src="templates.js"></script>
 <script src="onetap.js"></script>
@@ -425,6 +438,7 @@ function localBox(o){  // [x0,y0,x1,y1] in local coords
     case 'line': { const m = (o.width || 1) / 2; return [Math.min(o.x1, o.x2) - m, Math.min(o.y1, o.y2) - m, Math.max(o.x1, o.x2) + m, Math.max(o.y1, o.y2) + m]; }
     case 'text': { measureText(o); return [-o._w / 2, -o._h / 2, o._w / 2, o._h / 2]; }
     case 'char': return VG_CHAR.box(o);
+    case 'stage3d': { const sx = o.scaleX || 1, sy = o.scaleY || 1; return [-o.x / sx, -o.y / sy, (P.width - o.x) / sx, (P.height - o.y) / sy]; }   // always the whole canvas
     case 'fx': return [-(o.w || P.width) / 2, -(o.h || P.height) / 2, (o.w || P.width) / 2, (o.h || P.height) / 2];
     case 'group': { const g = o.__base || o; if(g._gb && g._gbk === g._v) return g._gb;
       let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -520,6 +534,8 @@ function drawObj(c, o){
     for(const ch of o.children) drawObj(c, ch);
   } else if(o.type === 'char'){
     window.VG_CHAR && VG_CHAR.draw(c, o, RT);
+  } else if(o.type === 'stage3d'){
+    if(window.VG_STAGE) VG_STAGE.draw(c, o, RT); else { c.fillStyle = '#9CC7F0'; c.fillRect(-o.x, -o.y, P.width, P.height); }
   } else {
     const p = shapePath(o);
     if(o.fill && o.type !== 'line' && (o.type !== 'path' || o.closed)){ c.fillStyle = paint(c, o, o.fill); c.fill(p); }
@@ -535,7 +551,7 @@ function camAt(t){ const C = P.cam; let sx = 0, sy = 0;
   return {x, y, zoom, rot:propAt(C, 'rotation', t), sx, sy}; }
 function renderScene(c, opts = {}){
   c.fillStyle = P.background; c.fillRect(0, 0, P.width, P.height);
-  const t = opts.t ?? T, ghost = opts.ghost; RT = t;
+  const t = opts.t ?? T, ghost = opts.ghost; RT = t; window.VG_CAMON = !!opts.cam;   // the 3D stage uses its camera moves only when the camera is on
   const cam = opts.cam && P.cam ? camAt(t) : null, screenFx = [];
   for(const L of P.layers){ if(!L.visible) continue; c.save(); c.globalAlpha = L.opacity ?? 1;
     if(cam && !L.fixed){ c.translate(P.width / 2 + cam.sx, P.height / 2 + cam.sy); c.scale(cam.zoom, cam.zoom); c.rotate(cam.rot * Math.PI / 180); c.translate(-cam.x, -cam.y); }
@@ -620,7 +636,7 @@ function hitLeaf(o, wx, wy, tol){
 function hitObj(o, wx, wy, tol){
   const [lx, ly] = toLocal(o, wx, wy), sc = Math.max(Math.abs(o.scaleX || 1), Math.abs(o.scaleY || 1));
   if(o.type === 'fx') return Math.hypot(lx * (o.scaleX || 1), ly * (o.scaleY || 1)) < 30 / view.zoom;
-  if(o.type === 'text' || o.type === 'image' || o.type === 'char'){ const b = localBox(o); return lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]; }
+  if(o.type === 'text' || o.type === 'image' || o.type === 'char' || o.type === 'stage3d'){ const b = localBox(o); return lx >= b[0] && lx <= b[2] && ly >= b[1] && ly <= b[3]; }
   if(o.type === 'group'){ for(let i = o.children.length - 1; i >= 0; i--) if(hitObj(o.children[i], lx, ly, tol / sc)) return true; return false; }
   const p = shapePath(o);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = (o.width || 1) + tol * 2 / sc; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -975,7 +991,7 @@ new ResizeObserver(drawTrack).observe(track);
 
 // animation panel: ease, show from/to, delete/clear, presets
 function keysAtT(o){ const out = []; if(o.keys) for(const p of ANIM) (o.keys[p] || []).forEach(k => { if(Math.abs(k.t - T) < frameT() / 2) out.push(k); }); return out; }
-function syncAnimUI(){ if(window.VG_CHAR) syncCharUI(); if(window.VG_FX && $('fxSec')) syncFxUI(); const s = selId && findObj(selId); const ks = s ? keysAtT(s.o) : [];
+function syncAnimUI(){ if(window.VG_CHAR) syncCharUI(); if(window.VG_STAGE) VG_STAGE.syncUI(); if(window.VG_FX && $('fxSec')) syncFxUI(); const s = selId && findObj(selId); const ks = s ? keysAtT(s.o) : [];
   $('sEase').disabled = !ks.length; if(ks.length) $('sEase').value = ks[0].e || 'inout';
   $('nIn').value = s && s.o.show && s.o.show[0] != null ? s.o.show[0] : ''; $('nOut').value = s && s.o.show && s.o.show[1] != null ? s.o.show[1] : '';
   $('kDel').disabled = !ks.length; $('kClear').disabled = !(s && animated(s.o));

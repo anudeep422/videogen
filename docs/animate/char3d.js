@@ -175,6 +175,8 @@ export function render3d(o, t){
   return renderer.domElement;
 }
 export const PRESETS3D = LOOKS3D;
+// used by the 3D Stage (stage3d.js), which puts the same characters into a full 3D world
+export { build as build3d, applyPose as pose3d };
 export { W as W3D, H as H3D };
 
 // ---------------------------------------------------------------- plug into the Animator (same object type as 2D characters)
