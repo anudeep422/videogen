@@ -88,6 +88,7 @@
   <button id="panelBtn">☰ Layers &amp; file</button>
   <button id="bExport" style="background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600">🎬 Export video</button>
   <a href="3d-studio.html" style="display:inline-block;background:#273b37;color:#8de0b4;border:1px solid #3e7660;border-radius:8px;padding:6px 9px;text-decoration:none;font-size:12px;white-space:nowrap">🧊 Real 3D Studio</a>
+  <button id="bEdit3D" title="Open the saved 3D scene in 3D Studio">🧊 Edit 3D scene</button>
   <span class="filebtns"><button id="bNew">New</button> <button id="bOpen">Open</button> <button id="bSave">Save</button> <button id="bPng">Export PNG</button></span>
   <input id="fOpen" type="file" accept=".json,.anim" hidden>
   <input id="fImg" type="file" accept="image/*" hidden>
@@ -1928,6 +1929,13 @@ $('oMake').onclick = () => makeOneTap(false); $('oAgain').onclick = () => makeOn
 if(new URLSearchParams(location.search).get('onetap')) setTimeout(openOneTap, 600);
 
 // ------------------------------------------------------------------ start
+document.querySelector('#bEdit3D')?.addEventListener('click',()=>{
+ try{
+  if(!P.videogen3dScene){toast('No 3D scene is attached yet. Open 3D Studio and send a scene first.');return}
+  localStorage.setItem('videogen_pending_3d_scene',JSON.stringify(P.videogen3dScene));
+  location.href='3d-studio.html?restore=1';
+ }catch(e){toast('Could not open the 3D scene: '+e.message)}
+});
 try{ const s = localStorage.getItem('videogen_animator'); if(s) P = JSON.parse(s); }catch(e){}
 if(!P || !P.layers) P = newProject();
 upgrade(P);
