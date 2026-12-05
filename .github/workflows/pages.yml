@@ -1,6 +1,7 @@
 # Publishes production from main and an isolated development preview.
 # Production files remain at the site root; development files are under /dev-preview/.
 # Deploy from main also republishes the latest isolated development preview.
+# Republish the development editor after cinematic film-renderer updates.
 # Refresh the isolated preview after development fixes.
 name: Publish editor
 
