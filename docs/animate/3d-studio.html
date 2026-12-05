@@ -263,7 +263,7 @@ function villageScene(){
  }
  // pond and water
  const pondRim=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.5,.38,48),mat('#81745c'));pondRim.position.set(25,.05,22);pondRim.scale.z=.8;register(pondRim,'Village pond bank');
- const water=new THREE.Mesh(new THREE.CircleGeometry(4.9,48),new THREE.MeshPhysicalMaterial({color:'#328da0',roughness:.16,metalness:.18,clearcoat:1,transparent:true,opacity:.94,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(25,.26,22);register(water,'Village pond water');water.userData.ripple=true;water.userData.rippleBase=water.geometry.attributes.position.array.slice();
+ const water=new THREE.Mesh(new THREE.CircleGeometry(4.9,48),new THREE.MeshPhysicalMaterial({color:'#328da0',roughness:.16,metalness:.18,clearcoat:1,transparent:true,opacity:.94,side:THREE.DoubleSide}));water.rotation.x=-Math.PI/2;water.position.set(25,.26,22);register(water,'Village pond water');
  // coconut palms with curved trunks and leafy fronds
  for(let i=0;i<16;i++){
   const x=(i%2?1:-1)*(14+(i%3)*2),z=-23+Math.floor(i/2)*7;
