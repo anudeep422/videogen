@@ -26,7 +26,7 @@ const PRESETS = {
 };
 const ACTIONS = [
   ['idle', 'Stand', '🧍'], ['walk', 'Walk', '🚶'], ['run', 'Run', '🏃'], ['jump', 'Jump', '🦘'], ['sit', 'Sit', '🪑'], ['wave', 'Wave', '👋'],
-  ['namaste', 'Namaste', '🙏'], ['talk', 'Talk', '🗣️'], ['point', 'Point', '👉'], ['clap', 'Clap', '👏'], ['dance', 'Dance', '💃'], ['bow', 'Bow', '🙇'],
+  ['namaste', 'Namaste', '🙏'], ['talk', 'Talk', '🗣️'], ['point', 'Point', '👉'], ['clap', 'Clap', '👏'], ['dance', 'Dance', '💃'], ['bow', 'Bow', '🙇'], ['salute', 'Salute', '🫡'], ['think', 'Think', '🤔'], ['shrug', 'Shrug', '🤷'], ['cross-arms', 'Arms crossed', '🙅'],
   ['fall', 'Fall', '💫'], ['attack', 'Sword attack', '⚔️'], ['thrust', 'Sword thrust', '🗡️'], ['block', 'Block', '🛡️'], ['dodge', 'Dodge', '↩️'],
   ['hit', 'Get hit', '💥'], ['victory', 'Victory', '🏆'], ['shoot', 'Shoot arrow', '🏹'],
   ['cry', 'Cry', '😭'], ['scream', 'Scream', '😱'], ['flee', 'Run away scared', '💨'],
@@ -63,6 +63,10 @@ function pose(a, lt, t){
     case 'dance': { const w = t * 5.5; p.lean = 8 * Math.sin(w); p.shF = 140 + 25 * Math.sin(w * 1.2); p.shB = 140 - 25 * Math.sin(w * 1.2); p.elF = p.elB = 35;
       p.hipF = 14 * Math.sin(w); p.hipB = -14 * Math.sin(w); p.kneeF = 10 + 15 * Math.max(0, Math.sin(w)); p.kneeB = 10 + 15 * Math.max(0, -Math.sin(w)); p.yOff = -5 * Math.abs(Math.sin(w)); p.mouth = 0.2; break; }
     case 'bow': { const u = clamp(lt / 0.6, 0, 1); p.lean = 42 * u; p.head = 10 * u; p.shF = 25; p.shB = 15; p.elF = p.elB = 20; break; }
+    case 'salute': p.shF = 132; p.elF = 82; p.shB = -8; p.elB = 12; p.head = -5; break;
+    case 'think': p.shF = 76; p.elF = 112; p.shB = -8; p.elB = 12; p.head = 9 + Math.sin(t * 1.4) * 2; break;
+    case 'shrug': { const k = 0.5 + 0.5 * Math.sin(t * 2.4); p.shF = 42 + 12 * k; p.shB = -42 - 12 * k; p.elF = 92; p.elB = 92; p.head = 4 * Math.sin(t * 1.2); break; }
+    case 'cross-arms': p.shF = 48; p.shB = -48; p.elF = 112; p.elB = 112; p.lean = -2; break;
     case 'fall': { const u = clamp(lt / 0.55, 0, 1), e = u * u; p.rot = -88 * e; p.shF = 6 + 80 * e; p.shB = -6 - 40 * e; p.hipF = 20 * e; p.kneeF = 25 * e; p.mouth = 0.5 * (1 - e); break; }
     case 'attack': { const ph = (lt % 0.9) / 0.9, sw = ph < 0.45 ? ph / 0.45 : 1 - (ph - 0.45) / 0.55, e = sw * sw * (3 - 2 * sw);
       p.shF = lerp(160, 50, e); p.elF = lerp(40, 5, e); p.shB = -20; p.elB = 40; p.lean = 4 + 10 * e; p.hipF = 18; p.hipB = -16; p.kneeF = 14; p.kneeB = 6; p.mouth = e > 0.6 ? 0.6 : 0; break; }
