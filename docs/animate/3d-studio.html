@@ -142,24 +142,48 @@ function createCharacter(){
 }
 
 const humanLoader=new GLTFLoader();
-const DEFAULT_HUMAN_URL='https://tevy.dev/models/casual-walker/v1/lod1.glb';
-async function loadHuman(url=DEFAULT_HUMAN_URL,label='Realistic Human'){
- toast('Loading rigged human model…');
+// Licensed sample avatar: Microsoft Rocketbox model distributed under MIT by Avatar Studio.
+// The model is streamed from its public GitHub Pages asset; no AI service or account is used.
+const DEFAULT_HUMAN_URL='https://memoriesrohit.github.io/avatar-studio/models/ryan_smart.glb';
+const HUMAN_FALLBACK_URL='https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/ryan_smart.glb';
+async function loadHuman(url=DEFAULT_HUMAN_URL,label='Sample human'){
+ const button=document.querySelector('#addCharacter'),oldLabel=button.textContent;
+ button.disabled=true;button.textContent='Loading human…';
+ const status=document.querySelector('#characterInfo');
+ status.textContent='Downloading the sample human model. This may take a little time on mobile data…';
+ const sources=url===DEFAULT_HUMAN_URL?[DEFAULT_HUMAN_URL,HUMAN_FALLBACK_URL]:[url];
+ let gltf=null,lastError=null;
  try{
-  const gltf=await humanLoader.loadAsync(url);
+  for(const source of sources){
+   try{gltf=await humanLoader.loadAsync(source);break}
+   catch(err){lastError=err;console.warn('Sample avatar source failed:',source,err)}
+  }
+  if(!gltf)throw lastError||new Error('No sample model source responded');
   const holder=new THREE.Group();holder.userData.kind='gltf-character';
   const model=gltf.scene;model.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-  model.position.y-=bounds.min.y;model.scale.setScalar(1.8/Math.max(.01,size.y));holder.add(model);
-  holder.userData.mixer=new THREE.AnimationMixer(model);holder.userData.clips=gltf.animations||[];holder.userData.morphMeshes=[];model.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&n.morphTargetInfluences)holder.userData.morphMeshes.push(n)});
-  holder.userData.playClip=name=>{const clips=holder.userData.clips;const clip=clips.find(c=>c.name.toLowerCase().includes(name.toLowerCase()))||clips[0];if(!clip)return false;holder.userData.mixer.stopAllAction();holder.userData.mixer.clipAction(clip).reset().play();holder.userData.activeClip=clip.name;return true};
-  holder.userData.editorObject=true;holder.name=label;scene.add(holder);items.push(holder);select(holder);renderList();
-  toast(gltf.animations?.length?'Human loaded · '+gltf.animations.length+' motion clips':'Human loaded · no embedded motion clips');return holder;
- }catch(err){console.error('Human GLB load failed',err);toast('Could not load model. Check internet or choose another GLB.');return null}
+  if(!Number.isFinite(size.y)||size.y<.05)throw new Error('The model file did not contain a valid human mesh');
+  model.position.y-=bounds.min.y;model.scale.setScalar(1.8/size.y);holder.add(model);
+  holder.userData.mixer=new THREE.AnimationMixer(model);holder.userData.clips=gltf.animations||[];
+  holder.userData.morphMeshes=[];model.traverse(n=>{if(n.isMesh&&n.morphTargetDictionary&&n.morphTargetInfluences)holder.userData.morphMeshes.push(n)});
+  holder.userData.playClip=name=>{const clips=holder.userData.clips;const clip=clips.find(c=>c.name.toLowerCase()===String(name).toLowerCase())||clips.find(c=>c.name.toLowerCase().includes(String(name).toLowerCase()));if(!clip)return false;holder.userData.mixer.stopAllAction();holder.userData.mixer.clipAction(clip).reset().play();holder.userData.activeClip=clip.name;return true};
+  holder.userData.editorObject=true;holder.name=label;scene.add(holder);items.push(holder);
+  const sphere=new THREE.Box3().setFromObject(holder).getBoundingSphere(new THREE.Sphere());
+  orbit.target.copy(sphere.center);camera.position.set(sphere.center.x+3.8,sphere.center.y+1.4,sphere.center.z+5.8);camera.near=.01;camera.far=500;camera.updateProjectionMatrix();orbit.update();
+  select(holder);renderList();
+  const count=holder.userData.clips.length,morphCount=holder.userData.morphMeshes.reduce((n,m)=>n+Object.keys(m.morphTargetDictionary).length,0);
+  status.textContent='Sample human loaded · '+count+' animation clips · '+morphCount+' facial controls detected.';
+  toast('Sample human added to your scene');return holder;
+ }catch(err){
+  console.error('Human GLB load failed',err);
+  status.textContent='Sample human could not load. Check your connection, or use Import character (.GLB).';
+  toast('Human download failed · try Import character (.GLB)');
+  return null;
+ }finally{button.disabled=false;button.textContent=oldLabel}
 }
 document.querySelector('#addCharacter').onclick=()=>loadHuman();
 document.querySelector('#importHuman').onclick=()=>document.querySelector('#humanFile').click();
-document.querySelector('#humanFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);await loadHuman(url,f.name);URL.revokeObjectURL(url);e.target.value=''};
+document.querySelector('#humanFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f);try{await loadHuman(url,f.name)}finally{URL.revokeObjectURL(url);e.target.value=''}};
 
 let activeAction=null,actionStart=0;
 document.querySelector('#playAction').onclick=()=>{if(!selected){toast('Select a character first');return}const action=document.querySelector('#action').value;if(selected.userData.mixer){toast(selected.userData.playClip(action)?'Playing '+selected.userData.activeClip:'No animation clips found');return}if(!selected.userData.rig){toast('This object has no supported character rig');return}activeAction=action;actionStart=performance.now()/1000;selected.userData.rig.action=activeAction;toast(action+' animation playing')};
