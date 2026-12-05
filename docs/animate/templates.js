@@ -553,6 +553,25 @@ tpl('Movie Maker samples', 'A Little Decent. A Lot Dangerous.', '16:9', () => {
   return b.p;
 });
 
+
+tpl('Movie Maker samples', 'Little Innocent (3D)', '9:16', () => {
+  const b = Builder('9:16', 12), W = b.W, H = b.H;
+  b.bg('Purple gradient');
+  // A sweet 3D child notices a tiny glowing surprise, follows it, then reveals a cheeky smile.
+  b.char('boy3d', 540, 1510, 3.7, [['idle', 0, 2.2], ['wave', 2.2, 3.8], ['walk', 3.8, 6.2], ['jump', 6.2, 7.2], ['dance', 7.2, 9.6], ['wave', 10.2, 12]], {expr:'happy'});
+  const glow = b.el('Glow', 540, 820, 210);
+  anim(glow, 'pulse', 0.4, 2.4, W, H);
+  const star = b.el('Sparkles', 540, 650, 150);
+  anim(star, 'fadein', 1.0, 0.7, W, H);
+  anim(star, 'float', 1.7, 4.5, W, H);
+  anim(b.text('LITTLE INNOCENT…', 540, 260, 76, '#FFFFFF'), 'fadein', 0.4, 1.1, W, H);
+  anim(b.text('…OR A LITTLE MISCHIEVOUS?', 540, 390, 42, '#FFE7A8'), 'up', 8.8, 1.0, W, H);
+  b.sfx('sparkle', 1.1, 0.65);
+  b.sfx('pop', 6.2, 0.7);
+  b.music('happy');
+  return b.p;
+});
+
 window.VG_TEMPLATES = TPL;
 window.VG_TPL = {Builder, anim, key, setText};
 })();
