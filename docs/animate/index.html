@@ -1783,19 +1783,22 @@ function openTemplates(){
     b.onclick = () => { tplCat = b.dataset.cat; openTemplates(); };
   });
 
-  // Keep the gallery lightweight and make selection respond to touch and click.
-  // Show failures inside the modal so they cannot be hidden behind its backdrop.
+  // Keep gallery opening instant. Generate one thumbnail at a time after paint.
   grid.innerHTML = '';
   const status = document.createElement('div');
   status.id = 'tplOpenStatus';
   status.style.cssText = 'grid-column:1/-1;padding:8px 10px;color:var(--dim);font-size:12px;min-height:28px';
-  status.textContent = 'Choose a sample to open it in the editor.';
+  status.textContent = 'Previews load gradually to keep the editor responsive. Tap any sample to open it.';
   grid.appendChild(status);
   let lastOpenAt = 0;
+  const previewJobs = [];
   L.filter(i => i.cat === tplCat).forEach(t => {
     const card = document.createElement('button');
     card.type = 'button';
-    card.style.cssText = 'display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:82px;padding:12px;align-items:flex-start;white-space:normal;text-align:left;line-height:1.3;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);touch-action:manipulation;pointer-events:auto;position:relative;z-index:1';
+    card.style.cssText = 'display:flex;flex-direction:column;gap:8px;min-height:150px;padding:9px;align-items:stretch;white-space:normal;text-align:left;line-height:1.3;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);touch-action:manipulation;pointer-events:auto;position:relative;z-index:1';
+    const preview = document.createElement('div');
+    preview.style.cssText = 'width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:6px;background:#12141a;color:var(--dim);font-size:11px;pointer-events:none';
+    preview.textContent = 'Loading preview…';
     const name = document.createElement('span');
     name.style.cssText = 'font-size:13px;font-weight:600;pointer-events:none';
     name.textContent = t.name;
@@ -1803,7 +1806,32 @@ function openTemplates(){
     meta.className = 'hint';
     meta.style.pointerEvents = 'none';
     meta.textContent = t.ratio + ' · Tap to open';
-    card.append(name, meta);
+    card.append(preview, name, meta);
+    previewJobs.push(() => {
+      if(!card.isConnected || $('tplModal').style.display !== 'flex') return;
+      if(tplThumbs[t.name]) {
+        const img = document.createElement('img');
+        img.src = tplThumbs[t.name];
+        img.alt = t.name + ' preview';
+        img.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none';
+        preview.replaceChildren(img);
+        return;
+      }
+      try {
+        const proj = t.build();
+        const src = tplThumb(t, proj);
+        if(src) {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = t.name + ' preview';
+          img.style.cssText = 'width:100%;height:100%;object-fit:contain;pointer-events:none';
+          preview.replaceChildren(img);
+        } else preview.textContent = 'Preview unavailable';
+      } catch(err) {
+        console.warn('Template preview skipped:', t.name, err);
+        preview.textContent = 'Preview unavailable';
+      }
+    });
     const activate = e => {
       if(e){ e.preventDefault(); e.stopPropagation(); }
       if(Date.now() - lastOpenAt < 700) return;
@@ -1824,15 +1852,31 @@ function openTemplates(){
     card.addEventListener('click', activate);
     grid.appendChild(card);
   });
+  const runPreviewJob = () => {
+    if(!previewJobs.length || $('tplModal').style.display !== 'flex') return;
+    const job = previewJobs.shift();
+    job();
+    if(previewJobs.length) {
+      if('requestIdleCallback' in window) requestIdleCallback(runPreviewJob, {timeout:1200});
+      else setTimeout(runPreviewJob, 180);
+    }
+  };
+  if(previewJobs.length) {
+    if('requestIdleCallback' in window) requestIdleCallback(runPreviewJob, {timeout:900});
+    else setTimeout(runPreviewJob, 220);
+  }
 }
 $('tTpl').onclick = openTemplates;
 window.VG_OPEN_TEMPLATES = openTemplates;
 function useTemplate(t, confirmed=false){
   if(!confirmed && P.layers.some(L => L.objects.length)) return;
   pushUndo(); P = t.build(); P.name = t.name.replace(/[^\w]+/g, '_').toLowerCase(); upgrade(P);
-  P.layers.forEach(L => L.objects.forEach(touch)); curLayer = Math.min(2, P.layers.length - 1); selId = null;
+  P.layers.forEach(L => L.objects.forEach(touch)); curLayer = Math.min(2, P.layers.length - 1);
+  const hasEditableText = o => o && (o.type === 'text' || (o.children || []).some(hasEditableText));
+  const firstTextObject = P.layers.flatMap(L => L.objects).find(hasEditableText);
+  selId = firstTextObject ? firstTextObject.id : null;
   $('tplModal').style.display = 'none'; syncCanvasUI(); fit(); setTime(0); refreshAll(); autosave(); setTool('select'); ensureAudio().then(() => { if(playing){ stopAudio(); startAudio(); } drawTrack(); });
-  toast('Template opened. Select a text and tap ✏️ Edit text to change the words'); play();
+  toast(selId ? 'Template opened. Its first text element is selected — tap ✏️ Edit text to change it.' : 'Template opened. Select an element to edit it.'); play();
 }
 window.VG_LOAD_TEMPLATE = (t) => useTemplate(t, true);
 $('tTpl').onclick = openTemplates; $('tplClose').onclick = () => $('tplModal').style.display = 'none';
