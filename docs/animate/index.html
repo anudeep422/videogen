@@ -1816,6 +1816,7 @@ function openTemplates(){
   });
 }
 $('tTpl').onclick = openTemplates;
+window.VG_OPEN_TEMPLATES = openTemplates;
 function useTemplate(t, confirmed=false){
   if(!confirmed && P.layers.some(L => L.objects.length)) return;
   pushUndo(); P = t.build(); P.name = t.name.replace(/[^\w]+/g, '_').toLowerCase(); upgrade(P);
@@ -1823,6 +1824,7 @@ function useTemplate(t, confirmed=false){
   $('tplModal').style.display = 'none'; syncCanvasUI(); fit(); setTime(0); refreshAll(); autosave(); setTool('select'); ensureAudio().then(() => { if(playing){ stopAudio(); startAudio(); } drawTrack(); });
   toast('Template opened. Select a text and tap ✏️ Edit text to change the words'); play();
 }
+window.VG_LOAD_TEMPLATE = (t) => useTemplate(t, true);
 $('tTpl').onclick = openTemplates; $('tplClose').onclick = () => $('tplModal').style.display = 'none';
 $('tplModal').addEventListener('pointerdown', e => { if(e.target.id === 'tplModal') $('tplModal').style.display = 'none'; });
 
@@ -1941,6 +1943,27 @@ document.fonts && Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sa
   $m('movieTransitionHint').textContent=tr.name+' applied at '+cut.toFixed(1)+'s ('+(end-start).toFixed(1)+'s). Preview playback to check it.';
  };
  window.addEventListener('keydown',e=>{if(e.key==='Escape')$m('movieModal').style.display='none';});
+})();
+</script>
+<script>
+(function(){
+ const b=document.getElementById('tTpl'), modal=document.getElementById('tplModal');
+ if(!b||!modal)return;
+ const open=()=>{
+  modal.style.zIndex='30';
+  modal.style.display='flex';
+  try{
+   if(typeof window.VG_OPEN_TEMPLATES==='function') window.VG_OPEN_TEMPLATES();
+   else {
+    document.getElementById('tplTabs').innerHTML='';
+    document.getElementById('tplGrid').textContent='Animator is still initializing. Close this window and reload once. If this message remains, the editor startup error must be fixed first.';
+   }
+  }catch(err){
+   console.error('Template gallery error',err);
+   document.getElementById('tplGrid').textContent='Template gallery error: '+(err.message||String(err));
+  }
+ };
+ b.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();open();},true);
 })();
 </script>
 <script>if('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(() => {}));
