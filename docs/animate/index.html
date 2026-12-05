@@ -173,6 +173,9 @@
     <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button></div>
     <input id="fAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>
     <div id="clips" class="layers" style="margin-top:6px"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px;background:var(--panel2);border-radius:7px">
+      <input type="checkbox" id="audioDuck" checked> <span><b>🎚️ Auto-duck music under voice</b><br><span class="hint">Lowers background music while recorded voice is speaking, in playback and export.</span></span>
+    </label>
     <div class="hint" style="margin-top:4px">Effects, voice and uploads start at the current time, so move the time slider first. Voice recording plays your animation while you speak.</div>
 
     <h2>Layers <span class="hint" style="text-transform:none;letter-spacing:0">(top is in front)</span></h2>
@@ -1105,6 +1108,21 @@ function clipGain(ctx, c, when, from, playEnd){   // gain node with volume + fad
   g.gain.setValueAtTime(fi > 0 && from < fi ? v * from / fi : v, when);
   if(fi > 0 && from < fi) g.gain.linearRampToValueAtTime(v, at(fi));
   if(fo > 0 && L - fo > from){ g.gain.setValueAtTime(v, at(L - fo)); g.gain.linearRampToValueAtTime(0.0001, at(L)); }
+  // Duck background music gently while recorded voice clips are active.
+  if(P.audioDuck !== false && c.kind === 'music'){
+    const absFrom=c.start+from, absEnd=c.start+L, duck=v*0.28, ramp=0.18;
+    const voices=(P.audio||[]).filter(q=>q.kind==='voice' && q.id!==c.id && q.start<absEnd && q.start+clipLen(q)>absFrom);
+    const active=voices.some(q=>q.start<=absFrom && q.start+clipLen(q)>absFrom);
+    g.gain.setValueAtTime(active?duck:v,when);
+    const events=[];
+    voices.forEach(q=>{
+      const a=Math.max(c.start,q.start), b=Math.min(absEnd,q.start+clipLen(q));
+      if(a>absFrom) events.push([a-c.start,duck]);
+      if(b>absFrom) events.push([b-c.start,v]);
+    });
+    events.sort((a,b)=>a[0]-b[0]);
+    for(const [local,target] of events){ const t=at(local); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(target, t+ramp); }
+  }
   return g;
 }
 function startAudio(){
@@ -1179,6 +1197,8 @@ function openSoundPicker(type){
     $('sndModal').style.display = 'none'; toast(`Added ${it.name}${type === 'music' ? '' : ' at ' + T.toFixed(1) + 's'}`); });
   $('sndModal').style.display = 'flex';
 }
+$('audioDuck').checked = P.audioDuck !== false;
+$('audioDuck').onchange = e => { pushUndo(); P.audioDuck = e.target.checked; autosave(); toast(P.audioDuck ? 'Voice ducking enabled for playback and export' : 'Voice ducking disabled'); };
 $('aMusic').onclick = () => openSoundPicker('music'); $('aSfx').onclick = () => openSoundPicker('sfx'); $('aAmb').onclick = () => openSoundPicker('amb');
 $('sndClose').onclick = () => { stopAudio(); $('sndModal').style.display = 'none'; };
 $('tSound').onclick = () => { $('side').classList.add('open'); setTimeout(() => $('soundSec').scrollIntoView({behavior:'smooth', block:'start'}), 50); };
