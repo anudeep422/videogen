@@ -230,8 +230,11 @@
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(520px,100%);max-height:94vh;overflow:auto;padding:16px">
     <div style="display:flex;align-items:center;margin-bottom:8px"><b style="font-size:17px">🎬 Export video</b><span style="flex:1"></span><button id="expClose">Close</button></div>
     <div id="expInfo" class="hint"></div>
+    <div class="f" style="grid-template-columns:90px 1fr"><label>Output size</label><select id="expRes">
+      <option value="original">Original project size</option><option value="720">720p — mobile friendly</option><option value="540">540p — smaller file</option></select></div>
     <div class="f" style="grid-template-columns:90px 1fr"><label>Quality</label><select id="expQ">
       <option value="2500000">Small file (good for WhatsApp)</option><option value="6000000" selected>Standard (YouTube, Instagram)</option><option value="12000000">High</option></select></div>
+    <div class="hint">Smaller output sizes reduce memory use and export time on phones. Your project canvas is not changed.</div>
     <div class="row" style="margin-top:10px"><button id="expGo" style="background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600;padding:8px 16px">Start export</button><button id="expStop" style="display:none">Stop</button></div>
     <div id="expBarBox" style="display:none;margin-top:12px;background:#12141a;border-radius:8px;height:14px;overflow:hidden"><div id="expBar" style="height:100%;width:0;background:var(--acc2);transition:width .2s"></div></div>
     <div id="expMsg" class="hint" style="margin-top:6px"></div>
@@ -1278,10 +1281,15 @@ function allObjects(){ const out = []; const walk = o => { out.push(o); if(o.chi
 async function preloadImages(){ const ims = allObjects().filter(o => o.type === 'image').map(imgOf);
   await Promise.all(ims.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))); }
 function renderFrame(g, t, W, H){ g.setTransform(W / P.width, 0, 0, H / P.height, 0, 0); g.globalAlpha = 1; FXUI = false; renderScene(g, {t, cam:true}); }
+function exportDimensions(){
+  const limit = $('expRes')?.value === '720' ? 1280 : $('expRes')?.value === '540' ? 960 : Infinity;
+  const scale = Math.min(1, limit / Math.max(P.width, P.height));
+  return {W:Math.max(2, Math.floor(P.width * scale / 2) * 2), H:Math.max(2, Math.floor(P.height * scale / 2) * 2)};
+}
 function openExport(){
   if(playing) pause();
-  const W = P.width, H = P.height, n = Math.round(P.duration * (P.fps || 30));
-  $('expInfo').innerHTML = `Size <b>${W}×${H}</b> · Length <b>${(+P.duration).toFixed(1)} s</b> · ${n} frames at ${P.fps || 30} fps.<br>The video is made on your device. Nothing is uploaded.<br>Sound: <b>${(P.audio || []).length ? P.audio.length + ' clip(s)' : 'none (add music in 🎵 Sound)'}</b>`;
+  const {W,H} = exportDimensions(), n = Math.round(P.duration * (P.fps || 30));
+  $('expInfo').innerHTML = `Output <b>${W}×${H}</b> · Project <b>${P.width}×${P.height}</b> · Length <b>${(+P.duration).toFixed(1)} s</b> · ${n} frames at ${P.fps || 30} fps.<br>The video is made on your device. Nothing is uploaded.<br>Sound: <b>${(P.audio || []).length ? P.audio.length + ' clip(s)' : 'none (add music in 🎵 Sound)'}</b>`;
   $('expMsg').textContent = ''; $('expBarBox').style.display = 'none'; $('expBar').style.width = '0';
   if(!expBlobUrl) $('expOut').innerHTML = ''; $('expModal').style.display = 'flex';
 }
@@ -1294,7 +1302,7 @@ async function pickEncoder(W, H, fps, bitrate){
   return null;
 }
 async function runExport(){
-  const fps = P.fps || 30, n = Math.round(P.duration * fps), W = P.width & ~1, H = P.height & ~1, bitrate = +$('expQ').value;
+  const fps = P.fps || 30, n = Math.round(P.duration * fps), {W,H} = exportDimensions(), bitrate = +$('expQ').value;
   expStop = false; $('expGo').disabled = true; $('expStop').style.display = ''; $('expBarBox').style.display = 'block'; $('expOut').innerHTML = '';
   if(expBlobUrl){ URL.revokeObjectURL(expBlobUrl); expBlobUrl = null; }
   const setP = (i, label) => { $('expBar').style.width = (100 * i / n).toFixed(1) + '%'; $('expMsg').textContent = `${label} ${i} / ${n} frames`; };
