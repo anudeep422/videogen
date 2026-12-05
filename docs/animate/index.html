@@ -1743,7 +1743,7 @@ const setTfx = () => { const s = selId && findObj(selId); if(!s || s.o.type !== 
 $('tfxK').onchange = setTfx; $('tfxD').onchange = setTfx;
 
 // ------------------------------------------------------------------ templates
-let tplCat = null; const tplThumbs = {};
+var tplCat = null; const tplThumbs = {}; // var avoids mobile WebView temporal-dead-zone failures
 function tplThumb(t, proj){
   if(tplThumbs[t.name]) return tplThumbs[t.name];
   try{
