@@ -113,7 +113,7 @@ export function createMotionRig(character) {
       ['rig_arm_lower_l.rotation[x]', wave(0, -0.72, -0.8, -0.72, 0)],
       ['rig_spine.rotation[z]', wave(0, 0.035, -0.035, 0.035, 0)]
     ]),
-    cross-arms: makeClip('pro_cross_arms', 1.6, [
+    'cross-arms': makeClip('pro_cross_arms', 1.6, [
       ['rig_arm_upper_r.rotation[z]', wave(-0.12, -0.32, -0.32, -0.32, -0.12)],
       ['rig_arm_upper_l.rotation[z]', wave(0.12, 0.32, 0.32, 0.32, 0.12)],
       ['rig_arm_upper_r.rotation[x]', wave(0, -0.62, -0.62, -0.62, 0)],
