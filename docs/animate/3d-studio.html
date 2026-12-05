@@ -288,10 +288,10 @@ function villageScene(){
  camera.position.set(31,24,37);orbit.target.set(0,2,-4);
  document.querySelector('#sky').value='day';document.querySelector('#sky').dispatchEvent(new Event('change'));
  scene.fog.density=.004;document.querySelector('#fog').value='.004';sun.position.set(-18,28,12);sun.intensity=2.05;document.querySelector('#light').value='2.05';
- document.querySelector('#right').classList.remove('open');renderList();toast('Andhra village scene created — select objects to edit');
- }catch(err){console.error('Andhra village builder:',err);toast('Village builder error: '+(err?.message||err));}
+ document.querySelector('#right').classList.remove('open');renderList();villageButton.textContent='✓ Village ready';villageButton.disabled=false;toast('Andhra village scene created — select objects to edit');
+ }catch(err){console.error('Andhra village builder:',err);villageButton.textContent='Build failed — retry';villageButton.disabled=false;toast('Village builder error: '+(err?.message||err));}
 }
-window.videogenBuildVillage=villageScene;document.querySelector('#village').onclick=()=>{try{if(typeof window.videogenBuildVillage!=='function'){toast('3D engine is not ready. Reload the page and try again.');return}window.videogenBuildVillage()}catch(e){console.error(e);toast('Village build failed: '+(e.message||e))}};
+window.videogenBuildVillage=villageScene;window.__buildAndhraVillage=villageScene;document.querySelector('#village').onclick=()=>{try{if(typeof window.videogenBuildVillage!=='function'){toast('3D engine is not ready. Reload the page and try again.');return}window.videogenBuildVillage()}catch(e){console.error(e);toast('Village build failed: '+(e.message||e))}};
 document.querySelector('#demo').onclick=sacredPond;
 function sendFrameToAnimator(){
  try{
