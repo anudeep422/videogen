@@ -127,6 +127,8 @@
       <div class="row" style="margin-top:6px"><button id="cTurn">Turn ↔</button><button id="cDelAct">Remove action here</button><button id="cClearAct">Remove all actions</button></div>
       <div class="f"><label>Face</label><select id="cExpr"><option value="happy">😊 Happy</option><option value="sad">😢 Sad</option><option value="surprised">😮 Surprised</option><option value="focus">😤 Serious focus</option><option value="shock">😨 Shock</option><option value="cry">😭 Crying</option><option value="scream">😱 Screaming</option><option value="angry">😠 Angry</option></select></div>
       <div class="f"><label>Drawing style</label><select id="cStyle"><option value="">Cartoon (outlines, big eyes)</option><option value="simple">Simple (flat)</option><option value="pastel">Flat pastel (Canva style)</option></select></div>
+      <div class="row" style="margin-top:8px"><button id="cImportGLB" style="border-color:var(--acc)">🧩 Import rigged 3D model (.glb)</button><input id="cGLBFile" type="file" accept=".glb,model/gltf-binary" hidden></div>
+      <div class="hint">Import your own animated GLB character (up to 4 MB). Animation clips included in the model can play on the timeline. The model is stored in this project.</div>
       <div class="f"><label>Lip sync</label><select id="cLip" title="Mouth moves with a voice recording"><option value="">Off</option></select></div>
       <div class="f"><label>Skin</label><input type="color" id="cSkin"></div>
       <div class="f"><label>Hair</label><input type="color" id="cHair"></div>
@@ -1478,6 +1480,22 @@ function sayBubble(){
   $('cDelAct').onclick = () => { const o = selChar(); if(!o) return; pushUndo(); o.actions = (o.actions || []).filter(s => !(T >= s.t0 && T <= s.t1)); afterEdit(); draw(); };
   $('cClearAct').onclick = () => { const o = selChar(); if(!o) return; pushUndo(); o.actions = []; afterEdit(); draw(); };
   $('cStyle').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.look = {...(o.look || {}), style2:e.target.value || undefined}; draw(); autosave(); };
+  $('cImportGLB').onclick = () => { if(!selChar()) return toast('Select a character first'); $('cGLBFile').click(); };
+  $('cGLBFile').onchange = e => {
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    const o = selChar(); if(!o){ toast('Select a character first'); e.target.value=''; return; }
+    if(!/\\.glb$/i.test(file.name)){ toast('Please choose a .glb binary model'); e.target.value=''; return; }
+    if(file.size > 4 * 1024 * 1024){ toast('GLB must be 4 MB or smaller for reliable mobile editing'); e.target.value=''; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const data = String(reader.result || '').split(',')[1]; if(!data){ toast('Could not read this model'); return; }
+      pushUndo(); o.gltfData = data; o.preset = 'gltf'; o.actions = o.actions || [];
+      C.PRESETS.gltf = {name:file.name.replace(/\\.glb$/i,''), is3d:true, size:1};
+      draw(); autosave(); toast('Rigged 3D model imported');
+    };
+    reader.onerror = () => toast('Unable to read this GLB file');
+    reader.readAsDataURL(file); e.target.value = '';
+  };
   $('cLip').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.lip = e.target.value || undefined; (P.audio || []).forEach(c => (c.kind === 'voice' || c.kind === 'file') && loadClip(c)); draw(); autosave();
     if(o.lip) toast('Lip sync on: the mouth follows the voice. Press ▶ to see it'); };
   $('cExpr').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.expr = e.target.value; draw(); autosave(); };
