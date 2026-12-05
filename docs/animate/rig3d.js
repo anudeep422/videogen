@@ -4,7 +4,7 @@
 import * as THREE from '../lib/three.module.min.js';
 
 const TAU = Math.PI * 2;
-const wave = (a, b, c, d) => [a, b, c, d];
+const wave = (...values) => values;
 
 function makeClip(name, duration, tracks) {
   const keyTracks = tracks.map(([path, values]) =>
