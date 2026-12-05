@@ -93,7 +93,7 @@ function build(key, look){
   head.add(mesh(sph(), skin, 0, -hs * 0.36, hs * 0.08, hs * 0.8, hs * 0.55, hs * 0.72));  // cheeks and chin
   head.add(mesh(sph(), skin, 0, -hs * 0.06, hs * 0.94, hs * 0.13, hs * 0.11, hs * 0.12)); // nose
   for(const s of [-1, 1]) head.add(mesh(sph(), skin, s * hs * 0.95, -hs * 0.05, -hs * 0.05, hs * 0.16, hs * 0.24, hs * 0.12)); // ears
-  const eyes = [], irises = [];
+  const eyes = [], irises = [], brows = [];
   for(const s of [-1, 1]){
     const eg = new THREE.Group(); eg.position.set(s * hs * 0.35, hs * 0.08, hs * 0.8); head.add(eg);
     const white = mesh(sph(), mat('#ffffff', 0.25), 0, 0, 0, hs * 0.24, hs * 0.3, hs * 0.15); eg.add(white);
@@ -101,7 +101,7 @@ function build(key, look){
     iris.add(mesh(sph(), mat('#0d0705', 0.2), 0, 0, 0.6, 0.55, 0.55, 0.5));
     iris.add(mesh(sph(), mat('#ffffff', 0.1, {emissive:new THREE.Color('#ffffff'), emissiveIntensity:0.6}), 0.35, 0.4, 1, 0.28, 0.24, 0.3));
     eyes.push(eg); irises.push(iris);
-    const brow = mesh(cap(hs * 0.035, hs * 0.22), mat(L.kind === 'grandpa' || L.kind === 'sage' ? '#d0d0d0' : L.hair, 0.5), s * hs * 0.36, hs * 0.46, hs * 0.84); brow.rotation.z = Math.PI / 2 + s * 0.12; head.add(brow); eyes.push(brow);
+    const brow = mesh(cap(hs * 0.035, hs * 0.22), mat(L.kind === 'grandpa' || L.kind === 'sage' ? '#d0d0d0' : L.hair, 0.5), s * hs * 0.36, hs * 0.46, hs * 0.84); brow.rotation.z = Math.PI / 2 + s * 0.12; brow.userData.side = s; brow.userData.y0 = brow.position.y; head.add(brow); brows.push(brow);
   }
   const mouthG = new THREE.Group(); mouthG.position.set(0, -hs * 0.42, hs * 0.78); head.add(mouthG);
   const smile = new THREE.Mesh(new THREE.TorusGeometry(hs * 0.16, hs * 0.03, 8, 24, Math.PI), mat('#7a2b22', 0.5)); smile.rotation.z = Math.PI; mouthG.add(smile);
@@ -133,29 +133,75 @@ function build(key, look){
     if(L.kind === 'grandpa'){ const glass = mat('#3a2a20', 0.4); for(const s of [-1, 1]){ const r = new THREE.Mesh(new THREE.TorusGeometry(hs * 0.2, hs * 0.025, 8, 28), glass); r.position.set(s * hs * 0.34, hs * 0.1, hs * 0.95); head.add(r); } }
   }
   smile.visible = true;
-  return {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, mouth:{smile, open}, skirt, hipY, L};
+  return {root, hips, spine, neck:neckG, head, armR, armL, legR, legL, eyes, irises, brows, mouth:{smile, open}, skirt, hipY, L};
 }
 
 // ---------------------------------------------------------------- pose (same numbers as the 2D characters)
 function applyPose(ch, p, t, act, o){
-  const f = 1;
-  ch.root.position.y = -p.yOff * 0.028; ch.root.rotation.x = (p.rot || 0) * D2R * 0.95;
-  ch.spine.rotation.x = p.lean * D2R; ch.neck.rotation.x = (p.head || 0) * D2R * 0.6; ch.head.rotation.x = (p.head || 0) * D2R * 0.4;
-  ch.head.rotation.y = Math.sin(t * 0.6) * 0.06;
+  // Small secondary movements make the pose feel alive without fighting the authored action.
+  const gait = Math.min(1, (Math.abs(p.hipF || 0) + Math.abs(p.hipB || 0)) / 42);
+  const breath = Math.sin(t * 2.15 + (o.blinkOff || 0)) * 0.018;
+  const bob = gait * (0.035 + Math.max(0, Math.sin(t * 12.5)) * 0.045);
+  ch.root.position.y = -p.yOff * 0.028 + bob;
+  ch.root.rotation.x = (p.rot || 0) * D2R * 0.95;
+  ch.spine.position.y = breath + gait * Math.sin(t * 12.5) * 0.025;
+  ch.spine.rotation.x = p.lean * D2R + Math.sin(t * 1.7) * 0.012;
+  ch.spine.rotation.z = Math.sin(t * 2.4 + (o.blinkOff || 0)) * (0.012 + gait * 0.018);
+  ch.neck.rotation.x = (p.head || 0) * D2R * 0.6 + Math.sin(t * 1.25) * 0.018;
+  ch.head.rotation.x = (p.head || 0) * D2R * 0.4 + Math.sin(t * 1.8 + 0.7) * 0.012;
+  ch.head.rotation.y = Math.sin(t * 0.72 + (o.blinkOff || 0)) * 0.055;
+  ch.head.rotation.z = Math.sin(t * 1.1 + 0.4) * 0.018;
+
   ch.armR.top.rotation.x = -p.shF * D2R; ch.armR.mid.rotation.x = -p.elF * D2R; ch.armR.top.rotation.z = -0.12;
   ch.armL.top.rotation.x = -p.shB * D2R; ch.armL.mid.rotation.x = -p.elB * D2R; ch.armL.top.rotation.z = 0.12;
+  ch.armR.end.rotation.z = Math.sin(t * 5 + 0.4) * 0.035 * (0.3 + gait);
+  ch.armL.end.rotation.z = Math.sin(t * 5 + 1.2) * 0.035 * (0.3 + gait);
   ch.legR.top.rotation.x = -p.hipF * D2R; ch.legR.mid.rotation.x = p.kneeF * D2R; ch.legR.end.rotation.x = -(p.hipF - p.kneeF) * D2R * 0.5;
   ch.legL.top.rotation.x = -p.hipB * D2R; ch.legL.mid.rotation.x = p.kneeB * D2R; ch.legL.end.rotation.x = -(p.hipB - p.kneeB) * D2R * 0.5;
+
   if(act === 'namaste'){ ch.armR.top.rotation.z = 0.55; ch.armL.top.rotation.z = -0.55; }
   if(act === 'clap'){ ch.armR.top.rotation.z = 0.5; ch.armL.top.rotation.z = -0.5; }
-  if(ch.skirt){ ch.skirt.rotation.x = (p.hipF + p.hipB) * 0.5 * -D2R * 0.5; ch.skirt.scale.x = ch.skirt.userData.sx || (ch.skirt.userData.sx = ch.skirt.scale.x); ch.skirt.scale.x = ch.skirt.userData.sx * (1 + Math.abs(p.hipF - p.hipB) * 0.004); }
-  if(ch.head.userData.plait) ch.head.userData.plait.rotation.x = 0.2 + Math.sin(t * 6) * (act === 'walk' || act === 'run' ? 0.25 : 0.05);
-  // face
-  const blink = ((t + (o.blinkOff || 0)) % 3.7) < 0.13 || act === 'namaste';
-  ch.eyes.forEach((e, i) => { if(i % 2 === 0) e.scale.y = blink ? 0.12 : 1; });
-  const fierce = o.expr === 'angry' || ['attack', 'thrust', 'block'].includes(act);
-  ch.eyes.forEach((e, i) => { if(i % 2 === 1){ const s = i === 1 ? -1 : 1; e.rotation.z = Math.PI / 2 + s * (fierce ? -0.45 : 0.12); e.position.y = (e.userData.y0 ?? (e.userData.y0 = e.position.y)) + (o.expr === 'surprised' ? 0.08 : fierce ? -0.04 : 0); } });
-  const m = p.mouth || 0; ch.mouth.open.visible = m > 0.08; ch.mouth.smile.visible = m <= 0.08; ch.mouth.open.scale.y = (ch.mouth.open.userData.sy || (ch.mouth.open.userData.sy = ch.mouth.open.scale.y)) * (0.4 + m * 1.6);
+  if(ch.skirt){
+    ch.skirt.rotation.x = (p.hipF + p.hipB) * 0.5 * -D2R * 0.5 + Math.sin(t * 5) * (0.018 + gait * 0.045);
+    ch.skirt.rotation.z = Math.sin(t * 6 + 0.5) * gait * 0.035;
+    ch.skirt.scale.x = ch.skirt.userData.sx || (ch.skirt.userData.sx = ch.skirt.scale.x);
+    ch.skirt.scale.x = ch.skirt.userData.sx * (1 + Math.abs(p.hipF - p.hipB) * 0.004);
+  }
+  if(ch.head.userData.plait) ch.head.userData.plait.rotation.x = 0.2 + Math.sin(t * (6 + gait * 2)) * (act === 'walk' || act === 'run' ? 0.25 : 0.05);
+
+  // Smooth eyelid closure, rather than abruptly switching the whole eye off.
+  const phase = (t + (o.blinkOff || 0)) % 3.65;
+  const blink = Math.max(0, 1 - Math.abs(phase - 0.11) / 0.11);
+  let expr = o.expr || 'happy';
+  if(['attack', 'thrust', 'block'].includes(act) && expr === 'happy') expr = 'focus';
+  if(act === 'fall' || act === 'hit') expr = 'shock';
+  if(act === 'cry') expr = 'cry';
+  if(act === 'scream' || act === 'flee') expr = 'scream';
+  const fierce = expr === 'angry' || expr === 'focus';
+  const wide = expr === 'surprised' || expr === 'shock' || expr === 'scream';
+  ch.eyes.forEach((eye, i) => {
+    eye.scale.y = 1 - blink * 0.88;
+    eye.scale.x = wide ? 1.13 : fierce ? 0.94 : 1;
+  });
+  ch.irises.forEach((iris, i) => {
+    const side = i === 0 ? -1 : 1;
+    iris.position.x = side * ch.L.size * 0.82 * 0.35 + Math.sin(t * 0.8 + (o.blinkOff || 0)) * 0.018;
+    iris.position.y = -ch.L.size * 0.01 + Math.sin(t * 0.55 + i * 0.7) * 0.014;
+  });
+  ch.brows.forEach((brow) => {
+    const side = brow.userData.side, y0 = brow.userData.y0;
+    brow.position.y = y0 + (wide ? 0.12 : fierce ? -0.075 : expr === 'sad' || expr === 'cry' ? (side < 0 ? 0.10 : -0.025) : expr === 'happy' ? 0.035 : 0);
+    brow.rotation.z = Math.PI / 2 + side * (fierce ? -0.28 : expr === 'sad' || expr === 'cry' ? 0.22 : 0.12);
+  });
+  let mouthOpen = p.mouth || 0;
+  if(expr === 'surprised' || expr === 'shock') mouthOpen = Math.max(mouthOpen, 0.62);
+  if(expr === 'scream') mouthOpen = Math.max(mouthOpen, 0.95);
+  ch.mouth.open.visible = mouthOpen > 0.08;
+  ch.mouth.smile.visible = mouthOpen <= 0.08;
+  ch.mouth.open.scale.y = (ch.mouth.open.userData.sy || (ch.mouth.open.userData.sy = ch.mouth.open.scale.y)) * (0.4 + mouthOpen * 1.6);
+  ch.mouth.open.scale.x = expr === 'scream' ? 1.45 : wide ? 1.18 : 1;
+  ch.mouth.smile.rotation.z = expr === 'sad' || expr === 'cry' ? 0 : Math.PI;
+  ch.mouth.smile.scale.y = expr === 'sad' || expr === 'cry' ? 0.8 : 1;
 }
 
 // ---------------------------------------------------------------- render one character to a picture
