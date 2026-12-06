@@ -1,6 +1,7 @@
 {
  "aarti": {
   "alts": {},
+  "bands": null,
   "bpm": [
    84,
    96
@@ -38,6 +39,7 @@
     "r:ocarina"
    ]
   },
+  "bands": null,
   "bpm": [
    96,
    112
@@ -69,6 +71,7 @@
  },
  "blues": {
   "alts": {},
+  "bands": null,
   "bpm": [
    76,
    92
@@ -112,6 +115,7 @@
     "r:flute"
    ]
   },
+  "bands": null,
   "bpm": [
    96,
    110
@@ -144,6 +148,7 @@
  },
  "bowls": {
   "alts": {},
+  "bands": null,
   "bpm": [
    54,
    62
@@ -176,6 +181,7 @@
  },
  "calm": {
   "alts": {},
+  "bands": null,
   "bpm": [
    60,
    70
@@ -207,6 +213,88 @@
  },
  "carnatic": {
   "alts": {},
+  "bands": [
+   {
+    "bpm": [
+     80,
+     90
+    ],
+    "name": "veena kutcheri",
+    "parts": {
+     "counter": "r:violin",
+     "drone": "r:sw_tanpura",
+     "melody": "s:veena"
+    },
+    "rhythm": "adi",
+    "swar": true
+   },
+   {
+    "bpm": [
+     84,
+     96
+    ],
+    "name": "violin kutcheri",
+    "parts": {
+     "counter": "s:veena",
+     "drone": "r:sw_tanpura",
+     "melody": "r:violin"
+    },
+    "rhythm": "adi_trio"
+   },
+   {
+    "bpm": [
+     76,
+     88
+    ],
+    "name": "venu (flute)",
+    "parts": {
+     "counter": "r:violin",
+     "drone": "r:sw_tanpura",
+     "melody": "r:sw_bansuri"
+    },
+    "rhythm": "adi_trio"
+   },
+   {
+    "bpm": [
+     96,
+     108
+    ],
+    "name": "nadaswaram",
+    "parts": {
+     "counter": "r:shehnai",
+     "drone": "r:sw_tanpura",
+     "melody": "r:shehnai"
+    },
+    "rhythm": "thavil"
+   },
+   {
+    "bpm": [
+     88,
+     100
+    ],
+    "name": "veena and flute",
+    "parts": {
+     "counter": "r:sw_bansuri",
+     "drone": "r:sw_tanpura",
+     "melody": "s:veena"
+    },
+    "rhythm": "adi_trio"
+   },
+   {
+    "bpm": [
+     70,
+     78
+    ],
+    "name": "slow violin",
+    "pad": true,
+    "parts": {
+     "counter": "r:sw_bansuri",
+     "drone": "r:sw_tanpura",
+     "melody": "r:violin"
+    },
+    "rhythm": "adi"
+   }
+  ],
   "bpm": [
    80,
    92
@@ -239,6 +327,7 @@
  },
  "church": {
   "alts": {},
+  "bands": null,
   "bpm": [
    66,
    76
@@ -269,6 +358,7 @@
  },
  "cinematic": {
   "alts": {},
+  "bands": null,
   "bpm": [
    84,
    96
@@ -307,6 +397,7 @@
     "r:flute"
    ]
   },
+  "bands": null,
   "bpm": [
    100,
    118
@@ -346,6 +437,7 @@
     "r:shehnai"
    ]
   },
+  "bands": null,
   "bpm": [
    90,
    104
@@ -377,6 +469,93 @@
  },
  "devotional": {
   "alts": {},
+  "bands": [
+   {
+    "bpm": [
+     90,
+     100
+    ],
+    "name": "bhajan sabha",
+    "parts": {
+     "counter": "r:sw_bansuri",
+     "drone": "r:sw_tanpura",
+     "melody": "s:harmonium"
+    },
+    "rhythm": "keherwa",
+    "rhythm2": "bhajan",
+    "swar": true
+   },
+   {
+    "bpm": [
+     84,
+     94
+    ],
+    "name": "aarti",
+    "pad": true,
+    "parts": {
+     "counter": "s:harmonium",
+     "drone": "r:sw_tanpura",
+     "melody": "r:sw_bansuri"
+    },
+    "rhythm": "aarti"
+   },
+   {
+    "bpm": [
+     96,
+     108
+    ],
+    "name": "kirtan",
+    "parts": {
+     "counter": "r:sw_bansuri",
+     "drone": "r:sw_tanpura",
+     "melody": "r:sw_sitar"
+    },
+    "rhythm": "dholak",
+    "rhythm2": "bhajan"
+   },
+   {
+    "bpm": [
+     86,
+     96
+    ],
+    "name": "santoor bhajan",
+    "parts": {
+     "counter": "r:violin",
+     "drone": "r:sw_tanpura",
+     "melody": "r:sw_santoor"
+    },
+    "rhythm": "keherwa",
+    "rhythm2": "aarti",
+    "swar": true
+   },
+   {
+    "bpm": [
+     100,
+     110
+    ],
+    "name": "temple procession",
+    "parts": {
+     "counter": "s:harmonium",
+     "drone": "r:sw_tanpura",
+     "melody": "r:shehnai"
+    },
+    "rhythm": "temple_beat"
+   },
+   {
+    "bpm": [
+     78,
+     86
+    ],
+    "name": "evening prayer",
+    "pad": true,
+    "parts": {
+     "counter": "r:sw_bansuri",
+     "drone": "r:sw_tanpura",
+     "melody": "r:violin"
+    },
+    "rhythm": "keherwa"
+   }
+  ],
   "bpm": [
    88,
    100
@@ -414,6 +593,7 @@
     "r:piano"
    ]
   },
+  "bands": null,
   "bpm": [
    122,
    128
@@ -445,6 +625,7 @@
  },
  "festival": {
   "alts": {},
+  "bands": null,
   "bpm": [
    112,
    124
@@ -475,6 +656,7 @@
  },
  "folk": {
   "alts": {},
+  "bands": null,
   "bpm": [
    100,
    112
@@ -504,6 +686,7 @@
  },
  "happy": {
   "alts": {},
+  "bands": null,
   "bpm": [
    110,
    124
@@ -534,6 +717,7 @@
  },
  "hindustani": {
   "alts": {},
+  "bands": null,
   "bpm": [
    72,
    84
@@ -564,6 +748,7 @@
  },
  "jazz": {
   "alts": {},
+  "bands": null,
   "bpm": [
    84,
    98
@@ -594,6 +779,7 @@
  },
  "kids": {
   "alts": {},
+  "bands": null,
   "bpm": [
    120,
    132
@@ -630,6 +816,7 @@
     "r:vibraphone"
    ]
   },
+  "bands": null,
   "bpm": [
    72,
    84
@@ -661,6 +848,7 @@
  },
  "meditation": {
   "alts": {},
+  "bands": null,
   "bpm": [
    60,
    68
@@ -692,6 +880,7 @@
  },
  "motivational": {
   "alts": {},
+  "bands": null,
   "bpm": [
    104,
    118
@@ -735,6 +924,7 @@
     "r:horn"
    ]
   },
+  "bands": null,
   "bpm": [
    84,
    96
@@ -766,6 +956,7 @@
  },
  "romantic": {
   "alts": {},
+  "bands": null,
   "bpm": [
    76,
    86
@@ -796,6 +987,7 @@
  },
  "sad": {
   "alts": {},
+  "bands": null,
   "bpm": [
    64,
    72
@@ -825,6 +1017,7 @@
  },
  "solo": {
   "alts": {},
+  "bands": null,
   "bpm": [
    62,
    78
@@ -868,6 +1061,7 @@
     "r:accordion"
    ]
   },
+  "bands": null,
   "bpm": [
    96,
    112
@@ -918,6 +1112,60 @@
     "r:choirpad"
    ]
   },
+  "bands": [
+   {
+    "name": "bamboo dawn",
+    "parts": {
+     "drone": "r:sw_tanpura",
+     "melody": "r:shakuhachi",
+     "pad": "r:warmpad",
+     "sparkle": "s:chimes"
+    }
+   },
+   {
+    "name": "santoor temple",
+    "parts": {
+     "drone": "r:sw_tanpura",
+     "melody": "r:sw_santoor",
+     "pad": "r:choirpad"
+    }
+   },
+   {
+    "name": "sitar stillness",
+    "parts": {
+     "drone": "r:bowedpad",
+     "melody": "r:sw_sitar",
+     "pad": "r:newage"
+    }
+   },
+   {
+    "name": "harp and glass",
+    "parts": {
+     "drone": "r:wineglass",
+     "melody": "r:folkharp",
+     "pad": "r:warmpad",
+     "sparkle": "s:chimes"
+    }
+   },
+   {
+    "name": "temple bells",
+    "parts": {
+     "drone": "r:halopad",
+     "melody": "r:panflute",
+     "pad": "r:choirpad"
+    },
+    "rhythm": "bells"
+   },
+   {
+    "name": "violin prayer",
+    "parts": {
+     "drone": "r:reedorgan",
+     "melody": "r:violin",
+     "pad": "r:choirpad",
+     "sparkle": "s:chimes"
+    }
+   }
+  ],
   "bpm": [
    58,
    66
@@ -960,6 +1208,7 @@
     "r:flute"
    ]
   },
+  "bands": null,
   "bpm": [
    130,
    150
@@ -990,6 +1239,7 @@
  },
  "vedic": {
   "alts": {},
+  "bands": null,
   "bpm": [
    66,
    76
@@ -1021,6 +1271,7 @@
  },
  "wedding": {
   "alts": {},
+  "bands": null,
   "bpm": [
    100,
    112
@@ -1059,6 +1310,7 @@
     "r:trumpet"
    ]
   },
+  "bands": null,
   "bpm": [
    72,
    86
@@ -1098,6 +1350,7 @@
     "r:ocarina"
    ]
   },
+  "bands": null,
   "bpm": [
    60,
    70
