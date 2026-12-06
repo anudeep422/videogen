@@ -88,7 +88,7 @@ STUDIO_JS = r"""async () => {
   // mood lock: each mood's own settings (ragas, keys, speed, instruments, rhythm, playing style, room, tabla) must not change by accident.
   // To change a mood on purpose (with the owner's OK), run: python3 tools/check_all.py --update-mood-lock
   out.moodLock = {}; for(const [m, M] of Object.entries(S.MOODS)){ if(m === 'custom') continue; const s = S.compose({mood:m, seconds:60, seed:1});
-    out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), master:S.masterOf(s), verb:M.verb ?? null, indian:!!M.indian}; }
+    out.moodLock[m] = {scales:M.scales, keys:M.keys, bpm:M.bpm, parts:M.parts || {}, alts:M.alts || {}, rhythm:M.rhythm || null, rhythm2:M.rhythm2 || null, mstyle:M.mstyle || null, hf:s.hf || null, room:S.roomOf(s), master:S.masterOf(s), verb:M.verb ?? null, indian:!!M.indian, bands:(S.BANDS || {})[m] || null}; }
   // arrangement: tunes open differently, and instruments come and go during the song
   for(const m of ['devotional', 'happy', 'spiritual', 'motivational']){ const opens = new Set(), moves = [];
     for(let seed = 1; seed <= 6; seed++){ const s = S.compose({mood:m, seconds:60, seed}), M_ = s.meter, secs = s.sections;
@@ -181,6 +181,14 @@ STUDIO_JS = r"""async () => {
     const bp = S.compose({mood:'bollypop', seconds:60, seed}), mel = bp.tracks.find(t => /^Melody ·/.test(t.name)), drs = bp.tracks.filter(t => t.type === 'drum').map(t => t.kit);
     out.rules.push([`bollypop tune ${seed}: recorded Indian/real lead (${mel && mel.inst}), modern beat + dholak, 808 bass`, mel && /^r:/.test(mel.inst) && drs.includes('electro') && drs.includes('folk') && bp.tracks.some(t => t.inst === 's:e808')]); }
   for(const m of ['lofi', 'trap', 'edm', 'bollypop']){ const s = S.compose({mood:m, seconds:60, seed:1}); out.rules.push([`${m}: no film swells, electronic kit, room ${S.roomOf(s)}, mastering ${S.masterOf(s)}`, !s.tracks.some(t => /^Swells/.test(t.name)) && s.tracks.some(t => t.kit === 'electro')]); }
+  // bands (owner, 2026-12-06): tunes must not sound like the same band every time. Tunes 1-6 = 6 different groups of instruments,
+  // different leads, speeds and drum patterns; Carnatic never gets Western oboe / clarinet / flute
+  for(const m of ['devotional', 'spiritual', 'carnatic']){ const tunes = [1, 2, 3, 4, 5, 6].map(seed => S.compose({mood:m, seconds:60, seed}));
+    const bands = new Set(tunes.map(s => s.feat.band)), leads = new Set(tunes.map(s => (s.tracks.find(t => /^Melody ·/.test(t.name)) || {}).inst)), sp = new Set(tunes.map(s => Math.round(s.bpm / 8))),
+      rh = new Set(tunes.map(s => (s.tracks.find(t => t.type === 'drum') || {}).name || '-'));
+    out.rules.push([`${m}: tunes 1-6 use ${bands.size} bands, ${leads.size} leads, ${sp.size} speeds, ${rh.size} drum patterns`, bands.size === 6 && leads.size >= 4 && (m === 'spiritual' || (sp.size >= 3 && rh.size >= 3))]);
+    const west = tunes.flatMap(s => s.tracks.filter(t => t.type === 'inst' && /^r:(oboe|clarinet|flute|accordion|violins)$/.test(t.inst)).map(t => t.inst));
+    if(m !== 'spiritual') out.rules.push([`${m}: no Western oboe/clarinet/flute/accordion layers (${west.join(',')})`, !west.length]); }
   // spiritual (owner, 2026-12-01): calm, long notes, not the same tune or the same drone every time, no harsh flute
   { const tunes = [1, 2, 3, 4, 5, 6].map(seed => S.compose({mood:'spiritual', seconds:60, seed})), drones = new Set(), leads = new Set(), firsts = new Set(); let short = 0, all = 0, out_ = 0;
     for(const s of tunes){ const dr = s.tracks.find(t => /^Drone/.test(t.name)), mel = s.tracks.find(t => /^Melody ·/.test(t.name)), sc = S.SCALES[s.scale].s, root = S.KEYS[s.key];
