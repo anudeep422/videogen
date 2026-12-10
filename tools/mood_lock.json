@@ -686,7 +686,94 @@
  },
  "happy": {
   "alts": {},
-  "bands": null,
+  "bands": [
+   {
+    "bpm": [
+     110,
+     124
+    ],
+    "name": "toy box",
+    "pad": true,
+    "parts": {
+     "arp": "r:xylophone",
+     "bass": "r:pizz",
+     "counter": "r:glock",
+     "melody": "r:marimba"
+    },
+    "rhythm": "latin"
+   },
+   {
+    "bpm": [
+     100,
+     110
+    ],
+    "name": "ukulele sunshine",
+    "parts": {
+     "arp": "r:glock",
+     "bass": "r:acbass",
+     "counter": "r:whistle",
+     "melody": "r:ukulele"
+    },
+    "rhythm": "pop"
+   },
+   {
+    "bpm": [
+     96,
+     108
+    ],
+    "name": "flute and guitar",
+    "parts": {
+     "arp": "r:nylon",
+     "bass": "r:acbass",
+     "counter": "r:vibes",
+     "melody": "r:flute"
+    },
+    "rhythm": "latin"
+   },
+   {
+    "bpm": [
+     112,
+     124
+    ],
+    "name": "piano and strings",
+    "pad": true,
+    "parts": {
+     "arp": "r:steel",
+     "bass": "r:bassgtr",
+     "counter": "r:violin",
+     "melody": "r:grand"
+    },
+    "rhythm": "pop"
+   },
+   {
+    "bpm": [
+     108,
+     120
+    ],
+    "name": "brass parade",
+    "parts": {
+     "arp": "r:glock",
+     "bass": "r:tuba",
+     "counter": "r:clarinet",
+     "melody": "r:trumpet"
+    },
+    "rhythm": "march"
+   },
+   {
+    "bpm": [
+     116,
+     128
+    ],
+    "name": "country fair",
+    "parts": {
+     "arp": "r:banjo",
+     "bass": "r:acbass",
+     "counter": "r:whistle",
+     "melody": "r:accordion"
+    },
+    "rhythm": "country"
+   }
+  ],
   "bpm": [
    110,
    124
@@ -987,7 +1074,81 @@
  },
  "sad": {
   "alts": {},
-  "bands": null,
+  "bands": [
+   {
+    "bpm": [
+     64,
+     72
+    ],
+    "name": "piano and cello",
+    "parts": {
+     "counter": "r:violin",
+     "melody": "r:grand",
+     "pad": "r:cellos"
+    }
+   },
+   {
+    "bpm": [
+     58,
+     66
+    ],
+    "name": "solo violin",
+    "parts": {
+     "counter": "r:piano",
+     "melody": "r:violin",
+     "pad": "r:slowstr"
+    }
+   },
+   {
+    "bpm": [
+     56,
+     64
+    ],
+    "name": "cello lament",
+    "parts": {
+     "counter": "r:grand",
+     "melody": "r:cello1",
+     "pad": "r:warmpad"
+    }
+   },
+   {
+    "bpm": [
+     66,
+     76
+    ],
+    "name": "guitar memories",
+    "parts": {
+     "counter": "r:flute",
+     "melody": "r:nylon",
+     "pad": "r:slowstr"
+    }
+   },
+   {
+    "bpm": [
+     60,
+     68
+    ],
+    "name": "oboe and harp",
+    "parts": {
+     "counter": "r:harp",
+     "melody": "r:oboe",
+     "pad": "r:cellos"
+    }
+   },
+   {
+    "bpm": [
+     68,
+     76
+    ],
+    "name": "piano ballad",
+    "parts": {
+     "counter": "r:cello1",
+     "melody": "r:piano",
+     "pad": "r:warmpad"
+    },
+    "rhythm": "pop"
+   }
+  ],
   "bpm": [
    64,
    72

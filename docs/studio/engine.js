@@ -1389,7 +1389,21 @@ const BANDS = {
     {name:'venu (flute)', parts:{melody:'r:sw_bansuri', counter:'r:violin', drone:'r:sw_tanpura'}, rhythm:'adi_trio', bpm:[76, 88]},
     {name:'nadaswaram', parts:{melody:'r:shehnai', counter:'r:shehnai', drone:'r:sw_tanpura'}, rhythm:'thavil', bpm:[96, 108]},
     {name:'veena and flute', parts:{melody:'s:veena', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'adi_trio', bpm:[88, 100]},
-    {name:'slow violin', parts:{melody:'r:violin', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'adi', bpm:[70, 78], pad:true}]};
+    {name:'slow violin', parts:{melody:'r:violin', counter:'r:sw_bansuri', drone:'r:sw_tanpura'}, rhythm:'adi', bpm:[70, 78], pad:true}],
+  happy:[
+    {name:'toy box', parts:{melody:'r:marimba', counter:'r:glock', bass:'r:pizz', arp:'r:xylophone'}, rhythm:'latin', bpm:[110, 124], pad:true},
+    {name:'ukulele sunshine', parts:{melody:'r:ukulele', counter:'r:whistle', bass:'r:acbass', arp:'r:glock'}, rhythm:'pop', bpm:[100, 110]},
+    {name:'flute and guitar', parts:{melody:'r:flute', counter:'r:vibes', bass:'r:acbass', arp:'r:nylon'}, rhythm:'latin', bpm:[96, 108]},
+    {name:'piano and strings', parts:{melody:'r:grand', counter:'r:violin', bass:'r:bassgtr', arp:'r:steel'}, rhythm:'pop', bpm:[112, 124], pad:true},
+    {name:'brass parade', parts:{melody:'r:trumpet', counter:'r:clarinet', bass:'r:tuba', arp:'r:glock'}, rhythm:'march', bpm:[108, 120]},
+    {name:'country fair', parts:{melody:'r:accordion', counter:'r:whistle', bass:'r:acbass', arp:'r:banjo'}, rhythm:'country', bpm:[116, 128]}],
+  sad:[
+    {name:'piano and cello', parts:{melody:'r:grand', counter:'r:violin', pad:'r:cellos'}, bpm:[64, 72]},
+    {name:'solo violin', parts:{melody:'r:violin', counter:'r:piano', pad:'r:slowstr'}, bpm:[58, 66]},
+    {name:'cello lament', parts:{melody:'r:cello1', counter:'r:grand', pad:'r:warmpad'}, bpm:[56, 64]},
+    {name:'guitar memories', parts:{melody:'r:nylon', counter:'r:flute', pad:'r:slowstr'}, bpm:[66, 76]},
+    {name:'oboe and harp', parts:{melody:'r:oboe', counter:'r:harp', pad:'r:cellos'}, bpm:[60, 68]},
+    {name:'piano ballad', parts:{melody:'r:piano', counter:'r:cello1', pad:'r:warmpad'}, rhythm:'pop', bpm:[68, 76]}]};
 function pickBand(o){ const L = BANDS[o.mood]; if(!L || o.mood === 'build' || o.mood === 'custom') return null;
   const tune = Math.max(1, Math.floor(+o.seed || 1)), ok = b => !TASTE || (tScore('band:' + b.name, o.mood) > -1.5 && Object.values(b.parts).every(i => tScore('inst:' + i, o.mood) > -2.5));
   for(let k = 0; k < L.length; k++){ const b = L[(tune - 1 + k) % L.length]; if(ok(b)) return b; } return null; }
