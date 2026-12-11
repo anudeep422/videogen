@@ -139,8 +139,13 @@ STUDIO_JS = r"""async () => {
     let touched = 0, all = 0; for(const m of Object.keys(S.MOODS)) for(const seed of [1, 2]){ all++; if(S.compose({mood:m, seconds:60, seed}).healed.length) touched++; }
     out.rules.push([`healthy songs are left alone (${touched} of ${all} needed a fix)`, touched <= all * 0.1]); }
   // more real sound: Indian moods use the recorded Swara sitar/bansuri/santoor/tanpura; Sound Lab knobs change the code-made sound
-  { let sw = 0, n = 0; for(const m of ['devotional', 'spiritual', 'meditation', 'carnatic', 'hindustani', 'aarti']){ const s = S.compose({mood:m, seconds:30, seed:1}); n++; if(s.tracks.some(t => /^r:sw_/.test(t.inst || ''))) sw++; }
-    out.rules.push([`Indian moods use the Swara recorded instruments (${sw} of ${n})`, sw >= n - 1]);
+  // real sounds only (owner, 2026-12-11): the computer-made Indian melody sounds (Swara, veena, harmonium, GM shehnai/sitar) never play
+  // unless you choose them yourself; the drums stay
+  { const FAKE = /^(s:(bansuri|veena|sitar|santoor|harmonium|tanpura|guitar|vibraphone|organ|kalimba)|r:(sw_bansuri|sw_sitar|sw_santoor|sw_tanpura|shehnai|sitar_rec|dulcimer|reedorgan))$/, fakeBad = [];
+    for(const [m] of Object.entries(S.MOODS)){ if(m === 'custom') continue; for(const seed of [1, 2, 3, 4]){ const s = S.compose({mood:m, seconds:30, seed}); for(const t of s.tracks) if(t.type === 'inst' && FAKE.test(t.inst)) fakeBad.push(m + seed + ':' + t.inst); } }
+    const own = S.compose({mood:'devotional', seconds:30, seed:1, lead:'s:veena'});
+    out.rules.push([`every mood plays only real recorded melody sounds (${fakeBad.slice(0, 4).join(', ') || 'none fake'})`, !fakeBad.length]);
+    out.rules.push(['a sound you choose yourself is kept (veena as lead)', own.tracks.some(t => t.inst === 's:veena')]);
     const Y = window.VG_SYNTH, a = Y.note('veena', 220, 1, {vel:0.8, seed:1}); Y.TUNE.veena = {bright:0.8, buzz:0.9}; const b = Y.note('veena', 220, 1, {vel:0.8, seed:1}); delete Y.TUNE.veena;
     let d = 0; for(let i = 0; i < Math.min(a.length, b.length); i++) d += Math.abs(a[i] - b[i]); out.rules.push(['Sound Lab numbers change the instrument sound', d > 1]);
     // Sound Lab: the original sound for everyone must stay exactly the same (fingerprint of the default notes)
@@ -183,13 +188,20 @@ STUDIO_JS = r"""async () => {
     out.rules.push([`bollypop tune ${seed}: recorded Indian/real lead (${mel && mel.inst}), modern beat + dholak, 808 bass`, mel && /^r:/.test(mel.inst) && drs.includes('electro') && drs.includes('folk') && bp.tracks.some(t => t.inst === 's:e808')]); }
   for(const m of ['lofi', 'trap', 'edm', 'bollypop']){ const s = S.compose({mood:m, seconds:60, seed:1}); out.rules.push([`${m}: no film swells, electronic kit, room ${S.roomOf(s)}, mastering ${S.masterOf(s)}`, !s.tracks.some(t => /^Swells/.test(t.name)) && s.tracks.some(t => t.kit === 'electro')]); }
   // bands (owner, 2026-12-06; happy + sad 2026-12-10): tunes must not sound like the same band every time. Tunes 1-6 = 6 different groups of instruments,
-  // different leads, speeds and drum patterns; Carnatic never gets Western oboe / clarinet / flute
+  // different leads, speeds and drum patterns
   for(const m of ['devotional', 'spiritual', 'carnatic', 'happy', 'sad']){ const tunes = [1, 2, 3, 4, 5, 6].map(seed => S.compose({mood:m, seconds:60, seed}));
     const bands = new Set(tunes.map(s => s.feat.band)), leads = new Set(tunes.map(s => (s.tracks.find(t => /^Melody ·/.test(t.name)) || {}).inst)), sp = new Set(tunes.map(s => Math.round(s.bpm / 8))),
       rh = new Set(tunes.map(s => (s.tracks.find(t => t.type === 'drum') || {}).name || '-'));
     out.rules.push([`${m}: tunes 1-6 use ${bands.size} bands, ${leads.size} leads, ${sp.size} speeds, ${rh.size} drum patterns`, bands.size === 6 && leads.size >= 4 && (m === 'spiritual' || sp.size >= 3) && (['spiritual', 'sad'].includes(m) || rh.size >= 3)]);
-    const west = tunes.flatMap(s => s.tracks.filter(t => t.type === 'inst' && /^r:(oboe|clarinet|flute|accordion|violins)$/.test(t.inst)).map(t => t.inst));
-    if(['devotional', 'carnatic'].includes(m)) out.rules.push([`${m}: no Western oboe/clarinet/flute/accordion layers (${west.join(',')})`, !west.length]); }
+  }
+  // tune shape (owner, 2026-12-11): the opening line comes back like a hook, and the chorus sits higher than the verse
+  for(const m of ['devotional', 'carnatic', 'happy', 'romantic']){ let hit = 0, n = 0, up = 0, nl = 0;
+    for(let seed = 1; seed <= 6; seed++){ const s = S.compose({mood:m, seconds:90, seed}), bpb = s.meter, N = s.tracks.filter(t => /^Melody/.test(t.name)).flatMap(t => t.notes).sort((a, b) => a.t - b.t);
+      const inS = sec => N.filter(x => x.t >= sec.b0 * bpb && x.t < (sec.b0 + sec.n) * bpb), open = sec => inS(sec).slice(0, 4).map(x => (x.t - sec.b0 * bpb).toFixed(2) + ':' + (x.m % 12)).join(' ');
+      for(const ty of ['A', 'B']){ const L = s.sections.filter(x => x.type === ty); for(let i = 1; i < L.length; i++){ n++; if(open(L[i]) && open(L[i]) === open(L[0])) hit++; } }
+      const A = s.sections.find(x => x.type === 'A'), B = s.sections.find(x => x.type === 'B'), mean = v => v.reduce((p, q) => p + q.m, 0) / v.length;
+      if(A && B && inS(A).length && inS(B).length){ nl++; if(mean(inS(B)) > mean(inS(A)) + 1.5) up++; } }
+    out.rules.push([`${m}: the hook comes back in ${hit} of ${n} later verses/choruses, chorus higher in ${up} of ${nl} tunes`, hit >= n * 0.4 && up >= nl * 0.6]); }
   // spiritual (owner, 2026-12-01): calm, long notes, not the same tune or the same drone every time, no harsh flute
   { const tunes = [1, 2, 3, 4, 5, 6].map(seed => S.compose({mood:'spiritual', seconds:60, seed})), drones = new Set(), leads = new Set(), firsts = new Set(); let short = 0, all = 0, out_ = 0;
     for(const s of tunes){ const dr = s.tracks.find(t => /^Drone/.test(t.name)), mel = s.tracks.find(t => /^Melody ·/.test(t.name)), sc = S.SCALES[s.scale].s, root = S.KEYS[s.key];

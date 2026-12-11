@@ -966,8 +966,8 @@ function tasteSummary(t){ if(!t || !t.f) return {likes:[], dislikes:[]}; const a
   return {likes:s.filter(x => x[1] > 0.4).slice(0, 6).map(x => x[0]), dislikes:s.filter(x => x[1] < -0.4).slice(-6).reverse().map(x => x[0])}; }
 // the music judge: scores a phrase the way a teacher would — smooth steps, few wild jumps, notes that sit on the chord,
 // enough different notes (not one note again and again), a sensible number of notes, and an ending that comes home
-const JUDGE = {tries:10};
-function judge(song, notes, sec, bpb){
+const JUDGE = {tries:16};
+function judge(song, notes, sec, bpb, ctx = {}){
   if(!notes.length) return -99; const N = notes.slice().sort((a, b) => a.t - b.t), r = rootOf(song) % 12, nb = Math.max(1, sec.n);
   let iv = 0, leaps = 0, same = 0, run = 0, onCh = 0, beats = 0;
   for(let i = 1; i < N.length; i++){ const d = Math.abs(N[i].m - N[i - 1].m); iv += d; if(d > 7) leaps++; if(d === 0){ run++; if(run >= 3) same++; } else run = 0; }
@@ -992,6 +992,12 @@ function judge(song, notes, sec, bpb){
   const top = Math.max(...N.map(x => x.m)), tops = N.filter(x => x.m === top), tp = tops[0].t / span;
   s += tops.length <= 2 ? 0.8 : -Math.min(2, (tops.length - 2) * 0.4);
   if(sec.type === 'B') s += tp > 0.2 && tp < 0.85 ? 1.2 : -0.5;
+  // song shape (owner, 2026-12-11): a hook that comes back, question and answer, a chorus that lifts, a last line that comes home
+  if(nb >= 4){ const a0 = N[0].t - (N[0].t % bpb), on = k => new Set(N.filter(x => x.t >= a0 + k * bpb && x.t < a0 + (k + 1) * bpb).map(x => ((x.t - a0) % bpb).toFixed(2)));
+    const A = on(0), C = on(2); if(A.size && C.size) s += [...A].filter(x => C.has(x)).length / Math.max(A.size, C.size) * 2;   // bar 3 answers bar 1 with the same rhythm: the hook
+    const half = N.filter(x => x.t < a0 + 2 * bpb); if(half.length && half.length < N.length){ const e = ((half[half.length - 1].m - r) % 12 + 12) % 12; s += e === 0 ? -0.8 : 1.2; } }   // the first line asks (ends away from home)
+  if(sec.type === 'B' && ctx.verse){ const mean = N.reduce((a, x) => a + x.m, 0) / N.length; s += Math.max(-2, Math.min(2, mean - ctx.verse.mean - 1)); s += top > ctx.verse.top ? 1.5 : top < ctx.verse.top ? -1.5 : 0; }
+  if(ctx.last) s += last === 0 ? 3 : -2;
   return s + tasteMel(N) * 1.5;                       // plus: closer to the tunes you liked (weighted so taste still counts next to the rules above)
 }
 function auto(song, tr, kind, seed = 1, bars, opts = {}){
@@ -1070,14 +1076,19 @@ function auto(song, tr, kind, seed = 1, bars, opts = {}){
     const sc = (SCALES[song.scale] || SCALES.major).s, map = swaraMap(sc), list = phraseList(song);
     let sa = r + 12; while(sa < lo + 5) sa += 12; while(sa > hi - 10) sa -= 12;
     const total = nb * bpb; let t = 0, last = sa, nextCad = Math.min(total, 4 * bpb), cadN = 0, motif = null;
+    // the hook: the opening phrase of the first verse (or chorus) comes back at the start of later ones, like a bhajan refrain
+    if(opts.hook && opts.hook.length && R() < 0.8){ for(const h of opts.hook) if(h.t + h.d <= nextCad - 2){ let m = h.m; while(m < lo) m += 12; while(m > hi) m -= 12; out.push({t:h.t, d:h.d, m, v:h.v}); last = m; t = h.t + h.d / 0.95; } if(out.length) t += 0.5; }   // a breath after the hook
     while(t < total - 0.25){
       const cands = [0, 1, 2].map(() => phrasePitches(R.pick(list), map, sa)).filter(c => c.length);
       if(!cands.length) break;
       let ph = cands.reduce((b, c) => Math.abs(c[0] - last) < Math.abs(b[0] - last) ? c : b, cands[0]);
+      const avg = c => c.reduce((a, b) => a + b, 0) / c.length;
+      if(opts.sec === 'B' && R() < 0.6) ph = cands.reduce((b, c) => avg(c) > avg(b) ? c : b, cands[0]);   // the chorus sits higher in the raga
       if(opts.sec === 'B' && t > total * 0.3 && t < total * 0.75) ph = cands.reduce((b, c) => Math.max(...c) > Math.max(...b) ? c : b, cands[0]);   // the chorus reaches its high point in the middle
       if(opts.style === 'motif' && motif && R() < 0.5){ const pool = scaleMidis(song, lo - 12, hi + 12), st = R() < 0.5 ? 1 : -1; ph = motif.map(m => { const i = pool.indexOf(m); return i >= 0 ? pool[Math.max(0, Math.min(pool.length - 1, i + st))] : m; }); }
       else if(!motif) motif = ph.slice();
       if(Math.abs(ph[0] - last) > 7) ph = ph.map(m => m + (ph[0] > last ? -12 : 12) * (Math.abs(ph[0] - last) > 9 ? 1 : 0));
+      if(opts.sec === 'B' && ph.some(m => m < sa) && ph.every(m => m < sa ? m + 12 <= hi : true)) ph = ph.map(m => m < sa ? m + 12 : m);   // the chorus stays above Sa
       ph = ph.map(m => { while(m < lo) m += 12; while(m > hi) m -= 12; return m; });
       for(let i = 0; i < ph.length && t < nextCad - 2.25; i++){
         const lastOne = i === ph.length - 1, d = lastOne ? R.pick(opts.style === 'lively' ? [1, 1, 1.5] : [1, 1, 1.5, 2]) : R.pick(opts.style === 'flow' ? [1, 1, 0.5, 1.5] : opts.style === 'lively' ? [0.5, 0.5, 0.25, 0.25, 0.5] : [0.5, 0.5, 0.5, 1, 0.5]);
@@ -1405,8 +1416,38 @@ const BANDS = {
     {name:'oboe and harp', parts:{melody:'r:oboe', counter:'r:harp', pad:'r:cellos'}, bpm:[60, 68]},
     {name:'piano ballad', parts:{melody:'r:piano', counter:'r:cello1', pad:'r:warmpad'}, rhythm:'pop', bpm:[68, 76]}]};
 function pickBand(o){ const L = BANDS[o.mood]; if(!L || o.mood === 'build' || o.mood === 'custom') return null;
-  const tune = Math.max(1, Math.floor(+o.seed || 1)), ok = b => !TASTE || (tScore('band:' + b.name, o.mood) > -1.5 && Object.values(b.parts).every(i => tScore('inst:' + i, o.mood) > -2.5));
+  const tune = Math.max(1, Math.floor(+o.seed || 1)), ok = b => !TASTE || (tScore('band:' + b.name, o.mood) > -1.5 && Object.values(b.parts).every(i => tScore('inst:' + i, o.mood) > -2.5 && tScore('inst:' + realOf(i), o.mood) > -2.5));
   for(let k = 0; k < L.length; k++){ const b = L[(tune - 1 + k) % L.length]; if(ok(b)) return b; } return null; }
+// real sounds only (owner, 2026-12-11): the Indian melody sounds are computer-made and sound fake, so every song
+// plays them on the nearest real recorded instrument instead. The ragas, gamaka slides and Indian drums stay.
+// (Instruments you choose yourself are kept.)
+const REAL_FOR = {'r:sw_bansuri':['r:flute', 'r:recorder', 'r:clarinet'], 's:bansuri':['r:flute', 'r:recorder', 'r:clarinet'],
+  'r:shehnai':['r:oboe', 'r:ehorn', 'r:clarinet'],
+  's:veena':['r:violin', 'r:harp', 'r:viola1'], 'r:sw_sitar':['r:violin', 'r:harp', 'r:viola1'], 's:sitar':['r:violin', 'r:harp', 'r:viola1'], 'r:sitar_rec':['r:violin', 'r:harp', 'r:viola1'],
+  'r:sw_santoor':['r:harp', 'r:vibes', 'r:marimba'], 's:santoor':['r:harp', 'r:vibes', 'r:marimba'], 'r:dulcimer':['r:harp', 'r:vibes', 'r:marimba'],
+  's:harmonium':['r:clarinet', 'r:violas', 'r:bassoon'], 'r:reedorgan':['r:clarinet', 'r:violas', 'r:bassoon'],
+  'r:sw_tanpura':['r:cellos', 'r:slowstr', 'r:violas'], 's:tanpura':['r:cellos', 'r:slowstr', 'r:violas'],
+  's:guitar':['r:nylon', 'r:steel'], 's:vibraphone':['r:vibes', 'r:marimba'], 's:organ':['r:pipeorgan', 'r:violas'], 's:kalimba':['r:kalimba_ke', 'r:marimba']};
+const TANPURA = new Set(['r:sw_tanpura', 's:tanpura']);
+const realOk = id => INSTRUMENTS[id] && !(TASTE && tScore('inst:' + id, '') < -2.5);
+const realOf = id => REAL_FOR[id] ? (REAL_FOR[id].find(realOk) || REAL_FOR[id][0]) : id;
+function realSounds(song, o){
+  if(o.mood === 'build' || o.mood === 'custom') return;   // you picked these yourself
+  const mine = new Set([o.lead, o.support, ...Object.values(o.parts || {})].filter(Boolean)), taken = new Set(song.tracks.filter(t => t.type === 'inst' && !REAL_FOR[t.inst]).map(t => t.inst + '|' + t.name.split(' · ')[0]));
+  const used = new Map();   // the same fake sound becomes the same real one everywhere in the song
+  for(const t of song.tracks){ if(t.type !== 'inst' || !REAL_FOR[t.inst] || mine.has(t.inst)) continue;
+    let to = used.get(t.inst); if(!to){ const others = new Set(song.tracks.filter(x => x !== t && x.type === 'inst' && !REAL_FOR[x.inst]).map(x => x.inst).concat([...used.values()]));
+      to = REAL_FOR[t.inst].filter(x => INSTRUMENTS[x] && !(TASTE && tScore('inst:' + x, o.mood) < -2.5)).find(x => !others.has(x)) || REAL_FOR[t.inst].find(x => INSTRUMENTS[x]); used.set(t.inst, to); }
+    const I = INSTRUMENTS[to], lo = I.range[0], hi = I.range[1], old = INSTRUMENTS[t.inst] ? INSTRUMENTS[t.inst].label : '';
+    if(TANPURA.has(t.inst) && t.notes.length){   // a bowed drone holds Sa and Pa (or Ma / Ni) long and soft, it does not pluck every beat
+      const N = t.notes.slice().sort((a, b) => a.t - b.t), pcs = [...new Set(N.map(n => n.m % 12))].slice(0, 2), t0 = N[0].t, t1 = Math.max(...N.map(n => n.t + Math.min(n.d, 2)));
+      const low = pc => { let m = lo + ((pc - lo) % 12 + 12) % 12; if(m < lo + 2) m += 12; return m; }, out = [];
+      for(let a = t0; a < t1 - 0.5; a += 8){ const d = Math.min(8, t1 - a) + 0.15; pcs.forEach((pc, i) => out.push({t:a, d, m:low(pc), v:i ? 0.32 : 0.4})); }
+      t.notes = out; }
+    { const fits = k => t.notes.filter(n => n.m + k >= lo && n.m + k <= hi).length, k = [0, 12, -12, 24, -24].reduce((b, x) => fits(x) > fits(b) ? x : b, 0);   // move the whole part together, so the tune keeps its shape
+      for(const n of t.notes){ n.m += k; while(n.m < lo) n.m += 12; while(n.m > hi) n.m -= 12; } }
+    t.inst = to; if(old) t.name = t.name.replace(old, I.label); }
+}
 function compose_(o){
   let M = o.mood === 'custom' ? customMood(o.custom) : o.mood === 'build' ? buildMood(o.build) : MOODS[o.mood] || MOODS.spiritual; const band = pickBand(o);
   if(band) M = {...M, parts:{...band.parts}, alts:{}, rhythm:band.rhythm || null, rhythm2:band.rhythm2 || null, bpm:band.bpm || M.bpm};
@@ -1508,14 +1549,24 @@ function compose_(o){
       const sd = (sec.type === 'B' ? seedB + (sec.round % 3) * 2027 + sec.occ * 331 : sec.type === 'C' ? seedC + sec.round * 503 : seedA + sec.round * 1013 + sec.occ * 211);   // the chorus returns now and then; everything else is new
       const shift = role === 'melody' && sec.type === 'B' ? 5 : role === 'counter' ? 7 : 0;
       if(role === 'drone' && M.calm && !song.droneTune){ const sc0 = (SCALES[song.scale] || SCALES.major).s, ok = ['pa', ...(sc0.includes(5) ? ['ma'] : []), ...(sc0.includes(11) || sc0.includes(10) ? ['ni'] : [])]; const R4 = rng(seedA + 991); song.droneTune = R4.pick(ok); song.droneSlow = R4() < 0.5; }
-      const mk = j => auto(song, tr, kind, sd + j * 7907 + (role === 'counter' ? 17 : 0) + (role === 'melody' && sec.type === 'B' ? 7 : 0), sec.n, {shift, style:role === 'melody' ? style : 'balanced', mstyle:role === 'melody' ? M.mstyle : null, sec:/^[ABC]$/.test(sec.type) ? sec.type : 'A', droneTune:song.droneTune, droneSlow:song.droneSlow});
+      const hooks = song._hooks || (song._hooks = {}), hk = role === 'melody' && kind === 'raga' && /^[AB]$/.test(sec.type) ? hooks[sec.type] : null, hk2 = role === 'melody' && kind === 'melody' && /^[AB]$/.test(sec.type) && sec.n >= 4 ? hooks[sec.type] : null, R5 = rng(sd + 4421);
+      const mk = j => auto(song, tr, kind, sd + j * 7907 + (role === 'counter' ? 17 : 0) + (role === 'melody' && sec.type === 'B' ? 7 : 0), sec.n, {shift, style:role === 'melody' ? style : 'balanced', mstyle:role === 'melody' ? M.mstyle : null, sec:/^[ABC]$/.test(sec.type) ? sec.type : 'A', droneTune:song.droneTune, droneSlow:song.droneSlow, hook:hk});
       // music judge: for the tune itself, write several versions, score each, keep the best one
-      let notes = mk(0);
+      // Western tunes: the first line of the verse / chorus comes back (the rest of the section is new), most of the time
+      const withHook = hk2 && R5() < 0.75 ? ns => [...hk2, ...ns.filter(x => x.t >= 2 * bpb)] : ns => ns;
+      let notes = withHook(mk(0));
       if(role === 'melody' && /^[ABC]$/.test(sec.type) && !/^(chant|hum|drone)$/.test(kind) && !plainMood){
         const used = song._used || (song._used = new Map()), sig = ns => ns.map(x => x.t.toFixed(1) + ':' + x.m).join(';');
-        const score = ns => judge(song, ns, sec, bpb) - (used.get(sig(ns)) || 0) * 3;   // a phrase already heard in this song loses points
+        const ctx = {verse:song._verse, last:sec === mains.filter(x => x.type !== 'C' && plays(x, 'melody')).pop()}, score = ns => judge(song, ns, sec, bpb, ctx) - (used.get(sig(ns)) || 0) * 3;   // a phrase already heard in this song loses points
         let best = score(notes), tries = 1;
-        for(let j = 1; j < JUDGE.tries; j++){ const c = mk(j), sc = score(c); tries++; if(sc > best){ best = sc; notes = c; } }
+        for(let j = 1; j < JUDGE.tries; j++){ const c = withHook(mk(j)), sc = score(c); tries++; if(sc > best){ best = sc; notes = c; } }
+        // raga chorus (like the anupallavi): if it is not above the verse, move it up the raga by 1-3 notes and end it on Sa
+        if(kind === 'raga' && sec.type === 'B' && song._verse && notes.length){ const I = INSTRUMENTS[inst] || {range:[48, 84]}, pool = scaleMidis(song, I.range[0], I.range[1]), mean = ns => ns.reduce((a, x) => a + x.m, 0) / ns.length;
+          if(mean(notes) < song._verse.mean + 1.5) for(const k of [1, 2, 3]){ const up = notes.map(x => { const i = pool.indexOf(x.m); return i >= 0 && pool[i + k] !== undefined ? {...x, m:pool[i + k]} : null; });
+            if(up.every(Boolean) && mean(up) >= song._verse.mean + 1.5){ const L = up[up.length - 1], r0 = rootOf(song) % 12; let sa = pool.filter(m => m % 12 === r0).reduce((b, m) => Math.abs(m - L.m) < Math.abs(b - L.m) ? m : b, L.m); L.m = sa; notes = up; break; } } }
+        if(kind === 'raga' && /^[AB]$/.test(sec.type) && !hooks[sec.type] && notes.length){ const h = []; for(const x of notes){ if(x.d >= 1.4 || h.length >= 6) break; h.push(x); } if(h.length >= 3) hooks[sec.type] = h; }
+        if(kind === 'melody' && /^[AB]$/.test(sec.type) && sec.n >= 4 && !hooks[sec.type]){ const h = notes.filter(x => x.t < 2 * bpb && x.t + x.d <= 2 * bpb + 0.01); if(h.length >= 3) hooks[sec.type] = h; }
+        if(sec.type === 'A' && !song._verse && notes.length) song._verse = {mean:notes.reduce((a, x) => a + x.m, 0) / notes.length, top:Math.max(...notes.map(x => x.m))};
         used.set(sig(notes), (used.get(sig(notes)) || 0) + 1); song.judged = (song.judged || 0) + tries; }
       if(sec.type === 'intro' && role === 'arp') notes = notes.map(x => ({...x, v:x.v * 0.8}));
       if(sec.type === 'intro' && arr.introOrder && sec.n >= 4 && arr.introOrder.indexOf(role) === 1) notes = notes.filter(x => x.t >= 2 * bpb);   // the second part joins later
@@ -1630,10 +1681,11 @@ function compose_(o){
     takeTurns([song.tracks.find(t => /^Melody ·/.test(t.name)), song.tracks.find(t => /^Second melody/.test(t.name))], M.leads || [], id => `Melody · ${INSTRUMENTS[id].label}`);
     for(const [role, ids] of Object.entries(M.rot || {})) takeTurns([song.tracks.find(t => t.type === 'inst' && t.inst === ids[0] && t.name.startsWith(ROLE_NAME[role]))], ids, id => `${ROLE_NAME[role]} · ${INSTRUMENTS[id].label}`);
   }
+  realSounds(song, o);
   song.feel = 0.6; song.gamaka = M.indian ? 0.7 : 0; song.style = style; song.hf = M.hf || HF_MOOD[o.mood] || null; song.mood = o.mood; if(M.room) song.autoRoom = M.room; if(M.master) song.autoMaster = M.master;
   if(M.electro) electroize(song, M, rng(seedA + 4049), secs_, o);
   if(M.calm) for(const t of song.tracks){ if(/^Chords/.test(t.name)) t.vol = 0.36; if(/^Chimes/.test(t.name)) t.vol = 0.22; if(/^Drone/.test(t.name) && INSTRUMENTS[t.inst] && INSTRUMENTS[t.inst].sustain) t.vol = 0.4; }   // calm: the lead is in front, the rest is a soft cushion
-  delete song._used;
+  delete song._used; delete song._verse; delete song._hooks;
   { const r0 = (bpm0 - M.bpm[0]) / Math.max(1, M.bpm[1] - M.bpm[0]), mel = song.tracks.filter(t => t.type === 'inst' && /^(Melody|Second melody|Answer)/.test(t.name)).flatMap(t => t.notes);
     song.feat = {band:band ? band.name : undefined, raga:scale, insts:[...new Set(song.tracks.filter(t => t.type === 'inst').map(t => t.inst))], style, shape:shape.join(''), intro:introMode, speed:r0 < 0.34 ? 'slow' : r0 > 0.66 ? 'fast' : 'mid', mel:melMetrics(mel)}; }
   song.sections = secs_.map(s => ({type:s.type, b0:s.b0, n:s.n}));
