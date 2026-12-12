@@ -437,11 +437,11 @@ async def main():
                 const edges = imgs.every(o => (o.keys.scaleX || []).every(k => k.v >= 1.05));
                 for(const t of [0.5, 4.2, 8.0, 12.4]){ setTime(t); draw(); }
                 setTime(0.5); openThumb(); document.getElementById('thTitle').value = 'ఓం నమః శివాయ'; document.getElementById('thLine2').value = '10 min'; thumbRender();
-                const cv = document.getElementById('thPrev'), px = cv.getContext('2d').getImageData(0, 0, 1280, 720).data; let lit = 0; for(let i = 0; i < px.length; i += 4000) if(px[i] + px[i + 1] + px[i + 2] > 600) lit++;
+                const cv = document.getElementById('thPrev'), px = cv.getContext('2d').getImageData(0, 0, 1280, 720).data; let lit = 0; for(let i = 0; i < px.length; i += 400) if(px[i] > 220 && px[i + 1] > 190 && px[i + 2] < 90) lit++;   // yellow title letters
                 document.getElementById('thumbModal').style.display = 'none';
                 return [P.duration, imgs.length, imgs.filter(o => o.keys.opacity).length, edges, allObjects().filter(o => o.type === 'text').length, cv.width + 'x' + cv.height, lit]; }""")
             check(abs(r[0] - 12.6) < 0.05 and r[1] == 3 and r[2] == 2 and r[3] and r[4] >= 2, f'Photo story: 3 photos zoom and fade, title and end words, {r[0]} s ({r})')
-            check(r[5] == '1280x720' and r[6] > 5, f'Thumbnail is 1280x720 with bright title letters ({r[5]}, {r[6]})')
+            check(r[5] == '1280x720' and r[6] > 50, f'Thumbnail is 1280x720 with yellow title letters ({r[5]}, {r[6]})')
             check(not errs, 'animator has no errors ' + str(errs[:2])); await pg.close()
             await b.close()
     finally:
