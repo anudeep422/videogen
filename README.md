@@ -70,6 +70,10 @@ YouTube & social (channel intro, subscribe end screen, Top 5 Shorts, square quot
 birthday, good morning Reel). Open one, select a text, tap **✏️ Edit text**, then **🎬 Export video**.
 Add your own in `docs/animate/templates.js`.
 
+**📷 Photo story:** choose your photos; each one slowly zooms and moves (Ken Burns) and fades into the next, with a title on the first photo, words on the last, and music from the Studio for the exact length. 16:9, 9:16 or 1:1, 3–12 s per photo. Everything stays editable; export the MP4 as usual (`docs/animate/photostory.js`).
+
+**🖼️ Thumbnail:** a 1280×720 YouTube thumbnail from the video frame at the play line (captions left out) or from a photo, with a big outlined title (Telugu or English), a second line, 4 colour styles, bottom or left placement and a shade behind the words. Download as PNG.
+
 **🎵 Stage 4 (now): Sound.** Six background music styles made by code (calm flute, tanpura drone, happy, corporate,
 epic war drums, festival dhol and shehnai) and 15 sound effects (whoosh, pop, ding, temple bell, conch, drum, sword clash,
 explosion, horse gallop, applause, birds, sparkle, cartoon bonk, boing, slide whistle). All are royalty free and no AI.
