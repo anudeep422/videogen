@@ -413,6 +413,16 @@ async def main():
                 for(const k of Object.keys(VG_FX.KINDS)){ const f = VG_FX.make(k, P.width, P.height); f.id = uid(); f.show = [0, 3]; L.objects.push(f); }
                 for(const t of [0.2, 1.1, 2.5]){ setTime(t); draw(); } return n; }""")
             check(not errs, f'{n} character + action combinations and every effect draw ' + str(errs[:2]))
+            # Egg cartoon style (people; animals keep their own look): every character, action and face draws, with caps / hats / glasses, and actually paints the figure
+            r = await pg.evaluate("""() => { const cv = document.createElement('canvas'); cv.width = 260; cv.height = 300; const g = cv.getContext('2d'); let n = 0, blank = [];
+                const faces = ['happy','sad','surprised','angry','focus','shock','cry','scream'], wears = [undefined, 'cap', 'hat'];
+                for(const pr of Object.keys(VG_CHAR.PRESETS).filter(k => !VG_CHAR.PRESETS[k].animal)) for(const [a] of VG_CHAR.ACTIONS){ const o = VG_CHAR.make(pr); o.expr = faces[n % 8]; o.actions = [{a, t0:0, t1:3}]; o.look = {style2:'egg', wear:wears[n % 3], glasses:n % 2 === 0};
+                  for(const t of [0.2, 1.3]){ g.clearRect(0, 0, 260, 300); g.save(); g.translate(130, 280); VG_CHAR.draw(g, o, t); g.restore(); }
+                  const d = g.getImageData(0, 0, 260, 300).data; let px = 0; for(let i = 3; i < d.length; i += 16) if(d[i] > 0) px++; if(px < 300) blank.push(pr + '/' + a); n++; }
+                return [n, blank]; }""")
+            check(not errs and not r[1], f'Egg cartoon style: {r[0]} character + action + face combinations draw ' + str(r[1][:3] + errs[:2]))
+            ok = await pg.evaluate("""() => !!document.querySelector('#cStyle option[value=egg]') && !!document.getElementById('cWear') && !!document.getElementById('cGlasses')""")
+            check(ok, 'Egg cartoon, head wear and glasses can be chosen in the Character panel')
             ok = await pg.evaluate("""() => { P.layers.forEach(l => l.objects = []); insertLib(VG_LIBRARY.find(i => i.name === 'Twinkle star')); const o = P.layers[curLayer].objects.slice(-1)[0]; selId = o.id; setTime(0);
                 startPathMode(); startPath(100, 300); for(let i = 1; i < 20; i++) act.move(0, 0, 100 + i * 20, 300 - i * 5); act.end(); return !!(o.keys && o.keys.x && o.keys.x.length > 3); }""")
             check(ok, 'motion path creates a route')

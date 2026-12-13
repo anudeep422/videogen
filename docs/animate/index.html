@@ -126,7 +126,9 @@
       <div id="cActs" class="presets"></div>
       <div class="row" style="margin-top:6px"><button id="cTurn">Turn ↔</button><button id="cDelAct">Remove action here</button><button id="cClearAct">Remove all actions</button></div>
       <div class="f"><label>Face</label><select id="cExpr"><option value="happy">😊 Happy</option><option value="sad">😢 Sad</option><option value="surprised">😮 Surprised</option><option value="focus">😤 Serious focus</option><option value="shock">😨 Shock</option><option value="cry">😭 Crying</option><option value="scream">😱 Screaming</option><option value="angry">😠 Angry</option></select></div>
-      <div class="f"><label>Drawing style</label><select id="cStyle"><option value="">Cartoon (outlines, big eyes)</option><option value="simple">Simple (flat)</option><option value="pastel">Flat pastel (Canva style)</option></select></div>
+      <div class="f"><label>Drawing style</label><select id="cStyle"><option value="">Cartoon (outlines, big eyes)</option><option value="simple">Simple (flat)</option><option value="pastel">Flat pastel (Canva style)</option><option value="egg">🥚 Egg cartoon (story shorts)</option></select></div>
+      <div class="f"><label>Head wear</label><select id="cWear"><option value="">As made</option><option value="cap">🧢 Cap</option><option value="hat">🤠 Hat</option></select></div>
+      <label class="hint" style="display:block;margin:2px 0 6px"><input type="checkbox" id="cGlasses"> 👓 Glasses</label>
       <div class="f"><label>Lip sync</label><select id="cLip" title="Mouth moves with a voice recording"><option value="">Off</option></select></div>
       <div class="f"><label>Skin</label><input type="color" id="cSkin"></div>
       <div class="f"><label>Hair</label><input type="color" id="cHair"></div>
@@ -1417,7 +1419,7 @@ function syncCharUI(){
   if(!o) return; const L = Object.assign({}, VG_CHAR.PRESETS[o.preset], o.look || {});
   const vcs = (P.audio || []).filter(c => c.kind === 'voice' || c.kind === 'file');
   $('cLip').innerHTML = '<option value="">Off</option><option value="voice">🎙️ All my voice recordings</option>' + vcs.map(c => `<option value="clip:${c.id}">${KIND[c.kind]} ${c.name.replace(/</g, '&lt;')}</option>`).join('');
-  $('cLip').value = o.lip || ''; $('cStyle').value = (o.look && o.look.style2) || '';
+  $('cLip').value = o.lip || ''; $('cStyle').value = (o.look && o.look.style2) || ''; $('cWear').value = L.wear || ''; $('cGlasses').checked = !!L.glasses;
   $('cExpr').value = o.expr || 'happy'; $('cSkin').value = L.skin; $('cHair').value = L.hair; $('cTop').value = L.top; $('cBot').value = L.bottom;
   // animals: their own action buttons; hide face and hair settings
   const acts = VG_CHAR.actionsFor ? VG_CHAR.actionsFor(o.preset) : VG_CHAR.ACTIONS, key = acts.map(a => a[0] + a[1]).join();
@@ -1471,6 +1473,8 @@ function sayBubble(){
   $('cDelAct').onclick = () => { const o = selChar(); if(!o) return; pushUndo(); o.actions = (o.actions || []).filter(s => !(T >= s.t0 && T <= s.t1)); afterEdit(); draw(); };
   $('cClearAct').onclick = () => { const o = selChar(); if(!o) return; pushUndo(); o.actions = []; afterEdit(); draw(); };
   $('cStyle').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.look = {...(o.look || {}), style2:e.target.value || undefined}; draw(); autosave(); };
+  $('cWear').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.look = {...(o.look || {}), wear:e.target.value || undefined}; draw(); autosave(); };
+  $('cGlasses').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.look = {...(o.look || {}), glasses:e.target.checked || undefined}; draw(); autosave(); };
   $('cLip').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.lip = e.target.value || undefined; (P.audio || []).forEach(c => (c.kind === 'voice' || c.kind === 'file') && loadClip(c)); draw(); autosave();
     if(o.lip) toast('Lip sync on: the mouth follows the voice. Press ▶ to see it'); };
   $('cExpr').onchange = e => { const o = selChar(); if(!o) return; pushUndo(); o.expr = e.target.value; draw(); autosave(); };
