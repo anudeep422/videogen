@@ -25,6 +25,9 @@ const KINDS = {
   fire:      ['Fire', 'Fire & smoke', '🔥', 6, '#FF9800', 70],
   smoke:     ['Smoke', 'Fire & smoke', '💨', 6, '#9E9E9E', 26],
   dust:      ['Dust cloud', 'Fire & smoke', '🌫️', 3, '#BCAAA4', 28],
+  rays:      ['Light rays', 'Light & spiritual', '🌤️', 8, '#FFF3C4', 7],
+  lampflame: ['Lamp flame (diya)', 'Light & spiritual', '🪔', 8, '#FFB32E', 1],
+  incense:   ['Incense smoke', 'Light & spiritual', '🕯️', 8, '#EDE6DE', 3],
   explosion: ['Explosion', 'War & action', '💥', 2, '#FF7043', 60],
   arrows:    ['Arrow volley', 'War & action', '🏹', 3, '#5D4037', 40],
   speed:     ['Speed lines', 'War & action', '💨', 2, '#FFFFFF', 30],
@@ -52,7 +55,7 @@ const isFull = k => KINDS[k] && ['Transitions', 'Colour'].includes(KINDS[k][1]) 
 
 function make(kind, W, H){
   const K = KINDS[kind];
-  const small = K[1] === 'Comedy & action', sw = small ? Math.min(W, H) * 0.4 : W, sh = small ? Math.min(W, H) * 0.4 : H;   // comedy effects start small: move them onto the character
+  const small = K[1] === 'Comedy & action' || kind === 'lampflame' || kind === 'incense', sw = small ? Math.min(W, H) * (kind === 'lampflame' ? 0.12 : 0.4) : W, sh = small ? Math.min(W, H) * (kind === 'lampflame' ? 0.16 : 0.4) : H;   // comedy effects, lamp flames and incense start small: move them onto the lamp / character
   return {type:'fx', kind, x:W / 2, y:H / 2, w:sw, h:sh, rotation:0, scaleX:1, scaleY:1, opacity:1, density:1, speed:1, color:K[4], seed:Math.floor(Math.random() * 1000)};
 }
 
@@ -115,6 +118,21 @@ function draw(c, o, t, W, Hh, ui){
         c.globalAlpha = edge * (1 - ph) * 0.8; c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } break;
     case 'smoke': for(let i = 0; i < n; i++){ const life = 3 + H(i, sd) * 2, ph = ((lt * sp + H(i, sd + 1) * life) % life) / life, x = X0 + w * (0.4 + 0.2 * H(i, sd + 2)) + ph * w * 0.25 + Math.sin(lt + i) * 10, y = Y0 + h - ph * h, r = 20 + ph * 70;
         c.globalAlpha = edge * 0.35 * (1 - ph); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } break;
+    case 'rays': { c.globalCompositeOperation = 'lighter'; const ox = X0 + w * 0.18, oy = Y0 - h * 0.08, L = Math.hypot(w, h) * 1.2;   // soft beams from the sky, slowly swaying and breathing
+      for(let i = 0; i < n; i++){ const a = (20 + i * (60 / Math.max(1, n - 1)) + 4 * Math.sin(lt * 0.25 * sp + i * 1.3)) * Math.PI / 180, wd = (3 + 3 * H(i, sd)) * Math.PI / 180, b = 0.16 + 0.12 * Math.sin(lt * 0.6 * sp + i * 2.1);
+        const g = c.createLinearGradient(ox, oy, ox + Math.cos(a) * L, oy + Math.sin(a) * L); g.addColorStop(0, col); g.addColorStop(1, col + '00');
+        c.globalAlpha = edge * b; c.fillStyle = g; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + Math.cos(a - wd) * L, oy + Math.sin(a - wd) * L); c.lineTo(ox + Math.cos(a + wd) * L, oy + Math.sin(a + wd) * L); c.closePath(); c.fill(); } break; }
+    case 'lampflame': for(let i = 0; i < n; i++){   // one flickering flame per lamp, in a row across the box
+        const cx = X0 + w * (n === 1 ? 0.5 : (i + 0.5) / n), by = Y0 + h * 0.92, fh = h * 0.75 / Math.max(1, Math.sqrt(n)), fw = Math.min(w / n, h) * 0.22, fl = 1 + 0.12 * Math.sin(lt * 17 * sp + i * 3) + 0.08 * Math.sin(lt * 29 * sp + i), sway = Math.sin(lt * 5.3 * sp + i * 2) * fw * 0.35;
+        c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(cx, by - fh * 0.4, 0, cx, by - fh * 0.4, fh * 1.1); gl.addColorStop(0, '#FFD76A88'); gl.addColorStop(1, '#FFD76A00');
+        c.globalAlpha = edge * (0.7 + 0.2 * Math.sin(lt * 9 + i)); c.fillStyle = gl; c.beginPath(); c.arc(cx, by - fh * 0.4, fh * 1.1, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over';
+        const tip = by - fh * fl, g = c.createLinearGradient(cx, by, cx, tip); g.addColorStop(0, '#FF5A1F'); g.addColorStop(0.35, col); g.addColorStop(0.75, '#FFE27A'); g.addColorStop(1, '#FFF8D0');
+        c.globalAlpha = edge; c.fillStyle = g; c.beginPath(); c.moveTo(cx, by); c.bezierCurveTo(cx - fw, by - fh * 0.2, cx - fw * 0.6 + sway, by - fh * 0.6, cx + sway, tip); c.bezierCurveTo(cx + fw * 0.6 + sway, by - fh * 0.6, cx + fw, by - fh * 0.2, cx, by); c.fill();
+        c.fillStyle = '#FFFBEA'; c.beginPath(); c.ellipse(cx + sway * 0.3, by - fh * 0.3, fw * 0.28, fh * 0.16, 0, 0, TAU); c.fill(); } break;
+    case 'incense': c.strokeStyle = col; c.lineCap = 'round';   // thin wisps curling upwards
+      for(let i = 0; i < n; i++){ const bx = X0 + w * (n === 1 ? 0.5 : 0.3 + 0.4 * i / (n - 1)), by = Y0 + h; c.lineWidth = 2.6;
+        for(let k = 0; k < 3; k++){ const ph = ((lt * 0.35 * sp + k / 3 + H(i, sd)) % 1); c.globalAlpha = edge * 0.55 * (1 - ph) * Math.min(1, ph * 6);
+          c.beginPath(); for(let q = 0; q <= 24; q++){ const u = q / 24, y = by - u * h * (0.4 + 0.6 * ph), x = bx + Math.sin(u * 7 + lt * 1.4 * sp + i + k * 2) * w * 0.12 * u; q ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } } break;
     case 'dust': for(let i = 0; i < n; i++){ const ph = ((lt * 0.7 * sp + H(i, sd)) % 1), x = X0 + w * H(i, sd + 1) + ph * 60 * (H(i, 3) - 0.3), y = Y0 + h - 10 - ph * 50 * H(i, 2), r = 12 + ph * 45;
         c.globalAlpha = edge * 0.45 * (1 - ph); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } break;
     case 'clash': { const u = Math.min(1, lt / dur), R = Math.min(w, h) * 0.5;   // bright flash + sparks flying out and falling

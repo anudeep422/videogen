@@ -44,7 +44,7 @@ function Builder(ratio, duration){
     },
     text(t, x, y, size, fill, opts = {}){
       const o = {id:id(), type:'text', x, y, rotation:0, scaleX:1, scaleY:1, opacity:1, text:t, size, fill};
-      if(opts.anim) o.tfx = {k:opts.anim, t0:opts.at ?? 0, d:opts.dur ?? 1.5};
+      if(opts.anim) o.tfx = {k:opts.anim, t0:opts.at ?? 0, d:opts.dur ?? 1.5}; if(opts.outline) o.outline = opts.outline;
       p.layers[opts.layer ?? 2].objects.push(o); return o;
     },
     box(x, y, w, h, fill, opts = {}){ const o = {id:id(), type:'rect', x, y, w, h, rotation:0, scaleX:1, scaleY:1, opacity:opts.op ?? 1, fill, stroke:opts.stroke || null, width:opts.lw || 0, radius:opts.r ?? 18};
@@ -202,6 +202,19 @@ tpl('Spiritual', 'Upanishad story in 3 scenes', '16:9', () => { const b = Builde
     b.box(640, 110, 1100, 130, '#FFF8E7', {op:.9, r:22, stroke:'#E67E22', lw:3}), b.text('సారాంశం: జ్ఞానం గురువు ద్వారా, సాధన ద్వారా వస్తుంది.', 640, 110, 38, '#7B241C', {anim:'words', at:20.8, dur:3})];
   anim(s3[1], 'pop', 20.2, 0.8, W, H); b.scene(s3, 20, null); b.fx('petals', 20, 30, {density:0.5}); b.sfx('bell', 20.3, 0.6);
   fadeCuts(b, [10, 20]); b.gen('bansuri', 'kalyani', 0.4); return b.p; });
+
+tpl('Spiritual', 'Upanishad teaching: Ashram + Puja room (Shorts)', '9:16', () => { const b = Builder('9:16', 20), W = b.W, H = b.H; b.p.cuts = [10];
+  const egg = o => { o.look = {style2:'egg'}; return o; }, sub = (s, y, at) => b.text(s, W / 2, y, 84, '#FFFFFF', {anim:'words', at, dur:2.4, outline:'#2a2030'});
+  // scene 1: the guru teaches the first mantra under the banyan tree at sunrise
+  const s1 = [b.bg('Ashram (sunrise)'), b.el('Deer (resting)', 330, 1250, 90), b.el('Homa kundam (fire)', 420, 1560, 190),
+    egg(b.char('rishi', 713, 1500, 2.4, [['meditate', 0, 2], ['teach', 2, 10]])), egg(b.char('boy', 300, 1790, 2.1, [['listen', 0, 10]])), egg(b.char('girl', 560, 1810, 2.1, [['listen', 0, 10]])),
+    sub('ఈశావాస్యమిదం సర్వం', 330, 2.2), sub('యత్కించ జగత్యాం జగత్', 450, 5.2)];
+  b.scene(s1, null, 10); b.fx('rays', 0, 10); b.amb('morning', 0, 10, 0.4);
+  // scene 2: at home, the lesson is practised: lamps, incense, namaste and meditation
+  const s2 = [b.bg('Puja room'), egg(b.char('woman', 520, 1660, 2.6, [['namaste', 10, 20]])), egg(b.char('girl', 790, 1700, 2.2, [['meditate', 10, 20]])),
+    sub('త్యాగంతో అనుభవించు', 380, 11.2)];
+  b.scene(s2, 10, null); for(const x of [259, 821]) b.fx('lampflame', 10, 20, {x, y:1240, w:110, h:60, density:4}); b.fx('incense', 10, 20, {x:389, y:1190, w:160, h:300}); b.fx('petals', 13, 20, {density:0.35});
+  b.sfx('bell', 10.3, 0.6); b.amb('temple', 10, 20, 0.35); fadeCuts(b, [10]); b.gen('bansuri', 'mohanam', 0.4); return b.p; });
 
 tpl('Spiritual', 'Om chanting (meditation)', '16:9', () => { const b = Builder('16:9', 20), W = b.W, H = b.H;
   b.bg('Space (cosmos)'); const sun = b.el('Sun with rays', 640, 340, 520, {op:.35}); const om = b.el('Om symbol', 640, 330, 260);

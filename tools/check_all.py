@@ -421,6 +421,10 @@ async def main():
                   const d = g.getImageData(0, 0, 260, 300).data; let px = 0; for(let i = 3; i < d.length; i += 16) if(d[i] > 0) px++; if(px < 300) blank.push(pr + '/' + a); n++; }
                 return [n, blank]; }""")
             check(not errs and not r[1], f'Egg cartoon style: {r[0]} character + action + face combinations draw ' + str(r[1][:3] + errs[:2]))
+            ok = await pg.evaluate("""() => { const need = ['Ashram (sunrise)', 'Puja room', 'Homam (yagna)', 'Tulasi kota', 'Homa kundam (fire)', 'Brass lamp (kuthu vilakku)', 'Temple bell', 'Kolam (rangoli)', 'Marigold garland', 'Incense sticks', 'Deer (resting)', 'Banyan tree'];
+                const acts = ['meditate', 'listen', 'teach', 'bless'], fx = ['rays', 'lampflame', 'incense'];
+                return need.every(n => VG_LIBRARY.some(i => i.name === n)) && acts.every(a => VG_CHAR.ACTIONS.some(x => x[0] === a)) && fx.every(k => VG_FX.KINDS[k]) && VG_TEMPLATES.some(t => t.name.startsWith('Upanishad teaching: Ashram')); }""")
+            check(ok, 'Spiritual pack: 3 scenes, 9 props, 4 sitting / blessing actions, 3 light effects and the Shorts template are all there')
             ok = await pg.evaluate("""() => !!document.querySelector('#cStyle option[value=egg]') && !!document.getElementById('cWear') && !!document.getElementById('cGlasses')""")
             check(ok, 'Egg cartoon, head wear and glasses can be chosen in the Character panel')
             ok = await pg.evaluate("""() => { P.layers.forEach(l => l.objects = []); insertLib(VG_LIBRARY.find(i => i.name === 'Twinkle star')); const o = P.layers[curLayer].objects.slice(-1)[0]; selId = o.id; setTime(0);
