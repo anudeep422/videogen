@@ -30,6 +30,7 @@ const ACTIONS = [
   ['fall', 'Fall', '💫'], ['attack', 'Sword attack', '⚔️'], ['thrust', 'Sword thrust', '🗡️'], ['block', 'Block', '🛡️'], ['dodge', 'Dodge', '↩️'],
   ['hit', 'Get hit', '💥'], ['victory', 'Victory', '🏆'], ['shoot', 'Shoot arrow', '🏹'],
   ['cry', 'Cry', '😭'], ['scream', 'Scream', '😱'], ['flee', 'Run away scared', '💨'],
+  ['meditate', 'Meditate (cross-legged)', '🧘'], ['listen', 'Sit and listen', '🙇'], ['teach', 'Teach (sitting)', '🧑‍🏫'], ['bless', 'Bless', '🖐️'],
 ];
 const SPEED = {walk:70, run:210};   // pixels per second at size 1 (used by "move forward")
 
@@ -54,6 +55,11 @@ function pose(a, lt, t){
     case 'flee': { const w = 2 * Math.PI * t / 0.5, s2 = Math.sin(w), c2 = Math.cos(w);
       p.hipF = 44 * s2; p.hipB = -44 * s2; p.kneeF = 12 + 80 * Math.max(0, c2); p.kneeB = 12 + 80 * Math.max(0, -c2);
       p.shF = 135 + 30 * s2; p.shB = -135 + 30 * s2; p.elF = 25; p.elB = -25; p.yOff = -9 * Math.abs(c2); p.lean = 18; p.head = -10; p.mouth = 1; break; }
+    case 'meditate': p.cross = 1; p.yOff = 75 + br * 0.4; p.hipF = p.hipB = 86; p.kneeF = p.kneeB = 165; p.shF = 24; p.shB = 18; p.elF = p.elB = 52; p.eyesClosed = 1; p.head = 3; break;
+    case 'listen': p.cross = 1; p.yOff = 75 + br * 0.4; p.hipF = p.hipB = 86; p.kneeF = p.kneeB = 165; p.shF = 14; p.shB = 10; p.elF = p.elB = 72; p.head = 4 + 3 * Math.max(0, Math.sin(t * 1.3)); break;   // gentle nods
+    case 'teach': p.cross = 1; p.yOff = 75 + br * 0.4; p.hipF = p.hipB = 86; p.kneeF = p.kneeB = 165; p.shB = 18; p.elB = 52;
+      p.shF = 112 + 8 * Math.sin(t * 1.7); p.elF = 58 + 10 * Math.sin(t * 2.3); p.mouth = Math.abs(Math.sin(t * 11)) * (0.5 + 0.5 * Math.sin(t * 2.9)); p.head = Math.sin(t * 2.2) * 3; break;
+    case 'bless': p.shF = 118; p.elF = 34 + 4 * Math.sin(t * 1.5); p.head = 5; p.yOff = br * 0.5; p.eyesClosed = Math.sin(t * 0.9) > 0.2 ? 1 : 0; break;
     case 'sit': p.yOff = 42; p.hipF = p.hipB = 88; p.kneeF = p.kneeB = 88; p.shF = 30 + br; p.shB = 26; p.elF = p.elB = 40; break;
     case 'wave': p.shF = 155; p.elF = 25 + 28 * Math.sin(t * 10); p.head = 4; p.yOff = br * 0.6; break;
     case 'namaste': p.shF = p.shB = 38; p.elF = p.elB = 112; p.head = 10; p.lean = 4; break;
@@ -117,7 +123,7 @@ function drawBean(c, o, t, L, p, act, face){
   const jit = ex === 'scream' || ex === 'shock' ? Math.sin(t * 55) * 1.3 : 0;
   c.save(); c.scale(face * sz, sz);
   c.save(); c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(0, 2, 24, 4.5, 0, 0, TAU); c.fill(); c.restore();
-  if(p.rot) c.rotate(p.rot * D2R); c.translate(jit, p.yOff);
+  if(p.rot) c.rotate(p.rot * D2R); c.translate(jit, p.cross ? p.yOff * 0.6 : p.yOff);
   const Hp = [0, -56], lr = p.lean * D2R, Sh = [Hp[0] + Math.sin(lr) * 36, Hp[1] - Math.cos(lr) * 36];
   const stick = (x, y, a1, l1, a2, l2) => { const [d1x, d1y] = dir(a1), kx = x + d1x * l1, ky = y + d1y * l1, [d2x, d2y] = dir(a2), ex2 = kx + d2x * l2, ey2 = ky + d2y * l2;
     c.strokeStyle = ink; c.lineWidth = 4.5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(kx, ky); c.lineTo(ex2, ey2); c.stroke(); return [kx, ky, ex2, ey2, a2]; };
@@ -133,7 +139,7 @@ function drawBean(c, o, t, L, p, act, face){
   const Hc = [Sh[0] + Math.sin(lr) * 26, Sh[1] - Math.cos(lr) * 26 - 4];
   c.save(); c.translate(Hc[0], Hc[1]); c.rotate((p.head || 0) * D2R);
   c.fillStyle = body; c.strokeStyle = ink; c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.fill(); c.stroke();
-  const blink = ((t + (o.blinkOff || 0)) % 3.4) < 0.12, E1 = [3, -5], E2 = [16, -5], mouthOpen = Math.max(p.mouth || 0, 0);
+  const blink = ((t + (o.blinkOff || 0)) % 3.4) < 0.12 || !!p.eyesClosed, E1 = [3, -5], E2 = [16, -5], mouthOpen = Math.max(p.mouth || 0, 0);
   c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 2.6; c.lineCap = 'round';
   const brows = (a, b) => { c.lineWidth = 3.2; c.beginPath(); c.moveTo(E1[0] - 6, E1[1] - 9 + a); c.lineTo(E1[0] + 5, E1[1] - 9 + b); c.moveTo(E2[0] - 5, E2[1] - 9 + b); c.lineTo(E2[0] + 6, E2[1] - 9 + a); c.stroke(); c.lineWidth = 2.6; };
   const bigEyes = (pr) => { for(const E of [E1, E2]){ c.fillStyle = '#fff'; c.beginPath(); c.ellipse(E[0], E[1], 6, 7.5, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(E[0] + 1, E[1], pr, 0, TAU); c.fill(); } };
@@ -194,20 +200,28 @@ function drawEgg(c, o, t, L, p, act, face){
   c.save(); c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(0, 2, 34, 6, 0, 0, TAU); c.fill(); c.restore();   // ground shadow
   if(act === 'sit'){ c.fillStyle = '#9a6a40'; c.strokeStyle = ink; c.lineWidth = 2.2; c.beginPath(); c.rect(-30, -14, 60, 7); c.fill(); c.stroke(); c.beginPath(); c.rect(-26, -7, 5, 7); c.rect(21, -7, 5, 7); c.fill(); c.stroke(); }
   if(p.rot) c.rotate(p.rot * D2R);
-  c.translate(jit, p.yOff + (act === 'sit' ? -28 : 0)); c.translate(0, -54);   // origin at the hip
+  if(p.cross) c.translate(jit, -24 + (p.yOff - 75)); else { c.translate(jit, p.yOff + (act === 'sit' ? -28 : 0)); c.translate(0, -54); }   // origin at the hip (on the floor when cross-legged)
   // ---- legs (front view: steps show as a small side-to-side swing)
   const legC = robe || saree ? skin : (dhoti || frock) ? skin : bot, shinC = shorts || dhoti || frock ? skin : legC;
   const sq = act === 'sit' ? 0.9 : 0.55;
+  if(p.cross){   // folded legs: one wide shape in the clothes' colour, feet resting on top
+    const lc = saree || robe ? (saree ? bot : top) : dhoti ? bot : frock ? top : bot;
+    c.beginPath(); c.moveTo(-46, 16); c.quadraticCurveTo(-50, -6, -24, -8); c.quadraticCurveTo(0, -12, 24, -8); c.quadraticCurveTo(50, -6, 46, 16); c.quadraticCurveTo(0, 26, -46, 16); c.closePath();
+    c.fillStyle = vshade(-48, 48, lc); c.fill(); c.strokeStyle = ink; c.lineWidth = 2.6; c.stroke();
+    c.strokeStyle = shade(lc, 0.75); c.lineWidth = 1.6; c.beginPath(); c.moveTo(-6, -8); c.quadraticCurveTo(0, 6, 8, 18); c.stroke();
+    for(const s2 of [-1, 1]){ c.beginPath(); c.ellipse(s2 * 22, 6, 9, 5, s2 * 0.3, 0, TAU); fillOl(skin, 2); }
+  } else {
   const lb = stick(-11, 0, p.hipB, 27, p.hipB - p.kneeB, 25, sq, 8, shade(legC, 0.88), shade(shinC, 0.88)); foot(lb[2] - 4, lb[3]);
   const lf = stick(11, 0, p.hipF, 27, p.hipF - p.kneeF, 25, sq, 8, legC, shinC); foot(lf[2] + 2, lf[3]);
+  }
   // ---- skirts that hang from the hip (saree, dhoti, frock, robe) do not lean
   const skirt = (len, col, edge) => { c.beginPath(); c.moveTo(-23, -4); c.lineTo(23, -4); c.quadraticCurveTo(30 + sway, len * 0.6, 29 + sway, len); c.quadraticCurveTo(0 + sway * 1.3, len + 5, -29 + sway * 0.6, len); c.quadraticCurveTo(-30, len * 0.6, -23, -4); c.closePath();
     c.fillStyle = vshade(-29, 29, col); c.fill(); c.strokeStyle = ink; c.lineWidth = 2.6; c.stroke();
     c.save(); c.clip(); c.strokeStyle = shade(col, 0.78); c.lineWidth = 1.6; for(const k of [-9, 5]){ c.beginPath(); c.moveTo(k, 2); c.quadraticCurveTo(k * 1.4 + sway, len * 0.5, k * 1.8 + sway * 1.2, len + 4); c.stroke(); }
     if(edge){ c.fillStyle = edge; c.fillRect(-40, len - 6, 80, 7); } c.restore(); };
-  if(saree || robe) skirt(50, saree ? bot : top, saree ? L.extra : null);
-  else if(dhoti) skirt(32, bot, L.extra && L.extra !== bot ? null : null);
-  else if(frock) skirt(26, top, L.extra);
+  if(!p.cross){ if(saree || robe) skirt(50, saree ? bot : top, saree ? L.extra : null);
+  else if(dhoti) skirt(32, bot, null);
+  else if(frock) skirt(26, top, L.extra); }
   // ---- upper body leans from the hip
   c.save(); c.rotate(p.lean * D2R);
   const SH = [0, -46], shL = [-23, -40], shR = [23, -40];
@@ -252,7 +266,8 @@ function drawEgg(c, o, t, L, p, act, face){
   // eyes
   const blink = ((t + (o.blinkOff || 0)) % 3.6) < 0.13, big = ex === 'shock' || ex === 'surprised' || ex === 'scream', look = 2;
   const E = [[-16, -4], [16, -4]];
-  if(ex === 'laugh' || act === 'namaste' || blink){ c.strokeStyle = ink; c.lineWidth = 3.2; c.lineCap = 'round'; for(const [x, y] of E){ c.beginPath(); if(blink && ex !== 'laugh') { c.moveTo(x - 8, y + 1); c.lineTo(x + 8, y + 1); } else { c.moveTo(x - 9, y + 3); c.quadraticCurveTo(x, y - 7, x + 9, y + 3); } c.stroke(); } }
+  if(p.eyesClosed && ex !== 'laugh' && !blink){ c.strokeStyle = ink; c.lineWidth = 3.2; c.lineCap = 'round'; for(const [x, y] of E){ c.beginPath(); c.moveTo(x - 9, y); c.quadraticCurveTo(x, y + 7, x + 9, y); c.stroke(); } }   // calm closed eyes
+  else if(ex === 'laugh' || act === 'namaste' || blink){ c.strokeStyle = ink; c.lineWidth = 3.2; c.lineCap = 'round'; for(const [x, y] of E){ c.beginPath(); if(blink && ex !== 'laugh') { c.moveTo(x - 8, y + 1); c.lineTo(x + 8, y + 1); } else { c.moveTo(x - 9, y + 3); c.quadraticCurveTo(x, y - 7, x + 9, y + 3); } c.stroke(); } }
   else if(ex === 'cry'){ c.strokeStyle = ink; c.lineWidth = 3; for(const [x, y] of E){ c.beginPath(); c.arc(x, y + 3, 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
     c.fillStyle = '#7FC8FF'; for(const [x, y] of E) for(let q = 0; q < 3; q++){ const ph = ((t * 2.2 + q * 0.33) % 1); c.beginPath(); c.ellipse(x + (x < 0 ? -2 : 2), y + 8 + ph * 34, 2.6, 3.6, 0, 0, TAU); c.fill(); } }
   else for(const [x, y] of E){ const ry = big ? 13 : 11.5, sqz = ex === 'angry' ? 0.75 : 1;
@@ -334,7 +349,7 @@ function draw(c, o, t){
   const fl = limb(c, H[0], H[1], p.hipF, 44, p.hipF - p.kneeF, 44, 12, 10, thighCol, shinCol); foot(fl[2], fl[3], fl[4], '#4a3428');
   // skirts
   if(robe || dhoti || frock){
-    const hem = robe ? 0 : dhoti ? 28 : 44, bx = Math.min(bl[2], fl[2]) - 6, fx = Math.max(bl[2], fl[2]) + 10, by = (dhoti || frock) ? Math.min(bl[1] + 18, -hem + 2) : -2;
+    const hem = p.cross ? 74 : robe ? 0 : dhoti ? 28 : 44, bx = Math.min(bl[2], fl[2]) - 6, fx = p.cross ? Math.max(bl[0], fl[0]) + 10 : Math.max(bl[2], fl[2]) + 10, by = (dhoti || frock) ? Math.min(bl[1] + 18, -hem + 2) : -2;
     c.fillStyle = bot; c.beginPath(); c.moveTo(H[0] - 13, H[1] - 4); c.lineTo(H[0] + 13, H[1] - 4);
     c.lineTo(Math.max(fx, 18) + sway, -hem); c.quadraticCurveTo((Math.max(fx, 18) + Math.min(bx, -18)) / 2 + sway * 1.5, -hem + 4, Math.min(bx, -18) + sway * 0.6, -hem); c.closePath(); ol(); c.fill();
     if(TOON){ c.save(); c.clip(); c.strokeStyle = shade(bot, 0.78); c.lineWidth = 1.6; for(const k of [-8, 3]){ c.beginPath(); c.moveTo(H[0] + k, H[1]); c.quadraticCurveTo(H[0] + k * 1.6 + sway, (H[1] - hem) / 2, H[0] + k * 2 + sway * 1.2, -hem); c.stroke(); } c.restore(); }
@@ -373,7 +388,7 @@ function draw(c, o, t){
   const ex = act === 'cry' ? 'sad' : act === 'scream' || act === 'flee' ? 'surprised' : ({focus:'angry', shock:'surprised', cry:'sad', scream:'surprised'})[o.expr] || o.expr || 'happy', blink = ((t + (o.blinkOff || 0)) % 3.7) < 0.13;
   c.fillStyle = '#1b1210'; c.strokeStyle = '#1b1210'; c.lineWidth = TOON ? 2.2 : 1.8;
   const fierce = ex === 'angry' || ['attack', 'thrust', 'block'].includes(act);
-  if(blink || act === 'namaste'){ c.beginPath(); c.moveTo(4, -2); c.quadraticCurveTo(8, TOON ? 0.5 : -2, 12, -2); c.stroke(); }
+  if(blink || act === 'namaste' || p.eyesClosed){ c.beginPath(); c.moveTo(4, -2); c.quadraticCurveTo(8, TOON ? 0.5 : -2, 12, -2); c.stroke(); }
   else if(TOON){ const er = ex === 'surprised' ? 1.25 : 1;
     c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(8.2, -3, 4.3 * er, 5.2 * er * (fierce ? 0.8 : 1), 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
     c.fillStyle = '#2d1b12'; c.beginPath(); c.ellipse(9.6, -2.6, 2.6, 3.3, 0, 0, Math.PI * 2); c.fill();
