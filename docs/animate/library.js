@@ -505,5 +505,109 @@ add('Effects', 'Confetti', () => { const C = ['#E74C3C', '#F1C40F', '#2ECC71', '
 add('Effects', 'Fire', () => grp([blob([[0, -150], [40, -80], [60, -10], [40, 50], [0, 66], [-40, 50], [-60, -10], [-40, -80]], lin('#FFEB3B', '#FF9800', '#E64A19')),
   blob([[0, -80], [22, -30], [26, 20], [0, 46], [-26, 20], [-22, -30]], lin('#FFFDE7', '#FFEB3B')), ell(0, 70, 80, 14, '#5D4037')]));
 
+// ---------------------------------------------------------------- Spiritual pack: rich scenes (egg-cartoon look: outlines on the near things, soft haze far away)
+const INK = '#2a2030', ol = (w = 5) => ({stroke:INK, lw:w});
+const sunGlow = (x, y, r) => [ell(x, y, r, r, rad('#FFFBE8', '#FFE9A8cc', '#FFD08A00')), ell(x, y, r * .28, r * .28, '#FFF6D2')];
+const rays = (x, y, len, op = .18) => [-70, -42, -14, 14, 42, 70].map(a => poly([[x, y], [x + Math.sin((a - 4) * D2R) * len, y + Math.cos((a - 4) * D2R) * len], [x + Math.sin((a + 4) * D2R) * len, y + Math.cos((a + 4) * D2R) * len]], '#FFF3C4', {op}));
+const flame = (x, y, s = 1) => grp([ell(0, -10, 26, 26, rad('#FFD76Acc', '#FFD76A00')), blob([[0, 0], [-7, -10], [0, -28], [7, -10]], lin('#FFF3A6', '#FFB32E', '#FF5A1F'))], {x, y, s});
+function thatchHut(){ const ch = [rect(0, -60, 240, 140, '#C99A5E', ol(6))];
+  for(const x of [-96, -64, -32, 0, 32, 64, 96]) ch.push(line([[x, -126], [x, 6]], '#A87A44', 6));
+  ch.push(poly([[-165, -118], [0, -300], [165, -118]], '#D9B35C', {...ol(6), smooth:false}));
+  for(let i = 0; i < 22; i++){ const x = -150 + i * 14; ch.push(line([[x, -122], [x * .25, -262]], '#B8913D', 3, {op:.8})); }
+  ch.push(blob([[-30, 10], [-30, -70], [0, -100], [30, -70], [30, 10]], '#4A2D1A', ol(5))); return ch; }
+function banyan(W, H){ const ch = [];   // trunk on the right edge, canopy across the top right, hanging roots
+  ch.push(blob([[W * .30, H * .5], [W * .30, H * .2], [W * .33, H * .02], [W * .38, -H * .12], [W * .5 + 20, -H * .18], [W * .5 + 20, H * .5]], lin('#9A6A42', '#7D5233', '#5E3D26'), ol(6)));
+  ch.push(blob([[-W * .02, -H * .44], [W * .15, -H * .52], [W * .35, -H * .5], [W * .5 + 40, -H * .46], [W * .5 + 40, -H * .16], [W * .38, -H * .12], [W * .24, -H * .18], [W * .1, -H * .16], [-W * .04, -H * .26]], '#4D8B3A', ol(6)));
+  for(const [x, y, r] of [[.08, -.36, .1], [.22, -.42, .12], [.38, -.36, .12], [.44, -.24, .1], [.16, -.24, .08], [.3, -.22, .09]]){ ch.push(ell(W * x, H * y, Math.min(W, H) * r, Math.min(W, H) * r, '#5FA046', {op:.75}), ell(W * x - Math.min(W, H) * r * .3, H * y - Math.min(W, H) * r * .3, Math.min(W, H) * r * .45, Math.min(W, H) * r * .45, '#7CBD55', {op:.6})); }
+  for(let i = 0; i < 6; i++){ const x = W * (.05 + i * .07); ch.push(curve([[x, -H * .2], [x + 6, -H * .1], [x - 4, -H * (.02 - (i % 3) * .03)]], '#7D5233', 5, {op:.85})); }
+  return ch; }
+function tulasiKota(){ return [ell(0, 58, 80, 14, '#00000025'), poly([[-62, -40], [62, -40], [54, 56], [-54, 56]], '#E7A56A', ol(6)), rect(0, -47, 140, 22, '#F2C08A', {...ol(5), r:5}),
+  curve([[-30, 0], [0, -30], [30, 0]], '#FFFFFF', 6), ell(0, 14, 8, 8, '#D33A3A'),
+  ...[[-28, -120], [-8, -150], [14, -136], [32, -110], [0, -100]].flatMap(([x, y]) => [curve([[0, -58], [x / 2, (y - 58) / 2], [x, y]], '#3F7F3A', 6), ell(x, y, 11, 7, '#58A046', ol(3))])]; }
+function kolam(n = 5){ const ch = []; for(let i = -n; i <= n; i++) for(let j = -2; j <= 2; j++) ch.push(ell(i * 26, j * 13, 3, 2, '#FFFFFF', {op:.9}));
+  for(let k = 0; k < 3; k++) ch.push(ell(0, 0, 60 + k * 40, 22 + k * 14, null, {stroke:'#FFFFFF', lw:3, op:.85}));
+  for(let i = 0; i < 8; i++){ const a = i * 45 * D2R; ch.push(ell(Math.cos(a) * 46, Math.sin(a) * 17, 10, 5, ['#E74C3C', '#F1C40F', '#2ECC71', '#E67E22'][i % 4], {rot:i * 45})); }
+  return ch; }
+function brassLamp(){ return [ell(0, 120, 46, 10, '#00000025'), ell(0, 112, 42, 10, lin('#F7D774', '#B8860B'), ol(4)), rect(0, 40, 12, 140, lin('#F7D774', '#B8860B'), ol(3)),
+  ...[100, 60, 20].map(y => ell(0, y, 18, 6, '#D4A017', ol(2))), ell(0, -34, 50, 14, lin('#F7D774', '#B8860B'), ol(4)),
+  ...[-38, -14, 14, 38].map(x => flame(x, -40, .8)), poly([[-10, -48], [10, -48], [0, -90]], lin('#F7D774', '#B8860B'), ol(3)), ell(0, -96, 9, 9, '#D4A017', ol(2))]; }
+function homaKundam(){ return [ell(0, 70, 130, 22, '#00000030'), rect(0, 40, 220, 50, '#B5653A', {...ol(6), r:4}), rect(0, 6, 180, 30, '#CF7A47', {...ol(5), r:4}), rect(0, -16, 140, 22, '#E08B55', {...ol(5), r:4}),
+  ell(0, -40, 150, 150, rad('#FFD76Acc', '#FFB35A55', '#FFB35A00')),
+  blob([[-56, -26], [-64, -90], [-24, -130], [-28, -82], [0, -74], [-8, -150], [40, -196], [34, -118], [64, -88], [70, -56], [56, -26]], lin('#FFF3A6', '#FFB32E', '#FF5A1F'), {stroke:'#E0571F', lw:4}),
+  ...[0, 1, 2].map(i => ell(10 + i * 20, -230 - i * 70, 34 + i * 16, 30 + i * 14, '#F4ECE2', {op:.5 - i * .14}))]; }
+function marigoldGarland(W, y, sag = 40){ const ch = []; const n = Math.round(W / 34);
+  for(let i = 0; i <= n; i++){ const t = i / n, x = -W / 2 + t * W, yy = y + Math.sin(t * Math.PI * 3) ** 2 * sag; ch.push(ell(x, yy, 13, 13, i % 2 ? '#FF9F1C' : '#F2C12E', ol(2)), ell(x, yy, 5, 5, '#E86A10')); }
+  return ch; }
+
+add('Backgrounds', 'Ashram (sunrise)', (W, H) => { const ch = [], u = Math.min(W, H), k = u / 1080, gY = H * .02;
+  ch.push(...sunGlow(-W * .22, gY - H * .06, u * .32), ...rays(-W * .22, gY - H * .06, Math.max(W, H) * 1.2));
+  ch.push(blob([[-W / 2 - 40, gY], [-W * .3, gY - H * .07], [-W * .05, gY - H * .03], [W * .2, gY - H * .08], [W / 2 + 40, gY - H * .03], [W / 2 + 40, gY + H * .04], [-W / 2 - 40, gY + H * .04]], '#C9A6B8', {op:.7}));
+  ch.push(blob([[-W / 2 - 40, gY + H * .02], [-W * .2, gY - H * .04], [W * .1, gY + H * .01], [W * .35, gY - H * .03], [W / 2 + 40, gY + H * .02], [W / 2 + 40, gY + H * .06], [-W / 2 - 40, gY + H * .06]], '#A9B39A', {op:.9}));
+  ch.push(grp([poly([[-20, 100], [-10, 0], [0, -60], [10, 0], [20, 100]], '#E2A768'), ell(0, -66, 9, 9, '#F6D35C'), poly([[0, -96], [18, -90], [0, -84]], '#E0562E')], {x:-W * .3, y:gY - H * .02, s:k * 1.1}), );
+  ch.push(rect(0, gY + H * .055, W, H * .05, lin('#F6D6A6', '#9CC9D6')));
+  for(let i = 0; i < 5; i++) ch.push(line([[-W * .26 + (i % 2) * 30, gY + H * (.04 + i * .009)], [-W * .26 + (i % 2) * 30 + u * (.11 - i * .016), gY + H * (.04 + i * .009)]], '#FFF7D6', 6, {op:.7}));
+  const g0 = gY + H * .075; ch.push(rect(0, (g0 + H / 2) / 2, W + 4, H / 2 - g0, lin('#B7CF6E', '#8FBB52', '#6B9C3F')));
+  ch.push(poly([[-W * .06, g0], [W * .04, g0], [W * .2, H / 2], [-W * .2, H / 2]], '#E8CF96', {op:.75}));
+  ch.push(grp(thatchHut(), {x:-W * .3, y:g0 + H * .09, s:k * .95}));
+  ch.push(...banyan(W, H));
+  ch.push(grp([ell(0, 40, 230, 26, '#00000025'), poly([[-200, -10], [200, -10], [215, 40], [-215, 40]], '#CFC6B6', ol(6)), rect(0, -18, 400, 24, '#E1D9C9', {...ol(6), r:8}), blob([[-160, -30], [0, -56], [160, -30]], '#7A5AA8', ol(4))], {x:W * .16, y:g0 + H * .2, s:k}));
+  ch.push(grp(tulasiKota(), {x:-W * .38, y:g0 + H * .25, s:k}));
+  ch.push(grp(kolam(4), {x:-W * .02, y:g0 + H * .33, s:k}));
+  ch.push(rect(0, 0, W, H, rad('#FFD27A33', '#FFB35A11', '#6A3A1A33'), {op:.9}));   // warm morning light
+  return BG(W, H, ['#F4A36B', '#FFC98F', '#FFE6BD', '#FFF3DC'], ch); }, {bg:true});
+
+add('Backgrounds', 'Puja room', (W, H) => { const ch = [], u = Math.min(W, H), k = u / 1080, fY = H * .2;
+  ch.push(rect(0, -H * .5 + (fY + H / 2) / 2, W, fY + H / 2, lin('#F6D9A8', '#EFC27E', '#E2A65E')));   // warm painted wall
+  ch.push(rect(-W * .34, -H * .18, u * .22, u * .3, lin('#FFF6DA', '#FFE3A1'), {...ol(6), r:6}), line([[-W * .34, -H * .18 - u * .15], [-W * .34, -H * .18 + u * .15]], INK, 5), line([[-W * .34 - u * .11, -H * .18], [-W * .34 + u * .11, -H * .18]], INK, 5));   // window with morning light
+  ch.push(poly([[-W * .34 - u * .1, -H * .18 - u * .14], [-W * .34 + u * .1, -H * .18 - u * .14], [W * .1, fY + H * .1], [-W * .3, fY + H * .1]], '#FFF3C4', {op:.16}));
+  ch.push(rect(0, fY + (H / 2 - fY) / 2, W + 4, H / 2 - fY, lin('#B3734A', '#8E5534')));   // floor
+  for(let i = 1; i < 6; i++) ch.push(line([[-W / 2, fY + i * i * (H / 2 - fY) / 36], [W / 2, fY + i * i * (H / 2 - fY) / 36]], '#7A4529', 2, {op:.5}));
+  // wooden mandir with a carved arch; inside: a glowing Om and a kalasham (symbols, not figures)
+  const m = grp([rect(0, 60, 420, 520, lin('#A0522D', '#6E3B1F'), {...ol(7), r:10}), rect(0, 70, 330, 400, lin('#3B1E10', '#24130A'), {...ol(5), r:8}),
+    blob([[-180, -190], [-120, -260], [0, -300], [120, -260], [180, -190], [150, -190], [0, -260], [-150, -190]], '#C68642', ol(5)), poly([[-230, -200], [230, -200], [210, -230], [-210, -230]], '#8B4513', ol(6)),
+    ell(0, -40, 150, 150, rad('#FFD76Aaa', '#FFD76A00')), txt('ॐ', 0, -40, 170, '#FFD34D'),
+    ...[-1, 1].map(s => grp([ell(0, 30, 34, 30, lin('#F7D774', '#B8860B'), ol(4)), rect(0, -2, 26, 12, '#D4A017', ol(3)), ...[-16, 0, 16].map(x => blob([[x, -6], [x - 10, -30], [x, -40], [x + 10, -30]], '#3F8F37', ol(2))), ell(0, -38, 15, 15, '#8B5A2B', ol(3))], {x:s * 100, y:150})),
+    rect(0, 300, 460, 40, '#8B4513', {...ol(6), r:6})], {x:0, y:-H * .05, s:k * 1.05});
+  ch.push(m);
+  ch.push(...marigoldGarland(W * .9, -H * .42, 36 * k));
+  ch.push(grp(brassLamp(), {x:-W * .26, y:fY - H * .02, s:k * 1.1}), grp(brassLamp(), {x:W * .26, y:fY - H * .02, s:k * 1.1}));
+  ch.push(grp([line([[0, -200], [0, -60]], '#8B6914', 4), blob([[-34, 0], [-28, -50], [0, -64], [28, -50], [34, 0]], lin('#F7D774', '#B8860B'), ol(4)), ell(0, 8, 9, 9, '#8B6914')], {x:W * .36, y:-H * .3, s:k}));   // hanging bell
+  ch.push(grp(kolam(5), {x:0, y:fY + H * .14, s:k * 1.1}));
+  for(let i = 0; i < 3; i++) ch.push(curve([[-W * .14 + i * 8, fY + H * .02], [-W * .12 + i * 10, fY - H * .06], [-W * .15 + i * 6, fY - H * .14]], '#F4ECE2', 3, {op:.55}));   // incense smoke
+  ch.push(rect(0, 0, W, H, rad('#FFD27A22', '#00000000', '#3A1A0A55')));
+  return BG(W, H, ['#F6D9A8', '#E2A65E'], ch); }, {bg:true});
+
+add('Backgrounds', 'Homam (yagna)', (W, H) => { const ch = [], u = Math.min(W, H), k = u / 1080, fY = H * .16;
+  ch.push(...sunGlow(W * .28, -H * .2, u * .3));
+  ch.push(blob([[-W / 2 - 40, -H * .02], [-W * .2, -H * .1], [W * .15, -H * .04], [W / 2 + 40, -H * .09], [W / 2 + 40, H * .02], [-W / 2 - 40, H * .02]], '#B9A0A8', {op:.6}));
+  ch.push(rect(0, fY + (H / 2 - fY) / 2 - H * .1, W + 4, H / 2 - fY + H * .2, lin('#D9B98A', '#B8915E')));   // courtyard ground
+  // mandapam: roof and four pillars with banana leaves
+  const pw = Math.min(W * .9, u * 1.15);
+  ch.push(poly([[-pw / 2 - 40, -H * .26], [pw / 2 + 40, -H * .26], [pw / 2, -H * .34], [-pw / 2, -H * .34]], '#C0563A', ol(6)), rect(0, -H * .255, pw + 60, H * .03, '#8E3B26', ol(5)));
+  for(const s of [-1, -.4, .4, 1]){ const x = s * pw / 2; ch.push(rect(x, (fY - H * .24) / 2, 26 * k + 10, fY + H * .24, lin('#F2E2C2', '#D8C29A'), ol(5)));
+    if(Math.abs(s) === 1) ch.push(...[-1, 1].map(d => blob([[x, -H * .05], [x + d * 40 * k, -H * .16], [x + d * 80 * k, -H * .22], [x + d * 50 * k, -H * .1]], '#3F9B46', ol(3)))); }
+  ch.push(...Array.from({length:14}, (_, i) => { const x = -pw / 2 + (i + .5) * pw / 14; return poly([[x - 12, -H * .24], [x + 12, -H * .24], [x, -H * .24 + 44 * k]], '#3F9B46', ol(2)); }));   // mango leaf toran
+  ch.push(grp(homaKundam(), {x:0, y:fY + H * .02, s:k * 1.15}));
+  ch.push(grp([ell(0, 26, 40, 30, lin('#F7D774', '#B8860B'), ol(4)), rect(0, -6, 30, 12, '#D4A017', ol(3)), ...[-18, 0, 18].map(x => blob([[x, -10], [x - 12, -36], [x, -48], [x + 12, -36]], '#3F8F37', ol(2))), ell(0, -46, 18, 18, '#8B5A2B', ol(3))], {x:-W * .22, y:fY + H * .03, s:k * 1.2}));   // kalasham
+  ch.push(grp([ell(0, 0, 34, 22, '#C8693A', ol(4)), ell(0, -10, 26, 8, '#F4D35E')], {x:W * .2, y:fY + H * .05, s:k * 1.2}), grp([ell(0, 0, 60, 14, '#E0C27A', ol(4)), ...[-30, -10, 10, 30].map(x => ell(x, -8, 10, 10, ['#FF9F1C', '#F2C12E', '#E74C3C', '#FF9F1C'][(x + 30) / 20], ol(2)))], {x:W * .3, y:fY + H * .08, s:k * 1.2}));   // ghee pot, flowers
+  ch.push(grp(kolam(5), {x:0, y:fY + H * .2, s:k * 1.1}));
+  ch.push(rect(0, 0, W, H, rad('#FFC96633', '#FF9A3D11', '#3A1A0A44')));
+  return BG(W, H, ['#F7B38A', '#FAD2A8', '#FDEBD3'], ch); }, {bg:true});
+
+// spiritual props (each about 200-300 px tall, like the rest of the library)
+add('Spiritual', 'Tulasi kota', () => grp(tulasiKota()));
+add('Spiritual', 'Homa kundam (fire)', () => grp(homaKundam()));
+add('Spiritual', 'Brass lamp (kuthu vilakku)', () => grp(brassLamp()));
+add('Spiritual', 'Temple bell', () => grp([line([[0, -160], [0, -60]], '#8B6914', 5), blob([[-50, 0], [-42, -70], [0, -90], [42, -70], [50, 0]], lin('#F7D774', '#B8860B'), ol(5)), rect(0, 4, 116, 12, '#B8860B', {...ol(4), r:5}), ell(0, 22, 12, 12, '#8B6914', ol(3))]));
+add('Spiritual', 'Kolam (rangoli)', () => grp([ell(0, 0, 200, 80, '#B3734A', {op:.0}), ...kolam(5)]));
+add('Spiritual', 'Marigold garland', () => grp(marigoldGarland(460, -20, 60)));
+add('Spiritual', 'Incense sticks', () => grp([ell(0, 40, 50, 12, '#8B4513', ol(4)), ...[-14, 0, 14].map((x, i) => line([[x, 34], [x * 1.8, -80]], '#7A3B1E', 4)), ...[-14, 0, 14].map((x, i) => ell(x * 1.8, -82, 3, 3, '#FF5A1F')),
+  ...[-14, 0, 14].map((x, i) => curve([[x * 1.8, -86], [x * 1.8 + 12, -130], [x * 1.8 - 10, -180], [x * 1.8 + 8, -230]], '#E8E2DA', 3, {op:.6}))]));
+add('Places', 'Banyan tree', () => grp([blob([[-60, 300], [-50, 120], [-30, -20], [30, -20], [50, 120], [60, 300]], lin('#9A6A42', '#5E3D26'), ol(6)),
+  blob([[-260, -40], [-200, -200], [-40, -260], [160, -240], [270, -120], [250, 0], [100, 30], [-100, 30]], '#4D8B3A', ol(6)), ...[[-150, -120, 70], [10, -180, 80], [150, -110, 70], [-40, -60, 60]].map(([x, y, r]) => ell(x, y, r, r, '#5FA046', {op:.75})),
+  ...[-200, -120, 120, 200].map(x => curve([[x, 0], [x + 8, 120], [x - 4, 240]], '#7D5233', 5))]));
+add('Spiritual', 'Deer (resting)', () => grp([ell(0, 22, 70, 10, '#00000022'), ell(0, 0, 62, 26, '#C98A4E', ol(5)), ...[[-30, -6], [-8, 4], [16, -8], [34, 4]].map(([x, y]) => ell(x, y, 5, 5, '#FFF2DC')),
+  curve([[48, -10], [66, -46], [82, -54]], '#C98A4E', 18), ell(92, -62, 22, 15, '#C98A4E', ol(5)), ell(100, -66, 3.5, 3.5, INK), curve([[84, -74], [78, -92], [66, -96]], '#6B4A2A', 5), curve([[88, -76], [92, -96], [104, -100]], '#6B4A2A', 5)]));
+
 window.VG_LIBRARY = LIB;
 })();
