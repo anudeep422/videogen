@@ -425,6 +425,9 @@ async def main():
                 const acts = ['meditate', 'listen', 'teach', 'bless'], fx = ['rays', 'lampflame', 'incense'];
                 return need.every(n => VG_LIBRARY.some(i => i.name === n)) && acts.every(a => VG_CHAR.ACTIONS.some(x => x[0] === a)) && fx.every(k => VG_FX.KINDS[k]) && VG_TEMPLATES.some(t => t.name.startsWith('Upanishad teaching: Ashram')); }""")
             check(ok, 'Spiritual pack: 3 scenes, 9 props, 4 sitting / blessing actions, 3 light effects and the Shorts template are all there')
+            ok = await pg.evaluate("""() => { localStorage.setItem('vg_char_style', 'egg'); P.layers.forEach(l => l.objects = []); insertLib(VG_LIBRARY.find(i => i.cat === 'Characters' && i.name === 'Farmer')); const o = P.layers[curLayer].objects.slice(-1)[0];
+                localStorage.removeItem('vg_char_style'); return !!(o && o.look && o.look.style2 === 'egg') && VG_TEMPLATES.filter(t => t.cat === 'Isha Upanishad series').length === 3; }""")
+            check(ok, 'New characters get the chosen drawing style; the 3 Isha Upanishad Shorts are there')
             ok = await pg.evaluate("""() => !!document.querySelector('#cStyle option[value=egg]') && !!document.getElementById('cWear') && !!document.getElementById('cGlasses')""")
             check(ok, 'Egg cartoon, head wear and glasses can be chosen in the Character panel')
             ok = await pg.evaluate("""() => { P.layers.forEach(l => l.objects = []); insertLib(VG_LIBRARY.find(i => i.name === 'Twinkle star')); const o = P.layers[curLayer].objects.slice(-1)[0]; selId = o.id; setTime(0);

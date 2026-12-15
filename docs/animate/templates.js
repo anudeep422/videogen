@@ -216,6 +216,35 @@ tpl('Spiritual', 'Upanishad teaching: Ashram + Puja room (Shorts)', '9:16', () =
   b.scene(s2, 10, null); for(const x of [259, 821]) b.fx('lampflame', 10, 20, {x, y:1240, w:110, h:60, density:4}); b.fx('incense', 10, 20, {x:389, y:1190, w:160, h:300}); b.fx('petals', 13, 20, {density:0.35});
   b.sfx('bell', 10.3, 0.6); b.amb('temple', 10, 20, 0.35); fadeCuts(b, [10]); b.gen('bansuri', 'mohanam', 0.4); return b.p; });
 
+// ---- Isha Upanishad series (Shorts): scene 1 the guru teaches the mantra at the ashram, scene 2 shows its meaning
+const ISHA = [
+  {n:1, mantra:['ఈశావాస్యమిదం సర్వం', 'యత్కించ జగత్యాం జగత్', 'తేన త్యక్తేన భుంజీథా', 'మా గృధః కస్యస్విద్ధనమ్'],
+   meaning:['ఈ జగత్తులో ఉన్నదంతా', 'ఈశ్వరునితో నిండి ఉంది.', 'త్యాగంతో అనుభవించు,', 'ఎవరి ధనాన్నీ ఆశించకు.'], scene:'puja'},
+  {n:2, mantra:['కుర్వన్నేవేహ కర్మాణి', 'జిజీవిషేచ్ఛతం సమాః', 'ఏవం త్వయి నాన్యథేతోఽస్తి', 'న కర్మ లిప్యతే నరే'],
+   meaning:['నీ కర్తవ్యం చేస్తూనే', 'నూరేళ్లు జీవించాలని కోరుకో.', 'ఇలా చేస్తే కర్మ నిన్ను', 'బంధించదు.'], scene:'work'},
+  {n:3, mantra:['అసుర్యా నామ తే లోకా', 'అంధేన తమసావృతాః', 'తాంస్తే ప్రేత్యాభిగచ్ఛంతి', 'యే కే చాత్మహనో జనాః'],
+   meaning:['ఆత్మను మరచి జీవించేవారు', 'చీకటి లోకాలకు చేరుతారు.', 'జ్ఞాన దీపమే', 'మనకు వెలుగు.'], scene:'dark'},
+];
+for(const M of ISHA) tpl('Isha Upanishad series', `ఈశావాస్య ఉపనిషత్తు · మంత్రం ${M.n} (Shorts)`, '9:16', () => { const b = Builder('9:16', 22), W = b.W, H = b.H, cut = 11; b.p.cuts = [cut];
+  const egg = o => { o.look = {style2:'egg'}; return o; }, line = (s, y, at, size = 76) => b.text(s, W / 2, y, size, '#FFFFFF', {anim:'words', at, dur:1.4, outline:'#2a2030'});
+  const title = b.text(`ఈశావాస్య ఉపనిషత్తు · మంత్రం ${M.n}`, W / 2, 120, 46, '#FFE9B0', {outline:'#2a2030'});
+  // scene 1: the mantra, taught under the banyan tree
+  const s1 = [b.bg('Ashram (sunrise)'), b.el('Deer (resting)', 330, 1250, 90), b.el('Homa kundam (fire)', 420, 1560, 190),
+    egg(b.char('rishi', 713, 1500, 2.4, [['meditate', 0, 1.5], ['teach', 1.5, cut]])), egg(b.char('boy', 300, 1790, 2.1, [['listen', 0, cut]])), egg(b.char('girl', 560, 1810, 2.1, [['listen', 0, cut]])),
+    ...M.mantra.map((s, i) => line(s, 300 + i * 110, 1.2 + i * 2.2))];
+  b.scene(s1, null, cut); b.fx('rays', 0, cut); b.amb('morning', 0, cut, 0.35);
+  // scene 2: the meaning
+  let s2;
+  if(M.scene === 'puja'){ s2 = [b.bg('Puja room'), egg(b.char('woman', 520, 1660, 2.6, [['namaste', cut, 22]])), egg(b.char('girl', 790, 1700, 2.2, [['meditate', cut, 22]]))];
+    for(const x of [259, 821]) b.fx('lampflame', cut, 22, {x, y:1240, w:110, h:60, density:4}); b.fx('incense', cut, 22, {x:389, y:1190, w:160, h:300}); b.fx('petals', cut + 3, 22, {density:0.35}); b.amb('temple', cut, 22, 0.3); }
+  else if(M.scene === 'work'){ s2 = [b.bg('Green fields'), b.el('Village hut', 230, 1260, 320), egg(b.char('farmer', 380, 1700, 2.5, [['walk', cut, cut + 4], ['point', cut + 4, cut + 7], ['wave', cut + 7, 22]])),
+      egg(b.char('elder', 790, 1700, 2.4, [['bless', cut + 2, 22]], {face:-1}))]; b.fx('birds', cut, 22, {density:0.7}); b.amb('village', cut, 22, 0.35); }
+  else { s2 = [b.bg('Cave (meditation)'), egg(b.char('man', 360, 1700, 2.5, [['idle', cut, cut + 4], ['meditate', cut + 4, 22]])), b.el('Diya lamp', 720, 1640, 160)];
+    b.fx('lampflame', cut + 3, 22, {x:720, y:1632, w:90, h:80}); b.fx('rays', cut + 6, 22, {density:0.6}); b.amb('cave', cut, 22, 0.3); }
+  s2.push(...M.meaning.map((s, i) => line(s, 300 + i * 100, cut + 1 + i * 1.6, 70)));
+  b.scene(s2, cut, null); title.show = [0, 22];
+  b.sfx('bell', cut + 0.3, 0.6); fadeCuts(b, [cut]); b.gen('bansuri', ['mohanam', 'kalyani', 'hindolam'][M.n - 1], 0.4); return b.p; });
+
 tpl('Spiritual', 'Om chanting (meditation)', '16:9', () => { const b = Builder('16:9', 20), W = b.W, H = b.H;
   b.bg('Space (cosmos)'); const sun = b.el('Sun with rays', 640, 340, 520, {op:.35}); const om = b.el('Om symbol', 640, 330, 260);
   anim(sun, 'turn', 0, 20, W, H); anim(om, 'zoomout', 0.3, 2, W, H); [5, 9, 13, 17].forEach(t => anim(om, 'pulse', t, 1.6, W, H));

@@ -188,7 +188,8 @@
     <div class="f"><label>Size</label><select id="sSize">
       <option value="1280x720">1280×720 (YouTube)</option><option value="1920x1080">1920×1080 (Full HD)</option>
       <option value="1080x1920">1080×1920 (Shorts / Reels)</option><option value="1080x1080">1080×1080 (Square)</option></select></div>
-    <div class="hint" style="margin-top:10px">Stage 2: drawing, layers and keyframe animation. MP4 export comes in Stage 3.</div>
+    <div class="f"><label>New characters</label><select id="sCharStyle"><option value="">Cartoon (outlines, big eyes)</option><option value="egg">🥚 Egg cartoon (story shorts)</option><option value="pastel">Flat pastel (Canva style)</option><option value="simple">Simple (flat)</option></select></div>
+    <div class="hint" style="margin-top:10px">New characters from the Library get this drawing style. You can still change each one in its Character panel.</div>
   </aside>
 </div>
 
@@ -854,6 +855,7 @@ $('lOpacity').onchange = () => { $('lOpacity')._p = 0; };
 
 // ------------------------------------------------------------------ canvas settings
 $('cBg').oninput = e => { P.background = e.target.value; draw(); autosave(); };
+$('sCharStyle').value = charStyle(); $('sCharStyle').onchange = e => { try{ localStorage.setItem('vg_char_style', e.target.value); }catch(err){} toast(e.target.value === 'egg' ? 'New characters will be drawn in Egg cartoon style' : 'Drawing style for new characters changed'); };
 $('sSize').onchange = e => { const [w, h] = e.target.value.split('x').map(Number);
   if(!confirm(`Change the canvas to ${w}×${h}? Your drawing stays, at the same position.`)){ e.target.value = P.width + 'x' + P.height; return; }
   pushUndo(); P.width = w; P.height = h; fit(); autosave(); };
@@ -1047,8 +1049,10 @@ function openLibrary(){
   $('libGrid').querySelectorAll('button').forEach(b => b.onclick = () => insertLib(L[+b.dataset.i]));
   $('libModal').style.display = 'flex';
 }
+function charStyle(){ try{ return localStorage.getItem('vg_char_style') || ''; }catch(e){ return ''; } }   // drawing style for new characters
 function insertLib(item){
   const o = libMake(item, P.width, P.height); o.id = uid(); o.name = item.name;
+  if(o.type === 'char' && charStyle() && !(o.look && o.look.style2) && !(VG_CHAR.PRESETS[o.preset] || {}).animal) o.look = {...(o.look || {}), style2:charStyle()};   // chosen style for new characters
   if(item.bg){
     o.x = P.width / 2; o.y = P.height / 2; touch(o); pushUndo(); P.layers[0].objects.unshift(o); if(!P.layers[0].visible) P.layers[0].visible = true;
   } else {
