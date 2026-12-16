@@ -169,7 +169,7 @@
     <h2 id="soundSec">Sound</h2>
     <button id="aGen" style="width:100%;background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600;margin-bottom:4px">🎼 Generate music (real instruments)</button>
     <a href="../studio/" onclick="this.href='../studio/?len=' + Math.round((typeof P === 'object' && P && P.duration) || 0)" style="display:block;text-align:center;color:var(--acc);font-size:12px;margin:2px 0 6px">🎹 Instrument Studio — compose with real instruments</a>
-    <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button></div>
+    <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button><button id="aLib">🎼 Music library</button></div>
     <input id="fAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>
     <div id="clips" class="layers" style="margin-top:6px"></div>
     <div class="hint" style="margin-top:4px">Effects, voice and uploads start at the current time, so move the time slider first. Voice recording plays your animation while you speak.</div>
@@ -206,6 +206,8 @@
 <div id="tools">
   <button data-tool="select"><b>👆</b>Select</button>
   <button id="tOne" style="border-color:#e5534b"><b>🎬</b>One-tap video</button>
+  <button id="tPhoto" style="border-color:#3fb27f"><b>📷</b>Photo story</button>
+  <button id="tThumb" style="border-color:#f0a830"><b>🖼️</b>Thumbnail</button>
   <button id="tTpl" style="border-color:var(--acc)"><b>🧩</b>Templates</button>
   <button id="tLib" style="border-color:var(--acc)"><b>📚</b>Library</button>
   <button id="tFx" style="border-color:var(--acc)"><b>✨</b>Effects</button>
@@ -267,6 +269,44 @@
     </div>
   </div>
 </div>
+<div id="photoModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:11;align-items:center;justify-content:center;padding:10px">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(600px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:16px">📷 Photo story</b><span style="flex:1"></span><button id="phClose">Close</button></div>
+    <div style="overflow:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px">
+      <span class="hint">Choose your photos. Each photo slowly zooms and moves, then fades into the next. Music is made for the exact length.</span>
+      <button id="phPick" style="padding:10px">🖼️ Choose photos</button><input id="phFiles" type="file" accept="image/*" multiple hidden>
+      <div id="phList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div><span class="hint">Seconds per photo</span><div id="phSecs" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><button data-v="3">3 s</button><button data-v="5" class="on">5 s</button><button data-v="8">8 s</button><button data-v="12">12 s</button></div></div>
+      <div><span class="hint">Shape</span><div id="phRatio" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><button data-r="16:9" class="on">▭ YouTube 16:9</button><button data-r="9:16">▯ Reels / Shorts 9:16</button><button data-r="1:1">◻ Square 1:1</button></div></div>
+      <label>Title on the first photo (optional) <input id="phTitle" placeholder="e.g. మా ఊరి జ్ఞాపకాలు" style="width:100%"></label>
+      <label>Small line under the title (optional) <input id="phSub" style="width:100%"></label>
+      <label>Words on the last photo (optional) <input id="phEnd" placeholder="e.g. Thank you · Subscribe" style="width:100%"></label>
+      <label style="display:flex;align-items:center;gap:8px">Music <select id="phMood"><option value="">No music</option></select></label>
+      <button id="phMake" style="padding:12px;font-size:16px;font-weight:700;background:linear-gradient(90deg,#3fb27f,#4aa3ff);border:0;color:#04150d">📷 Make my photo story</button>
+      <span id="phMsg" class="hint"></span>
+    </div>
+  </div>
+</div>
+<div id="thumbModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:11;align-items:center;justify-content:center;padding:10px">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:16px">🖼️ YouTube thumbnail</b><span style="flex:1"></span><button id="thClose">Close</button></div>
+    <div style="overflow:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px">
+      <canvas id="thPrev" width="1280" height="720" style="width:100%;border-radius:8px;border:1px solid var(--line);background:#111"></canvas>
+      <div><span class="hint">Background</span><div id="thBg" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><button data-b="frame" class="on">🎬 This video (at the play line)</button><button data-b="photo">🖼️ A photo</button></div><input id="thFile" type="file" accept="image/*" hidden></div>
+      <label>Big title <input id="thTitle" placeholder="e.g. ఓం నమః శివాయ" style="width:100%"></label>
+      <label>Second line (optional) <input id="thLine2" placeholder="e.g. 10 min · Peaceful music" style="width:100%"></label>
+      <div><span class="hint">Colours</span><div id="thStyle" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div></div>
+      <div><span class="hint">Words</span><div id="thSide" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><button data-s="center" class="on">⬇ Bottom centre</button><button data-s="left">⬅ Left side</button></div></div>
+      <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="thDark" checked> Darken behind the words</label>
+      <button id="thSave" style="padding:12px;font-size:16px;font-weight:700;background:linear-gradient(90deg,#f0a830,#e5534b);border:0;color:#1a0d00">⬇ Download thumbnail (1280×720 PNG)</button>
+    </div>
+<div id="mlibModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:12;align-items:center;justify-content:center;padding:10px">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:16px">🎼 Music library</b><span style="flex:1"></span><button id="mlibClose">Close</button></div>
+    <div style="padding:8px 12px 2px"><label style="display:flex;align-items:center;gap:8px" class="hint"><input type="checkbox" id="mlibFit" checked> Make the video as long as the music</label></div>
+    <div id="mlibBody" style="overflow:auto;padding:6px 12px 14px"></div>
+  </div>
+</div>
 <div id="sndModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:12;align-items:center;justify-content:center;padding:10px">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
     <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b id="sndTitle" style="font-size:16px">🎵 Music</b><span style="flex:1"></span><button id="sndClose">Close</button></div>
@@ -323,6 +363,8 @@
 <script src="effects.js"></script>
 <script src="templates.js"></script>
 <script src="onetap.js"></script>
+<script src="photostory.js"></script>
+<script src="../musiclib.js"></script>
 <script src="sound.js"></script>
 <script src="ambience.js"></script>
 <script src="synth.js"></script>
@@ -1171,6 +1213,17 @@ $('aMusic').onclick = () => openSoundPicker('music'); $('aSfx').onclick = () => 
 $('sndClose').onclick = () => { stopAudio(); $('sndModal').style.display = 'none'; };
 $('tSound').onclick = () => { $('side').classList.add('open'); setTimeout(() => $('soundSec').scrollIntoView({behavior:'smooth', block:'start'}), 50); };
 $('aUpload').onclick = () => $('fAudio').click();
+let mlibStop = null;
+$('aLib').onclick = async () => { $('mlibBody').innerHTML = '<p class="hint">Loading…</p>'; $('mlibModal').style.display = 'flex';
+  let tracks = []; try{ tracks = await VG_MUSICLIB.list(); }catch(e){ $('mlibBody').innerHTML = `<p class="hint">${e.message}</p>`; return; }
+  $('mlibBody').innerHTML = VG_MUSICLIB.cards(tracks, [['add', '➕ Add']]);
+  mlibStop = VG_MUSICLIB.bind($('mlibBody'), tracks, {add: async tr => {
+    const id = uid(); await idbPut(id, await VG_MUSICLIB.blob(tr));
+    if($('mlibFit').checked && Math.abs(P.duration - tr.seconds) > 0.5){ pushUndo(); P.duration = clamp(Math.round(tr.seconds * 10) / 10, 1, 600); $('nDur').value = P.duration; setTime(Math.min(T, P.duration)); autosave(); }
+    const c = await addClip({id, name:'🎼 ' + tr.title, kind:'file', start:0, volume:0.8});
+    if(!abuf[c.id]){ P.audio.splice(P.audio.indexOf(c), 1); renderClips(); throw new Error('This music could not be read'); }
+    $('mlibModal').style.display = 'none'; toast(`Added “${tr.title}” (${VG_MUSICLIB.fmt(tr.seconds)}) to your video`); }}); };
+$('mlibClose').onclick = () => { mlibStop && mlibStop(); $('mlibModal').style.display = 'none'; };
 $('fAudio').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   const id = uid(); try{ await idbPut(id, f); }catch(err){ return toast('Could not store the file: ' + err.message, true); }
   const c = await addClip({id, name:f.name.replace(/\.[^.]+$/, ''), kind:'file', start:+T.toFixed(2), volume:1});
@@ -1658,6 +1711,76 @@ async function makeOneTap(again){
   finally{ $('oMake').disabled = $('oAgain').disabled = false; $('oMsg').textContent = ''; }
 }
 $('tOne').onclick = openOneTap; $('oneClose').onclick = () => $('oneModal').style.display = 'none';
+
+// ------------------------------------------------------------------ photo story
+const PH = {photos:[], secs:5, ratio:'16:9'};
+function loadPhoto(f){ return new Promise(res => { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => {
+  const max = 1920, k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  res({src:c.toDataURL('image/jpeg', 0.88), w:c.width, h:c.height}); }; im.onerror = () => res(null); im.src = rd.result; }; rd.readAsDataURL(f); }); }
+function photoList(){ $('phList').innerHTML = PH.photos.map((ph, i) => `<span style="position:relative"><img src="${ph.src}" style="height:56px;border-radius:6px;display:block"><button data-x="${i}" style="position:absolute;top:-6px;right:-6px;padding:0 6px">✕</button></span>`).join('')
+  + (PH.photos.length ? `<span class="hint" style="align-self:center">${PH.photos.length} photos · ${Math.round(VG_PHOTO.durationFor(PH.photos.length, PH.secs))} s</span>` : '');
+  $('phList').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { PH.photos.splice(+b.dataset.x, 1); photoList(); }); }
+function openPhotoStory(){
+  const S = window.VG_STUDIO;
+  if(S && $('phMood').options.length < 2) $('phMood').innerHTML += Object.entries(S.MOODS).filter(([k]) => k !== 'custom' && k !== 'build').map(([k, v]) => `<option value="${k}"${k === 'calm' ? ' selected' : ''}>${v.name}</option>`).join('');
+  for(const [id, attr, key] of [['phSecs', 'v', 'secs'], ['phRatio', 'r', 'ratio']]) $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', String(PH[key]) === b.dataset[attr]);
+    b.onclick = () => { PH[key] = key === 'secs' ? +b.dataset[attr] : b.dataset[attr]; $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); photoList(); }; });
+  photoList(); $('phMsg').textContent = ''; $('photoModal').style.display = 'flex';
+}
+$('phPick').onclick = () => $('phFiles').click();
+$('phFiles').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; $('phMsg').textContent = 'Loading photos…';
+  for(const f of files){ const ph = await loadPhoto(f); if(ph) PH.photos.push(ph); } $('phMsg').textContent = ''; photoList(); };
+async function makePhotoStory(){
+  if(!PH.photos.length) return toast('Please choose your photos first', true);
+  if(P.layers.some(L => L.objects.length) && !confirm('Make a new video from your photos? It replaces the current one. (You can undo, or Save first.)')) return;
+  $('phMake').disabled = true; $('phMsg').textContent = 'Making the photo story…';
+  try{
+    if(document.fonts) await Promise.all(['700 40px "Noto Sans Telugu"', '700 40px "Noto Sans"'].map(f => document.fonts.load(f))).catch(() => {});
+    pushUndo();
+    const p = VG_PHOTO.build(PH.photos, {ratio:PH.ratio, secs:PH.secs, title:$('phTitle').value.trim(), sub:$('phSub').value.trim(), end:$('phEnd').value.trim(), seed:PH.photos.length});
+    upgrade(p);
+    const mood = $('phMood').value;
+    if(mood && window.VG_ONETAP){
+      $('phMsg').textContent = 'Composing music for ' + Math.round(p.duration) + ' seconds…';
+      const m = await VG_ONETAP.music({mood, seed:1}, p.duration, f => { $('phMsg').textContent = `Composing music… ${Math.round(f * 100)}%`; });
+      if(m){ const id = uid(); await idbPut(id, m.blob); p.audio.unshift({id, name:'🎹 ' + m.name, kind:'file', start:0, len:+p.duration.toFixed(2), volume:0.75}); }
+    }
+    P = p; P.layers.forEach(L => L.objects.forEach(touch)); curLayer = 0; selId = null;
+    $('photoModal').style.display = 'none'; syncCanvasUI(); fit(); setTime(0); refreshAll(); autosave(); setTool('select');
+    await preloadImages(); await ensureAudio(); renderClips(); drawTrack();
+    toast(`Photo story ready: ${Math.round(P.duration)} s. Press ▶ to watch, then Export`); play();
+  }catch(e){ console.error(e); toast('Could not make the photo story: ' + e.message, true); }
+  finally{ $('phMake').disabled = false; $('phMsg').textContent = ''; }
+}
+$('tPhoto').onclick = openPhotoStory; $('phClose').onclick = () => $('photoModal').style.display = 'none'; $('phMake').onclick = () => makePhotoStory();
+
+// ------------------------------------------------------------------ thumbnail
+const TH = {bg:'frame', photo:null, style:'yellow', side:'center'};
+function thumbDrawBg(g, W, H){
+  if(TH.bg === 'photo' && TH.photo){ const im = TH.photo, k = Math.max(W / im.width, H / im.height); g.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); return; }
+  const k = Math.max(W / P.width, H / P.height), w = P.width * k, h = P.height * k, off = document.createElement('canvas');
+  off.width = Math.round(w); off.height = Math.round(h);
+  const hidden = P.layers.filter(L => L.fixed && L.visible); hidden.forEach(L => L.visible = false);   // the video's captions stay out of the thumbnail
+  try{ renderFrame(off.getContext('2d'), T, off.width, off.height); } finally { hidden.forEach(L => L.visible = true); }
+  g.drawImage(off, (W - w) / 2, (H - h) / 2);
+}
+function thumbRender(){ return VG_PHOTO.drawThumb($('thPrev').getContext('2d'), thumbDrawBg, {title:$('thTitle').value.trim(), line2:$('thLine2').value.trim(), style:TH.style, side:TH.side, darken:$('thDark').checked}); }
+function openThumb(){
+  $('thStyle').innerHTML = Object.entries(VG_PHOTO.THUMB_STYLES).map(([k, v]) => `<button data-s="${k}" class="${k === TH.style ? 'on' : ''}">${v.name}</button>`).join('');
+  $('thStyle').querySelectorAll('button').forEach(b => b.onclick = () => { TH.style = b.dataset.s; $('thStyle').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); thumbRender(); });
+  $('thSide').querySelectorAll('button').forEach(b => b.onclick = () => { TH.side = b.dataset.s; $('thSide').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); thumbRender(); });
+  $('thBg').querySelectorAll('button').forEach(b => b.onclick = () => { if(b.dataset.b === 'photo' && !TH.photo){ $('thFile').click(); return; } TH.bg = b.dataset.b; $('thBg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); thumbRender(); });
+  if(!$('thTitle').value && P.name && !/^my_animation$/.test(P.name)) $('thTitle').value = P.name.replace(/_/g, ' ');
+  $('thumbModal').style.display = 'flex';
+  const ready = document.fonts ? Promise.all(['900 60px "Noto Sans Telugu"', '900 60px "Noto Sans"'].map(f => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
+  ready.then(() => preloadImages ? preloadImages() : null).then(thumbRender, thumbRender);
+}
+$('thFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { TH.photo = im; TH.bg = 'photo'; $('thBg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.b === 'photo')); thumbRender(); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+for(const id of ['thTitle', 'thLine2', 'thDark']) $(id).addEventListener('input', () => thumbRender());
+$('thSave').onclick = () => { thumbRender(); $('thPrev').toBlob(b => { download(((($('thTitle').value || P.name || 'thumbnail').replace(/[^\wఀ-౿]+/g, '_')) + '_thumbnail.png'), b); toast('Thumbnail saved — look in your Downloads folder'); }, 'image/png'); };
+$('tThumb').onclick = openThumb; $('thClose').onclick = () => $('thumbModal').style.display = 'none';
 $('oMake').onclick = () => makeOneTap(false); $('oAgain').onclick = () => makeOneTap(true);
 if(new URLSearchParams(location.search).get('onetap')) setTimeout(openOneTap, 600);
 
