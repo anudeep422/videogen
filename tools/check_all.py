@@ -10,7 +10,7 @@ Checks, in a headless Chrome:
            - tune numbers give different music; one tap, raga remake, mixer, smooth play, saving
            - opening a MIDI file (tempo, 6/8, key and raga, instruments, drums)
   Animator - the page loads; every template, library item, character action, face and effect
-             draws without errors; motion path and word-by-word subtitles work
+             draws without errors; motion path and word-by-word subtitles work; photo story and thumbnail
   Home     - loads, offline file list is valid
 Exits with code 1 (and prints FAIL lines) if anything is wrong.
 """
@@ -445,6 +445,21 @@ async def main():
             for name, words, lines, dur, size in r: check(words == lines and 10 < dur < 60, f'one-tap video {name}: {size}, {words}/{lines} lines on screen, {dur}s')
             check(abs(mus[1] - 12) < 0.6, f'one-tap video music fits the length ({mus[1]:.1f}s of 12s)')
             await pg.evaluate("openOneTap()"); await pg.wait_for_timeout(300); check(await pg.is_visible('#oMake'), 'One-tap video screen opens')
+            # photo story: photos zoom/drift and fade into each other, title and end words, right length; thumbnail 1280x720 with the title
+            r = await pg.evaluate("""async () => { window.confirm = () => true;
+                const mk = (hue, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = `hsl(${hue},70%,50%)`; g.fillRect(0, 0, w, h); return {src:c.toDataURL('image/jpeg', 0.9), w, h}; };
+                PH.photos = [mk(20, 1600, 1200), mk(200, 1200, 1600), mk(120, 1920, 1080)]; PH.secs = 5; PH.ratio = '16:9'; openPhotoStory();
+                document.getElementById('phTitle').value = 'మా ఊరి జ్ఞాపకాలు'; document.getElementById('phEnd').value = 'Thank you'; document.getElementById('phMood').value = '';
+                await makePhotoStory(); pause();
+                const imgs = allObjects().filter(o => o.type === 'image');
+                const edges = imgs.every(o => (o.keys.scaleX || []).every(k => k.v >= 1.05));
+                for(const t of [0.5, 4.2, 8.0, 12.4]){ setTime(t); draw(); }
+                setTime(0.5); openThumb(); document.getElementById('thTitle').value = 'ఓం నమః శివాయ'; document.getElementById('thLine2').value = '10 min'; thumbRender();
+                const cv = document.getElementById('thPrev'), px = cv.getContext('2d').getImageData(0, 0, 1280, 720).data; let lit = 0; for(let i = 0; i < px.length; i += 400) if(px[i] > 220 && px[i + 1] > 190 && px[i + 2] < 90) lit++;   // yellow title letters
+                document.getElementById('thumbModal').style.display = 'none';
+                return [P.duration, imgs.length, imgs.filter(o => o.keys.opacity).length, edges, allObjects().filter(o => o.type === 'text').length, cv.width + 'x' + cv.height, lit]; }""")
+            check(abs(r[0] - 12.6) < 0.05 and r[1] == 3 and r[2] == 2 and r[3] and r[4] >= 2, f'Photo story: 3 photos zoom and fade, title and end words, {r[0]} s ({r})')
+            check(r[5] == '1280x720' and r[6] > 50, f'Thumbnail is 1280x720 with yellow title letters ({r[5]}, {r[6]})')
             r = await pg.evaluate("""async () => { const tr = {id:'chk', title:'Check track', style:'calm', seconds:3.2, mp3:'../animate/samples/piano/60.mp3'};
                 const before = P.audio.length; document.getElementById('mlibBody').innerHTML = VG_MUSICLIB.cards([tr], [['add', 'Add']]);
                 await new Promise(res => { VG_MUSICLIB.bind(document.getElementById('mlibBody'), [tr], {add: async t => { const id = uid(); await idbPut(id, await VG_MUSICLIB.blob(t));
