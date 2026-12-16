@@ -95,13 +95,13 @@ INSTRUMENT_MAP = {
     "bright_piano": (("grand_piano",), {}),
     "strings": (("violins", "violas", "cellos"), {"release": 0.9}),
     "slow_strings": (("violins", "violas", "cellos"), {"attack": 0.45, "release": 1.3}),
-    "violin": (("solo_violin",), {"release": 0.8}),
+    "violin": (("solo_violin",), {"release": 0.8, "expressive": True}),
     "cello": (("cellos",), {"release": 0.9}),
     "contrabass": (("contrabass",), {"release": 0.9}),
     "tremolo_strings": (("tremolo",), {"release": 1.0}),
     "pizzicato": (("pizzicato",), {}),
     "harp": (("harp",), {}),
-    "flute": (("flute",), {"release": 0.5}),
+    "flute": (("flute",), {"release": 0.6, "expressive": True, "breath": 0.3}),
     "trumpet": (("trumpet",), {"release": 0.5}),
     "french_horn": (("horn",), {"release": 0.7}),
     "trombone": (("trombone",), {"release": 0.6}),
@@ -436,26 +436,48 @@ class Sampler:
         cands = [(k, z) for k, z in near if z["rank"] == want]
         return cands[salt % len(cands)]
 
-    def render_note(self, keys, pitch: int, velocity: int, seconds: float, env: dict, salt: int = 0) -> np.ndarray:
+    def render_note(self, keys, pitch: int, velocity: int, seconds: float, env: dict, salt: int = 0,
+                    bend_from: float = 0.0, glide: float = 0.22, swell: bool = False, breath: float = 0.0) -> np.ndarray:
+        """One note. bend_from: start this many semitones away and slide into the
+        note over `glide` seconds (meend). swell: long notes grow and relax like a
+        breath. breath: level of a short, airy puff at the start (wind players)."""
         key, zone = self._choose(keys, pitch, velocity, salt)
         info = self.inst[key]
         attack = env.get("attack", info["attack"])
         release = env.get("release", info["release"])
         x = self._load(zone["file"])
-        ratio = 2 ** ((pitch - zone["root"]) / 12)
-        need_in = int((seconds + release) * SR * ratio) + 2
-        if info["sustain"] and need_in > len(x):
-            x = _extend_loop(x, need_in)
-        if ratio != 1.0:
-            src_len = min(len(x), need_in)
-            pos = np.arange(0, src_len - 1, ratio)
-            idx = np.arange(src_len)
-            x = np.stack([np.interp(pos, idx, x[:src_len, c]) for c in range(2)], axis=1).astype(np.float32)
-        n = min(len(x), int((seconds + release) * SR))
-        y = x[:n].copy()
-        if attack > 0:
+        n_out = int((seconds + release) * SR)
+        semis = np.full(n_out, float(pitch - zone["root"]))
+        if bend_from:
+            g = min(n_out, max(1, int(glide * SR)))
+            u = np.linspace(0, 1, g)
+            semis[:g] += bend_from * (1 - (3 * u ** 2 - 2 * u ** 3))   # smooth slide into the note
+        rate = 2 ** (semis / 12)
+        pos = np.concatenate([[0.0], np.cumsum(rate[:-1])])           # where each output sample reads the recording
+        if info["sustain"] and int(pos[-1]) + 3 > len(x):
+            x = _extend_loop(x, int(pos[-1]) + 3)
+        pos = pos[pos < len(x) - 1]
+        idx = np.arange(len(x))
+        y = np.stack([np.interp(pos, idx, x[:, c]) for c in range(2)], axis=1).astype(np.float32)
+        n = len(y)
+        if attack > 0 and not bend_from:                              # a slide continues the breath: no new attack
             a = min(n, int(attack * SR))
             y[:a] *= np.linspace(0, 1, a, dtype=np.float32)[:, None] ** 1.5
+        if bend_from:
+            a = min(n, int(0.03 * SR))
+            y[:a] *= np.linspace(0.35, 1, a, dtype=np.float32)[:, None]
+        if swell and seconds > 1.2:                                   # soft -> fuller -> relaxing
+            k = min(n, int(seconds * SR))
+            t = np.linspace(0, 1, k, dtype=np.float32)
+            y[:k] *= (0.72 + 0.28 * np.maximum(0.0, np.sin(np.pi * np.clip(t * 1.15, 0, 1))) ** 1.5)[:, None]
+        if breath > 0:
+            b = min(n, int(0.09 * SR))
+            rng = np.random.default_rng(salt + 7 * pitch)
+            puff = rng.normal(0, 1, (b, 2)).astype(np.float32)
+            puff = np.cumsum(puff, axis=0) * 0.02 + puff * 0.35       # soft, airy noise
+            puff *= (np.sin(np.linspace(0, np.pi, b)) ** 2)[:, None].astype(np.float32)
+            level = np.sqrt((y[: max(b, SR // 4)] ** 2).mean()) + 1e-6
+            y[:b] += puff / (np.sqrt((puff ** 2).mean()) + 1e-9) * level * breath
         off = int(seconds * SR)
         if off < n:
             r = n - off
@@ -465,13 +487,25 @@ class Sampler:
 
     def render_track(self, track, piece, sr: int, total: int, keys, env: dict) -> np.ndarray:
         out = np.zeros((total, 2), dtype=np.float32)
-        for i, n in enumerate(track.notes):
+        expressive = env.get("expressive", False)
+        prev = None
+        for i, n in enumerate(sorted(track.notes, key=lambda n: n.start)):
             start = int(piece.beats_to_seconds(n.start) * sr)
             if start >= total:
                 continue
-            y = self.render_note(keys, n.pitch, n.velocity, piece.beats_to_seconds(n.duration), env, salt=i)
+            secs = piece.beats_to_seconds(n.duration)
+            bend = 0.0
+            if expressive and prev is not None:
+                gap = piece.beats_to_seconds(n.start - prev.end)
+                jump = prev.pitch - n.pitch
+                if gap < 0.3 and 1 <= abs(jump) <= 4 and piece.beats_to_seconds(prev.duration) >= 0.5:
+                    bend = float(jump)                               # meend: slide from the last note
+            y = self.render_note(keys, n.pitch, n.velocity, secs, env, salt=i, bend_from=bend, swell=expressive,
+                                 breath=env.get("breath", 0.0) if (expressive and not bend) else 0.0)
             end = min(total, start + len(y))
             out[start:end] += y[: end - start]
+            if secs >= 0.15:
+                prev = n
         return out
 
 

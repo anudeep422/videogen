@@ -236,3 +236,21 @@ def test_village_style_and_vintage():
     assert all(n.pitch % 12 in raga for n in piece.track("bansuri").notes)
     r = generate("village", seed=3, minutes=0.6, vintage=True)
     assert r.piece.settings["vintage"] is True and np.isfinite(r.audio).all()
+
+
+def test_flute_slides_and_breath():
+    import numpy as np
+    from susthira.samplelib import SR, get_sampler
+    s = get_sampler()
+    if s is None:
+        pytest.skip("sample library not installed")
+    y = s.render_note(("flute",), 67, 80, 1.5, {}, bend_from=-3, glide=0.3, swell=True, breath=0.3)
+    assert np.isfinite(y).all()
+    def f0(seg):
+        m = seg.mean(1)
+        sp = np.abs(np.fft.rfft((m - m.mean()) * np.hanning(len(m)), 1 << 16))
+        f = np.fft.rfftfreq(1 << 16, 1 / SR)
+        b = (f > 250) & (f < 450)
+        return f[b][np.argmax(sp[b])]
+    assert abs(f0(y[: int(0.06 * SR)]) - 329.6) < 8          # starts on E4 ...
+    assert abs(f0(y[int(0.6 * SR): int(1.0 * SR)]) - 392.0) < 8   # ... and slides up to G4

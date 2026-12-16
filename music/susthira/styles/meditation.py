@@ -104,7 +104,7 @@ def _bansuri(rng: Rng, scale, sa: int, length: float, instrument: str) -> Track:
                 if cands:
                     idx = rng.choice(cands)
                     pitch = pool[idx]
-            dur = rng.uniform(4.0, 7.0) if last else rng.choice([1.0, 1.5, 2.0, 3.0], [3, 3, 2, 1])
+            dur = rng.uniform(4.5, 7.5) if last else rng.choice([1.5, 2.0, 2.5, 3.5], [3, 3, 2, 1])   # slow, sung phrases
             vel = 62 + round(arc * 14) + rng.randint(-4, 4)
             t.add(pitch, time, dur * 0.97, vel)
             time += dur
