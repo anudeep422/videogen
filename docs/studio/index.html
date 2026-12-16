@@ -177,6 +177,7 @@
 <script src="electro.js"></script>
 <script src="engine.js"></script>
 <script src="midi.js"></script>
+<script src="../musiclib.js"></script>
 <script>
 'use strict';
 const S = window.VG_STUDIO, $ = id => document.getElementById(id);
@@ -886,6 +887,7 @@ $('menuBtn').onclick = () => {
     <button data-m="anim">🎬 Use this music in the Animator</button>
     <button data-m="json">📦 Save project file</button>
     <button data-m="open">📂 Open project file</button>
+    <button data-m="library">🎼 Music library (music generator, real instruments)</button>
     <button data-m="midi">🎹 Open MIDI file (.mid)</button>
     <button data-m="help">❓ How to use</button></div>
     ${mine.length ? '<h4>My songs</h4>' + mine.map((s, i) => `<div class="item"><span>🎼 ${esc(s.name)}</span><button data-l="${i}">Open</button><button data-d="${i}">✕</button></div>`).join('') : ''}
@@ -927,6 +929,15 @@ async function menu(m){
   if(m === 'json'){ download(new Blob([snapshot()], {type:'application/json'}), fileName('song.json')); closeSheet(); }
   if(m === 'open'){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => { try{ const s = JSON.parse(await inp.files[0].text()); if(!s.tracks) throw 0; closeSheet(); undoStack = []; loadSong(s); toast('Opened'); }catch(e){ toast('This is not a VideoGen song file', true); } }; inp.click(); }
+  if(m === 'library'){
+    let tracks = []; try{ tracks = await VG_MUSICLIB.list(); }catch(e){ return toast(e.message, true); }
+    sheet('🎼 Music library', VG_MUSICLIB.cards(tracks, [['anim', '🎬 Video'], ['notes', '🎹 Notes']]), box => VG_MUSICLIB.bind(box, tracks, {
+      anim: async t => { const id = 'lib_' + t.id + '_' + Date.now(); await idbPut(id, await VG_MUSICLIB.blob(t));
+        localStorage.setItem('videogen_pending_studio', JSON.stringify({id, name:t.title, len:Math.round(t.seconds * 100) / 100})); location.href = '../animate/'; },
+      notes: async t => { const r = VG_MIDI.toSong(VG_MIDI.parse(await VG_MUSICLIB.midi(t)), S, {name:t.title}); if(!r.song.tracks.length) throw new Error('No notes');
+        closeSheet(); undoStack = []; loadSong(r.song); toast(`Opened “${t.title}”: ${r.info.tracks} tracks. Change instruments or notes, then ☰ → Use in the Animator`); }
+    }));
+  }
   if(m === 'midi'){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.mid,.midi,audio/midi,audio/x-midi';
     inp.onchange = async () => { const f = inp.files[0]; if(!f) return;
       try{ const r = VG_MIDI.toSong(VG_MIDI.parse(await f.arrayBuffer()), S, {name:f.name.replace(/\.(mid|midi)$/i, '')});

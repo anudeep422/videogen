@@ -396,6 +396,10 @@ async def main():
             check(r[:5] == [240, 6, 'D', 'kalyani', True] and abs(r[5] - 2) < 0.01 and abs(r[6] - 4) < 0.01 and r[7] == 'r:kick' and abs(r[8] - 6) < 0.01 and 3 <= r[9] < 5,
                   f'Open MIDI file: 6/8, tempo, key + raga, tanpura by name, horn by number, drums as hits, length ({r})')
             await pg.click('#menuBtn'); await pg.wait_for_timeout(300); check(await pg.is_visible('[data-m="midi"]'), 'menu has "Open MIDI file"'); await pg.evaluate("closeSheet()")
+            # music library (tracks from the Python music generator): the sheet opens with the "Make new music" link
+            await pg.evaluate("menu('library')"); await pg.wait_for_timeout(800)
+            ok = await pg.evaluate("[...document.querySelectorAll('#sheetBox a')].some(x => /actions\\/workflows\\/music.yml/.test(x.href))")
+            check(ok, 'Music library opens in Studio with the "Make new music" link'); await pg.evaluate("closeSheet()")
             await pg.evaluate("closeSheet(); player.smooth=false; menu('m4a')"); await pg.wait_for_selector('#rdDl', timeout=180000)
             check(True, 'saving M4A reaches the "music is ready" box')
             check(not errs, 'studio has no errors ' + str(errs[:2])); await pg.close()
@@ -441,6 +445,12 @@ async def main():
             for name, words, lines, dur, size in r: check(words == lines and 10 < dur < 60, f'one-tap video {name}: {size}, {words}/{lines} lines on screen, {dur}s')
             check(abs(mus[1] - 12) < 0.6, f'one-tap video music fits the length ({mus[1]:.1f}s of 12s)')
             await pg.evaluate("openOneTap()"); await pg.wait_for_timeout(300); check(await pg.is_visible('#oMake'), 'One-tap video screen opens')
+            r = await pg.evaluate("""async () => { const tr = {id:'chk', title:'Check track', style:'calm', seconds:3.2, mp3:'../animate/samples/piano/60.mp3'};
+                const before = P.audio.length; document.getElementById('mlibBody').innerHTML = VG_MUSICLIB.cards([tr], [['add', 'Add']]);
+                await new Promise(res => { VG_MUSICLIB.bind(document.getElementById('mlibBody'), [tr], {add: async t => { const id = uid(); await idbPut(id, await VG_MUSICLIB.blob(t));
+                  const c = await addClip({id, name:'🎼 ' + t.title, kind:'file', start:0, volume:0.8}); res(); }}); document.querySelector('[data-ml-add]').click(); });
+                const c = P.audio[P.audio.length - 1]; return [P.audio.length - before, !!(abuf[c.id] && abuf[c.id].duration > 1)]; }""")
+            check(r == [1, True], f'Music library track is added to the video as sound ({r})')
             check(not errs, 'animator has no errors ' + str(errs[:2])); await pg.close()
             await b.close()
     finally:

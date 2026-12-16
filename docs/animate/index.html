@@ -169,7 +169,7 @@
     <h2 id="soundSec">Sound</h2>
     <button id="aGen" style="width:100%;background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600;margin-bottom:4px">🎼 Generate music (real instruments)</button>
     <a href="../studio/" onclick="this.href='../studio/?len=' + Math.round((typeof P === 'object' && P && P.duration) || 0)" style="display:block;text-align:center;color:var(--acc);font-size:12px;margin:2px 0 6px">🎹 Instrument Studio — compose with real instruments</a>
-    <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button></div>
+    <div class="row"><button id="aMusic">🎵 Simple music</button><button id="aSfx">🔊 Effect</button><button id="aAmb">🌧️ Nature & places</button><button id="aRec">🎙️ Record voice</button><button id="aUpload">📁 Upload</button><button id="aLib">🎼 Music library</button></div>
     <input id="fAudio" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" hidden>
     <div id="clips" class="layers" style="margin-top:6px"></div>
     <div class="hint" style="margin-top:4px">Effects, voice and uploads start at the current time, so move the time slider first. Voice recording plays your animation while you speak.</div>
@@ -267,6 +267,13 @@
     </div>
   </div>
 </div>
+<div id="mlibModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:12;align-items:center;justify-content:center;padding:10px">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b style="font-size:16px">🎼 Music library</b><span style="flex:1"></span><button id="mlibClose">Close</button></div>
+    <div style="padding:8px 12px 2px"><label style="display:flex;align-items:center;gap:8px" class="hint"><input type="checkbox" id="mlibFit" checked> Make the video as long as the music</label></div>
+    <div id="mlibBody" style="overflow:auto;padding:6px 12px 14px"></div>
+  </div>
+</div>
 <div id="sndModal" style="position:fixed;inset:0;background:#000a;display:none;z-index:12;align-items:center;justify-content:center;padding:10px">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(520px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
     <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><b id="sndTitle" style="font-size:16px">🎵 Music</b><span style="flex:1"></span><button id="sndClose">Close</button></div>
@@ -323,6 +330,7 @@
 <script src="effects.js"></script>
 <script src="templates.js"></script>
 <script src="onetap.js"></script>
+<script src="../musiclib.js"></script>
 <script src="sound.js"></script>
 <script src="ambience.js"></script>
 <script src="synth.js"></script>
@@ -1171,6 +1179,17 @@ $('aMusic').onclick = () => openSoundPicker('music'); $('aSfx').onclick = () => 
 $('sndClose').onclick = () => { stopAudio(); $('sndModal').style.display = 'none'; };
 $('tSound').onclick = () => { $('side').classList.add('open'); setTimeout(() => $('soundSec').scrollIntoView({behavior:'smooth', block:'start'}), 50); };
 $('aUpload').onclick = () => $('fAudio').click();
+let mlibStop = null;
+$('aLib').onclick = async () => { $('mlibBody').innerHTML = '<p class="hint">Loading…</p>'; $('mlibModal').style.display = 'flex';
+  let tracks = []; try{ tracks = await VG_MUSICLIB.list(); }catch(e){ $('mlibBody').innerHTML = `<p class="hint">${e.message}</p>`; return; }
+  $('mlibBody').innerHTML = VG_MUSICLIB.cards(tracks, [['add', '➕ Add']]);
+  mlibStop = VG_MUSICLIB.bind($('mlibBody'), tracks, {add: async tr => {
+    const id = uid(); await idbPut(id, await VG_MUSICLIB.blob(tr));
+    if($('mlibFit').checked && Math.abs(P.duration - tr.seconds) > 0.5){ pushUndo(); P.duration = clamp(Math.round(tr.seconds * 10) / 10, 1, 600); $('nDur').value = P.duration; setTime(Math.min(T, P.duration)); autosave(); }
+    const c = await addClip({id, name:'🎼 ' + tr.title, kind:'file', start:0, volume:0.8});
+    if(!abuf[c.id]){ P.audio.splice(P.audio.indexOf(c), 1); renderClips(); throw new Error('This music could not be read'); }
+    $('mlibModal').style.display = 'none'; toast(`Added “${tr.title}” (${VG_MUSICLIB.fmt(tr.seconds)}) to your video`); }}); };
+$('mlibClose').onclick = () => { mlibStop && mlibStop(); $('mlibModal').style.display = 'none'; };
 $('fAudio').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   const id = uid(); try{ await idbPut(id, f); }catch(err){ return toast('Could not store the file: ' + err.message, true); }
   const c = await addClip({id, name:f.name.replace(/\.[^.]+$/, ''), kind:'file', start:+T.toFixed(2), volume:1});

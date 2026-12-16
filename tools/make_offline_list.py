@@ -8,7 +8,7 @@ files, total = [], 0
 for d, _, names in os.walk(root):
     for n in names:
         p = os.path.join(d, n); rel = os.path.relpath(p, root).replace(os.sep, '/')
-        if n.startswith('.') or n == 'LICENSE' or os.path.splitext(n)[1] in skip_ext or rel in ('offline-files.json', 'sw.js'):
+        if n.startswith('.') or n == 'LICENSE' or os.path.splitext(n)[1] in skip_ext or rel in ('offline-files.json', 'sw.js') or rel.startswith('library/'):
             continue
         files.append(rel); total += os.path.getsize(p)
 files.sort()

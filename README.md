@@ -70,6 +70,8 @@ YouTube & social (channel intro, subscribe end screen, Top 5 Shorts, square quot
 birthday, good morning Reel). Open one, select a text, tap **✏️ Edit text**, then **🎬 Export video**.
 Add your own in `docs/animate/templates.js`.
 
+**🎼 Music library (Python music generator):** music made on GitHub by the rule-based Python generator in `music/susthira` (real instrument recordings, no AI): relaxing piano, meditation, Shiva, village folk, songs, kids, adventure, fantasy and Indian × Western fusion, with optional rain or waves, 432 Hz and an old-record sound. Make it on GitHub (**Actions → Create music → Run workflow**, or **➕ Make new music** in the app); it is saved in `docs/library` (newest 30) and appears in **Studio → ☰ → 🎼 Music library** (play, 🎬 use in a video, 🎹 open the notes) and in the **Animator → Sound → 🎼 Music library** (adds it to your video).
+
 **🎵 Stage 4 (now): Sound.** Six background music styles made by code (calm flute, tanpura drone, happy, corporate,
 epic war drums, festival dhol and shehnai) and 15 sound effects (whoosh, pop, ding, temple bell, conch, drum, sword clash,
 explosion, horse gallop, applause, birds, sparkle, cartoon bonk, boing, slide whistle). All are royalty free and no AI.
