@@ -30,13 +30,13 @@ button,.tool{display:inline-flex;align-items:center;justify-content:center;gap:7
 <div class="tools">
 <a class="tool" href="../animate/3d-studio.html" id="open3d"><b>🌄 3D Scene Studio</b><span>Build environments, add characters, pose them and save scene files.</span></a>
 <a class="tool" href="../studio/" id="openMusic"><b>🎹 Music Studio</b><span>Compose with instrument samples, arrange tracks and export your soundtrack.</span></a>
-<a class="tool" href="../animate/" id="openAnimator"><b>✏️ Animator & Editor</b><span>Animate scenes, add titles, voice, sound effects and export your movie.</span></a>
+<a class="tool" href="../animate/?movie=1" id="openAnimator"><b>✏️ Animator & Editor</b><span>Animate scenes, add titles, voice, sound effects and export your movie.</span></a>
 </div>
 <div class="actions"><button class="primary" id="continue">Continue in Animator →</button></div>
 </section>
 <section class="panel"><h2 style="margin:0 0 5px">Suggested production sequence</h2>
-<div class="muted">1. Create your project here.<br>2. Build a 3D scene or start with an Animator template.<br>3. Compose your soundtrack in Music Studio and choose “Use this music in the Animator”.<br>4. Edit the animation, add voice and sound effects, then export the MP4 from Animator.</div>
-<p class="small">Current integration note: music can already be handed to Animator as an audio clip, and 3D Studio can transfer a scene snapshot plus editable scene data. A unified multi-scene 3D render timeline is a later integration task.</p>
+<div class="muted">1. Create your project here.<br>2. Build a 3D scene or start with an Animator template.<br>3. Compose your soundtrack in Music Studio and choose “Use this music in the Animator”.<br>4. Open Movie Maker inside Animator to manage scenes, rename scenes, duplicate scenes and apply transitions.<br>5. Add voice and sound effects, preview the complete timeline, then export the MP4.</div>
+<p class="small">Integration status: Animator already includes a scene-by-scene Movie Maker, timeline playback, transitions and video export. Music Studio can hand audio clips to Animator, and 3D Studio can transfer a rendered scene snapshot plus editable scene data. The 3D transfer is currently a still snapshot, not a live animated 3D sequence.</p>
 </section>
 </main>
 <script>
@@ -46,7 +46,7 @@ function save(){const p=project();try{localStorage.setItem(KEY,JSON.stringify(p)
 function load(p){if(!p||p.format!=='VideoGenMovieProject')throw Error('This is not a VideoGen movie project.');$('name').value=p.name||'Untitled movie';$('format').value=p.aspect||'16:9';$('duration').value=String(p.duration||60);localStorage.setItem(KEY,JSON.stringify(p));$('status').textContent='Project opened: '+p.name;}
 try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p&&p.format==='VideoGenMovieProject'){$('name').value=p.name||$('name').value;$('format').value=p.aspect||'16:9';$('duration').value=String(p.duration||60);$('status').textContent='Loaded saved project: '+p.name;}}catch(e){}
 $('save').onclick=save;
-$('continue').onclick=()=>{if(save())location.href='../animate/';};
+$('continue').onclick=()=>{if(save())location.href='../animate/?movie=1';};
 $('download').onclick=()=>{const p=save();if(!p)return;const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=(p.name.replace(/[^a-z0-9_-]+/gi,'-')||'movie')+'.videogen.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{load(JSON.parse(await f.text()));}catch(err){$('status').textContent=err.message||'Could not open project file.';}e.target.value='';};
