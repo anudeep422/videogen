@@ -1937,6 +1937,12 @@ document.querySelector('#bEdit3D')?.addEventListener('click',()=>{
  }catch(e){toast('Could not open the 3D scene: '+e.message)}
 });
 try{ const s = localStorage.getItem('videogen_animator'); if(s) P = JSON.parse(s); }catch(e){}
+try{
+ const movie = JSON.parse(localStorage.getItem('videogen_movie_project') || 'null');
+ if(movie && movie.format === 'VideoGenMovieProject'){
+  P.movieProject = {name:movie.name, aspect:movie.aspect, targetDuration:movie.duration, updatedAt:movie.updatedAt};
+ }
+}catch(e){ console.warn('Could not load Movie Creator project details', e); }
 if(!P || !P.layers) P = newProject();
 upgrade(P);
 P.layers.forEach(L => L.objects.forEach(touch));
