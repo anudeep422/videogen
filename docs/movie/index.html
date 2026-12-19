@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151b">
+<title>VideoGen Movie Creator</title>
+<style>
+:root{color-scheme:dark;--bg:#10151b;--panel:#19232d;--line:#30404d;--text:#edf4f5;--muted:#9aabb5;--gold:#e6b85c;--green:#71c69b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Segoe UI,sans-serif}
+header{padding:15px 18px;background:#17212a;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:2}header strong{font-size:18px}a{color:var(--gold);text-decoration:none}
+main{max-width:1000px;margin:auto;padding:20px 14px 50px}.hero{padding:22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#1b2a35,#19232d)}h1{font-size:clamp(25px,5vw,38px);margin:0 0 8px}.muted{color:var(--muted);line-height:1.55}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;margin-top:15px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input,select{width:100%;padding:11px;background:#101820;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+button,.tool{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:9px;background:#263542;color:var(--text);padding:11px 13px;font:inherit;cursor:pointer}.primary{background:var(--gold);color:#211a0d;border-color:var(--gold);font-weight:700}.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.tool{display:block;text-align:left;min-height:116px;padding:14px}.tool b{display:block;margin:6px 0}.tool span{font-size:12px;color:var(--muted);line-height:1.45}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.shot{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.shot input{flex:1;min-width:0}.shot button{padding:8px 10px}.status{font-size:12px;color:var(--green);margin-top:10px;min-height:18px}.small{font-size:12px;color:var(--muted)}
+@media(max-width:650px){.tools{grid-template-columns:1fr}.tool{min-height:0}.hero{padding:17px}main{padding:13px 10px 40px}header{padding:12px}}
+</style>
+</head>
+<body>
+<header><strong>🎬 VideoGen <span style="color:var(--gold)">Movie Creator</span></strong><span style="flex:1"></span><a href="../">Home</a></header>
+<main>
+<section class="hero"><h1>One project. Every part of your movie.</h1><p class="muted">Plan your scenes, build worlds in 3D, compose music with real instrument samples, animate and bring everything together. Your project plan stays in this browser.</p></section>
+<section class="panel">
+<h2 style="margin:0 0 5px">Movie project</h2><p class="muted" style="margin:0">Create a project card before opening the production tools. The project details are passed to Animator on this device.</p>
+<label for="name">Movie title</label><input id="name" maxlength="100" placeholder="My first movie" value="My first movie">
+<label for="format">Video format</label><select id="format"><option value="16:9">16:9 · YouTube / landscape</option><option value="9:16">9:16 · Shorts / Reels</option><option value="1:1">1:1 · Square</option></select>
+<label for="duration">Target duration</label><select id="duration"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select>
+<div class="actions"><button class="primary" id="save">💾 Save project</button><button id="download">⬇ Export project plan</button><button id="open">📂 Open project plan</button><input id="file" type="file" accept=".json,application/json" hidden></div><div class="status" id="status" aria-live="polite"></div>
+</section>
+<section class="panel"><h2 style="margin:0 0 5px">Production tools</h2><p class="muted" style="margin:0">Use these tools in sequence. Return here whenever you want to switch stages.</p>
+<div class="tools">
+<a class="tool" href="../animate/3d-studio.html" id="open3d"><b>🌄 3D Scene Studio</b><span>Build environments, add characters, pose them and save scene files.</span></a>
+<a class="tool" href="../studio/" id="openMusic"><b>🎹 Music Studio</b><span>Compose with instrument samples, arrange tracks and export your soundtrack.</span></a>
+<a class="tool" href="../animate/" id="openAnimator"><b>✏️ Animator & Editor</b><span>Animate scenes, add titles, voice, sound effects and export your movie.</span></a>
+</div>
+<div class="actions"><button class="primary" id="continue">Continue in Animator →</button></div>
+</section>
+<section class="panel"><h2 style="margin:0 0 5px">Suggested production sequence</h2>
+<div class="muted">1. Create your project here.<br>2. Build a 3D scene or start with an Animator template.<br>3. Compose your soundtrack in Music Studio and choose “Use this music in the Animator”.<br>4. Edit the animation, add voice and sound effects, then export the MP4 from Animator.</div>
+<p class="small">Current integration note: music can already be handed to Animator as an audio clip, and 3D Studio can transfer a scene snapshot plus editable scene data. A unified multi-scene 3D render timeline is a later integration task.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='videogen_movie_project';
+function project(){return {format:'VideoGenMovieProject',version:1,name:$('name').value.trim()||'Untitled movie',aspect:$('format').value,duration:Number($('duration').value),updatedAt:new Date().toISOString()};}
+function save(){const p=project();try{localStorage.setItem(KEY,JSON.stringify(p));$('status').textContent='Saved on this device: '+p.name;return p}catch(e){$('status').textContent='Could not save. Browser storage may be unavailable.';return null}}
+function load(p){if(!p||p.format!=='VideoGenMovieProject')throw Error('This is not a VideoGen movie project.');$('name').value=p.name||'Untitled movie';$('format').value=p.aspect||'16:9';$('duration').value=String(p.duration||60);localStorage.setItem(KEY,JSON.stringify(p));$('status').textContent='Project opened: '+p.name;}
+try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p&&p.format==='VideoGenMovieProject'){$('name').value=p.name||$('name').value;$('format').value=p.aspect||'16:9';$('duration').value=String(p.duration||60);$('status').textContent='Loaded saved project: '+p.name;}}catch(e){}
+$('save').onclick=save;
+$('continue').onclick=()=>{if(save())location.href='../animate/';};
+$('download').onclick=()=>{const p=save();if(!p)return;const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=(p.name.replace(/[^a-z0-9_-]+/gi,'-')||'movie')+'.videogen.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{load(JSON.parse(await f.text()));}catch(err){$('status').textContent=err.message||'Could not open project file.';}e.target.value='';};
+for(const id of ['open3d','openMusic','openAnimator'])$(id).addEventListener('click',()=>save());
+</script>
+</body></html>
