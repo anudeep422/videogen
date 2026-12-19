@@ -1927,6 +1927,7 @@ $('tShort').onclick = () => { ONE.ratio = '9:16'; openOneTap(); };
 $('oneClose').onclick = () => $('oneModal').style.display = 'none';
 $('oMake').onclick = () => makeOneTap(false); $('oAgain').onclick = () => makeOneTap(true);
 if(new URLSearchParams(location.search).get('onetap')) setTimeout(openOneTap, 600);
+if(new URLSearchParams(location.search).get('movie')==='1') setTimeout(()=>document.getElementById('tMovie')?.click(), 900);
 
 // ------------------------------------------------------------------ start
 document.querySelector('#bEdit3D')?.addEventListener('click',()=>{
@@ -1936,7 +1937,8 @@ document.querySelector('#bEdit3D')?.addEventListener('click',()=>{
   location.href='3d-studio.html?restore=1';
  }catch(e){toast('Could not open the 3D scene: '+e.message)}
 });
-try{ const s = localStorage.getItem('videogen_animator'); if(s) P = JSON.parse(s); }catch(e){}
+let hadSavedAnimator = false;
+try{ const s = localStorage.getItem('videogen_animator'); if(s){ P = JSON.parse(s); hadSavedAnimator = !!(P && P.layers); } }catch(e){}
 try{
  const movie = JSON.parse(localStorage.getItem('videogen_movie_project') || 'null');
  if(movie && movie.format === 'VideoGenMovieProject'){
@@ -1944,6 +1946,13 @@ try{
  }
 }catch(e){ console.warn('Could not load Movie Creator project details', e); }
 if(!P || !P.layers) P = newProject();
+if(!hadSavedAnimator){
+ const movie=(()=>{try{return JSON.parse(localStorage.getItem('videogen_movie_project')||'null')}catch(e){return null}})();
+ if(movie?.format==='VideoGenMovieProject'){
+  const dims=movie.aspect==='9:16'?[720,1280]:movie.aspect==='1:1'?[1080,1080]:[1280,720];
+  P.width=dims[0];P.height=dims[1];P.duration=Math.max(1,Math.min(600,Number(movie.duration)||60));
+ }
+}
 upgrade(P);
 P.layers.forEach(L => L.objects.forEach(touch));
 curLayer = Math.min(1, P.layers.length - 1);
